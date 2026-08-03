@@ -20,8 +20,8 @@ export const LoginScreen = () => {
   const [isAdminTab, setIsAdminTab] = useState(false);
 
   // Student / CR / LR fields
-  const [rollNo, setRollNo] = useState('22COMP101');
-  const [password, setPassword] = useState('password123');
+  const [rollNo, setRollNo] = useState('');
+  const [password, setPassword] = useState('');
 
   // Super Admin fields
   const [adminUsername, setAdminUsername] = useState('admin@gmail.com');
@@ -218,58 +218,19 @@ export const LoginScreen = () => {
           </TouchableOpacity>
         </GlassCard>
 
-        {/* 1-Click Quick Autofill Shortcuts */}
+        {/* 1-Click Quick Super Admin Login */}
         <View style={styles.shortcutsSection}>
-          <Text style={styles.shortcutsTitle}>QUICK FILL PRESET CREDENTIALS:</Text>
-          <View style={styles.presetGrid}>
-            <TouchableOpacity
-              style={styles.presetButton}
-              onPress={() => {
-                setIsAdminTab(false);
-                setRollNo('22COMP101');
-                setPassword('password123');
-              }}
-            >
-              <Text style={styles.presetTitle}>👑 Class Rep (CR)</Text>
-              <Text style={styles.presetSub}>Roll: 22COMP101</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.presetButton, { borderColor: 'rgba(236, 72, 153, 0.3)' }]}
-              onPress={() => {
-                setIsAdminTab(false);
-                setRollNo('22COMP102');
-                setPassword('password123');
-              }}
-            >
-              <Text style={[styles.presetTitle, { color: '#F472B6' }]}>🌸 Ladies Rep (LR)</Text>
-              <Text style={styles.presetSub}>Roll: 22COMP102</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.presetButton}
-              onPress={() => {
-                setIsAdminTab(false);
-                setRollNo('22COMP104');
-                setPassword('password123');
-              }}
-            >
-              <Text style={styles.presetTitle}>🎓 Student (Aman)</Text>
-              <Text style={styles.presetSub}>Roll: 22COMP104</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.presetButton, { borderColor: 'rgba(16, 185, 129, 0.3)' }]}
-              onPress={() => {
-                setIsAdminTab(true);
-                setAdminUsername('admin');
-                setAdminPassword('admin123');
-              }}
-            >
-              <Text style={[styles.presetTitle, { color: '#34D399' }]}>⚡ Super Admin</Text>
-              <Text style={styles.presetSub}>User: admin</Text>
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity
+            style={[styles.presetButton, { borderColor: 'rgba(16, 185, 129, 0.4)', width: '100%', paddingVertical: 14 }]}
+            onPress={() => {
+              setIsAdminTab(true);
+              setAdminUsername('admin@gmail.com');
+              setAdminPassword('Admin@123');
+            }}
+          >
+            <Text style={[styles.presetTitle, { color: '#34D399', fontSize: 14 }]}>⚡ Quick Fill Super Admin Credentials</Text>
+            <Text style={styles.presetSub}>admin@gmail.com • Admin@123</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
