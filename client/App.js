@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   SafeAreaView,
   View,
@@ -8,6 +8,7 @@ import {
   ScrollView,
   StatusBar,
   Modal,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -32,21 +33,29 @@ import ProfileScreen from './src/screens/profile/ProfileScreen';
 
 // Components
 import Header from './src/components/Header';
-import RoleSwitcher from './src/components/RoleSwitcher';
 import NotificationsModal from './src/components/NotificationsModal';
 
 const MainNavigator = () => {
-  const { user, role, isAuthenticated, isSuperAdmin, isCR, isLR } = useAuth();
-  const [currentScreen, setCurrentScreen] = useState(isSuperAdmin ? 'admin' : 'dashboard');
+  const { user, role, loading, isAuthenticated, isSuperAdmin, isAdmin, isCR, isLR } = useAuth();
+  const isSuper = isSuperAdmin || isAdmin || role === 'superadmin';
+  const [currentScreen, setCurrentScreen] = useState(isSuper ? 'admin' : 'dashboard');
   const [showPasswordChangeModal, setShowPasswordChangeModal] = useState(false);
-  const [showRoleSwitcherModal, setShowRoleSwitcherModal] = useState(false);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
 
   useEffect(() => {
-    if (isSuperAdmin) {
+    if (isSuper) {
       setCurrentScreen('admin');
     }
-  }, [isSuperAdmin]);
+  }, [isSuper]);
+
+  // If loading auth state -> Show spinner
+  if (loading) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color={colors.crSecondary} />
+      </View>
+    );
+  }
 
   // If not logged in -> Show Login
   if (!isAuthenticated) {
@@ -59,7 +68,7 @@ const MainNavigator = () => {
       <ChangePasswordScreen
         onComplete={() => {
           setShowPasswordChangeModal(false);
-          setCurrentScreen(isSuperAdmin ? 'admin' : 'dashboard');
+          setCurrentScreen(isSuper ? 'admin' : 'dashboard');
         }}
       />
     );
@@ -67,7 +76,7 @@ const MainNavigator = () => {
 
   // Render current screen content
   const renderScreenContent = () => {
-    if (isSuperAdmin) {
+    if (isSuper) {
       switch (currentScreen) {
         case 'admin':
           return <SuperAdminDashboard defaultTab="hierarchy" />;
@@ -110,7 +119,7 @@ const MainNavigator = () => {
     }
   };
 
-  const tabs = isSuperAdmin
+  const tabs = isSuper
     ? [
         { id: 'admin', label: 'Hierarchy & Classes', icon: 'git-network-outline', iconActive: 'git-network' },
         { id: 'announcements', label: 'Announcements', icon: 'megaphone-outline', iconActive: 'megaphone' },
@@ -137,9 +146,7 @@ const MainNavigator = () => {
 
       {/* Top Main App Header */}
       <Header
-        onPressRole={() => setShowRoleSwitcherModal(true)}
         onNotificationPress={() => setShowNotificationsModal(true)}
-        onPressNotifications={() => setShowNotificationsModal(true)}
       />
 
       {/* Active Screen View */}
@@ -180,21 +187,6 @@ const MainNavigator = () => {
         onClose={() => setShowNotificationsModal(false)}
         onNavigate={(screen) => setCurrentScreen(screen)}
       />
-
-      {/* Role Switcher Floating Modal */}
-      <Modal visible={showRoleSwitcherModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.roleModalContent}>
-            <View style={styles.roleModalHeader}>
-              <Text style={styles.roleModalTitle}>Switch Demo Persona</Text>
-              <TouchableOpacity onPress={() => setShowRoleSwitcherModal(false)}>
-                <Ionicons name="close" size={24} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-            <RoleSwitcher />
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 };

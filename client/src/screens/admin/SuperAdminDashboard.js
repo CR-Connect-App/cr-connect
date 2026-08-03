@@ -343,8 +343,8 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
       Alert.alert('Selection Error', 'Please select College, Branch, and Division first');
       return;
     }
-    if (!newStudent.name || !newStudent.rollNo || !newStudent.dob) {
-      Alert.alert('Required', 'Name, Roll Number, and DOB (DD/MM/YYYY) are required');
+    if (!newStudent.name || !newStudent.rollNo) {
+      Alert.alert('Required', 'Student Name and Roll Number are required');
       return;
     }
     try {
@@ -365,6 +365,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
           semester: currentDivision?.semester || 4,
         });
         fetchAdminData();
+        Alert.alert('Success', `Student added successfully! Default password is ${res.data.student?.rollNo || 'Roll Number'}`);
       }
     } catch (e) {
       Alert.alert('Error', e.response?.data?.message || 'Failed to add student');
@@ -405,12 +406,12 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
     }
   };
 
-  // Reset Student Password back to DOB
+  // Reset Student Password back to Roll Number
   const handleResetPassword = async (studentId) => {
     try {
       const res = await api.post(`/admin/students/${studentId}/reset-password`);
       if (res.data.success) {
-        Alert.alert('Success', res.data.message || 'Password reset to default Date of Birth');
+        Alert.alert('Success', res.data.message || 'Password reset to default Roll Number');
       }
     } catch (e) {
       Alert.alert('Error', e.response?.data?.message || 'Failed to reset password');
@@ -957,7 +958,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                           <Text style={styles.rollBadge}>{student.rollNo}</Text>
                         </View>
                         <Text style={styles.studentMeta}>
-                          DOB (Default Pass): {student.dob} • Gender: {student.gender} • Sem {student.semester}
+                          Default Pass: {student.rollNo} • Gender: {student.gender} • Sem {student.semester}
                         </Text>
                       </View>
                       <RoleBadge role={student.role} size="sm" />
@@ -1378,23 +1379,30 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
               Adding to Division {currentDivision?.name} (Sem {currentDivision?.semester})
             </Text>
 
+            <View style={{ backgroundColor: 'rgba(59, 130, 246, 0.15)', borderWidth: 1, borderColor: 'rgba(59, 130, 246, 0.3)', borderRadius: 8, padding: 10, marginBottom: 14 }}>
+              <Text style={{ color: '#93C5FD', fontSize: 12, lineHeight: 17 }}>
+                ℹ️ <Text style={{ fontWeight: '700' }}>Default Password</Text> will be automatically set to the student's <Text style={{ fontWeight: '700' }}>Roll Number</Text>. On first login, the student must change it.
+              </Text>
+            </View>
+
             <TextInput
               style={styles.modalInput}
-              placeholder="Student Full Name"
+              placeholder="Student Full Name (e.g. Rahul Patil)"
               placeholderTextColor={colors.textMuted}
               value={newStudent.name}
               onChangeText={(t) => setNewStudent({ ...newStudent, name: t })}
             />
             <TextInput
               style={styles.modalInput}
-              placeholder="Roll Number (e.g. 22COMP101)"
+              placeholder="Roll Number (e.g. SY25CPE050)"
               placeholderTextColor={colors.textMuted}
               value={newStudent.rollNo}
               onChangeText={(t) => setNewStudent({ ...newStudent, rollNo: t })}
+              autoCapitalize="characters"
             />
             <TextInput
               style={styles.modalInput}
-              placeholder="Date of Birth DD/MM/YYYY (Default Password)"
+              placeholder="Date of Birth DD/MM/YYYY (Optional)"
               placeholderTextColor={colors.textMuted}
               value={newStudent.dob}
               onChangeText={(t) => setNewStudent({ ...newStudent, dob: t })}

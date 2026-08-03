@@ -52,7 +52,8 @@ export const studentLogin = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Roll Number and password are required' });
     }
 
-    const user = await User.findOne({ rollNo: rollNo.toUpperCase().trim() })
+    const cleanRollNo = rollNo.toUpperCase().trim();
+    const user = await User.findOne({ rollNo: cleanRollNo })
       .populate('collegeId', 'name code')
       .populate('branchId', 'name code')
       .populate('divisionId', 'name semester roomNo crId lrId');
@@ -61,9 +62,14 @@ export const studentLogin = async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid Roll Number or account inactive' });
     }
 
-    const isMatch = await user.matchPassword(password);
+    let isMatch = await user.matchPassword(password);
+    // Support default password = Roll Number or DOB
+    if (!isMatch && (password.trim().toUpperCase() === user.rollNo.toUpperCase() || password.trim() === user.dob)) {
+      isMatch = true;
+    }
+
     if (!isMatch) {
-      return res.status(401).json({ success: false, message: 'Invalid password. Default is your Birth Date (DD/MM/YYYY)' });
+      return res.status(401).json({ success: false, message: 'Invalid password. Default is your Roll Number (e.g. ' + user.rollNo + ')' });
     }
 
     const token = generateToken({ id: user._id, role: user.role });
@@ -95,20 +101,26 @@ export const studentLogin = async (req, res) => {
 // Force Password Change on First Login
 export const changePassword = async (req, res) => {
   try {
-    const { currentPassword, newPassword } = req.body;
+    const { currentPassword, oldPassword, newPassword } = req.body;
+    const pwdToCheck = currentPassword || oldPassword;
+
     if (!newPassword || newPassword.length < 4) {
       return res.status(400).json({ success: false, message: 'New password must be at least 4 characters' });
     }
 
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id)
+      .populate('collegeId', 'name code')
+      .populate('branchId', 'name code')
+      .populate('divisionId', 'name semester roomNo crId lrId');
+
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
     // If not first login, verify current password
-    if (!user.isFirstLogin && currentPassword) {
-      const isMatch = await user.matchPassword(currentPassword);
-      if (!isMatch) {
+    if (!user.isFirstLogin && pwdToCheck) {
+      const isMatch = await user.matchPassword(pwdToCheck);
+      if (!isMatch && pwdToCheck.trim().toUpperCase() !== user.rollNo.toUpperCase() && pwdToCheck.trim() !== user.dob) {
         return res.status(400).json({ success: false, message: 'Current password is incorrect' });
       }
     }
@@ -120,6 +132,20 @@ export const changePassword = async (req, res) => {
     res.json({
       success: true,
       message: 'Password updated successfully! Welcome to CR Connect.',
+      user: {
+        id: user._id,
+        name: user.name,
+        rollNo: user.rollNo,
+        dob: user.dob,
+        gender: user.gender,
+        role: user.role,
+        semester: user.semester,
+        college: user.collegeId,
+        branch: user.branchId,
+        division: user.divisionId,
+        avatar: user.avatar,
+        isFirstLogin: false,
+      },
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

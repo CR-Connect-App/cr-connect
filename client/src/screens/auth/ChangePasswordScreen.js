@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
@@ -18,85 +18,118 @@ export const ChangePasswordScreen = ({ onComplete }) => {
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async () => {
     setErrorMessage('');
     if (!oldPassword || !newPassword || !confirmPassword) {
-      setErrorMessage('Please fill in all fields');
+      setErrorMessage('Please fill in all required fields');
       return;
     }
     if (newPassword.length < 6) {
-      setErrorMessage('New password must be at least 6 characters');
+      setErrorMessage('New password must be at least 6 characters long');
+      return;
+    }
+    if (newPassword.toUpperCase() === (user?.rollNo || '').toUpperCase()) {
+      setErrorMessage('New password cannot be your default Roll Number. Please choose a new secure password.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setErrorMessage('New password and confirm password do not match');
+      setErrorMessage('New password and confirmation do not match');
       return;
     }
 
     setSubmitting(true);
-    const res = await changePassword(oldPassword, newPassword);
+    const res = await changePassword(oldPassword.trim(), newPassword.trim());
     setSubmitting(false);
 
     if (res.success) {
       if (onComplete) onComplete();
     } else {
-      setErrorMessage(res.message);
+      setErrorMessage(res.message || 'Failed to update password');
     }
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <GlassCard style={styles.card}>
         <View style={styles.iconCircle}>
-          <Ionicons name="key-outline" size={32} color={colors.warning} />
+          <Ionicons name="shield-checkmark" size={34} color={colors.warning} />
         </View>
 
-        <Text style={styles.title}>Update Your Password</Text>
+        <Text style={styles.title}>
+          {user?.isFirstLogin ? 'First Login Security Setup' : 'Update Your Password'}
+        </Text>
+
         <Text style={styles.subtitle}>
           {user?.isFirstLogin
-            ? 'For security reasons, you must change your default Date of Birth password before continuing.'
-            : 'Enter your current password and set a new secure password.'}
+            ? `Welcome, ${user?.name || 'Student'}! Your default password is your Roll Number (${user?.rollNo || 'ID'}). For your account security, you must set a new personal password before accessing the Student Dashboard.`
+            : 'Enter your current password and create a new secure password.'}
         </Text>
+
+        {user?.isFirstLogin && (
+          <View style={styles.infoBanner}>
+            <Ionicons name="information-circle" size={18} color="#60A5FA" style={{ marginRight: 8 }} />
+            <Text style={styles.infoBannerText}>
+              Roll No: <Text style={{ fontWeight: '800', color: '#93C5FD' }}>{user?.rollNo}</Text> • Div{' '}
+              <Text style={{ fontWeight: '800', color: '#93C5FD' }}>{user?.division?.name || 'A'}</Text>
+            </Text>
+          </View>
+        )}
 
         {errorMessage ? (
           <View style={styles.errorBox}>
-            <Ionicons name="alert-circle" size={16} color={colors.danger} style={{ marginRight: 6 }} />
+            <Ionicons name="alert-circle" size={18} color={colors.danger} style={{ marginRight: 6 }} />
             <Text style={styles.errorText}>{errorMessage}</Text>
           </View>
         ) : null}
 
-        <Text style={styles.label}>CURRENT PASSWORD (OR DOB DD/MM/YYYY)</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Current password"
-          placeholderTextColor={colors.textMuted}
-          secureTextEntry
-          value={oldPassword}
-          onChangeText={setOldPassword}
-        />
+        <Text style={styles.label}>
+          {user?.isFirstLogin ? 'DEFAULT PASSWORD (YOUR ROLL NUMBER)' : 'CURRENT PASSWORD'}
+        </Text>
+        <View style={styles.inputWrapper}>
+          <Ionicons name="lock-closed-outline" size={18} color={colors.textSecondary} style={styles.inputIcon} />
+          <TextInput
+            style={styles.input}
+            placeholder={user?.isFirstLogin ? `Enter ${user?.rollNo || 'Roll Number'}` : 'Current password'}
+            placeholderTextColor={colors.textMuted}
+            secureTextEntry={!showPassword}
+            value={oldPassword}
+            onChangeText={setOldPassword}
+            autoCapitalize="characters"
+          />
+          <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeBtn}>
+            <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
 
-        <Text style={styles.label}>NEW PASSWORD</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="At least 6 characters"
-          placeholderTextColor={colors.textMuted}
-          secureTextEntry
-          value={newPassword}
-          onChangeText={setNewPassword}
-        />
+        <Text style={styles.label}>NEW SECURE PASSWORD</Text>
+        <View style={styles.inputWrapper}>
+          <Ionicons name="key-outline" size={18} color={colors.textSecondary} style={styles.inputIcon} />
+          <TextInput
+            style={styles.input}
+            placeholder="At least 6 characters"
+            placeholderTextColor={colors.textMuted}
+            secureTextEntry={!showPassword}
+            value={newPassword}
+            onChangeText={setNewPassword}
+          />
+        </View>
 
         <Text style={styles.label}>CONFIRM NEW PASSWORD</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Repeat new password"
-          placeholderTextColor={colors.textMuted}
-          secureTextEntry
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-        />
+        <View style={styles.inputWrapper}>
+          <Ionicons name="checkmark-done-outline" size={18} color={colors.textSecondary} style={styles.inputIcon} />
+          <TextInput
+            style={styles.input}
+            placeholder="Re-enter new password"
+            placeholderTextColor={colors.textMuted}
+            secureTextEntry={!showPassword}
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+          />
+        </View>
 
         <TouchableOpacity
           style={[styles.submitButton, submitting && { opacity: 0.6 }]}
@@ -106,7 +139,12 @@ export const ChangePasswordScreen = ({ onComplete }) => {
           {submitting ? (
             <ActivityIndicator color="#FFF" />
           ) : (
-            <Text style={styles.submitText}>Save & Proceed to App</Text>
+            <>
+              <Text style={styles.submitText}>
+                {user?.isFirstLogin ? 'Save Password & Enter Dashboard' : 'Update Password'}
+              </Text>
+              <Ionicons name="arrow-forward" size={18} color="#FFF" style={{ marginLeft: 6 }} />
+            </>
           )}
         </TouchableOpacity>
 
@@ -114,27 +152,29 @@ export const ChangePasswordScreen = ({ onComplete }) => {
           <Text style={styles.logoutText}>Cancel and Log Out</Text>
         </TouchableOpacity>
       </GlassCard>
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
+    paddingVertical: 40,
   },
   card: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 440,
     alignItems: 'center',
+    padding: 24,
   },
   iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     backgroundColor: 'rgba(245, 158, 11, 0.15)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -153,8 +193,23 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 18,
-    marginBottom: 20,
+    lineHeight: 19,
+    marginBottom: 18,
+  },
+  infoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(59, 130, 246, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(59, 130, 246, 0.3)',
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 16,
+    width: '100%',
+  },
+  infoBannerText: {
+    color: '#DBEAFE',
+    fontSize: 12,
   },
   errorBox: {
     flexDirection: 'row',
@@ -164,7 +219,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.3)',
-    marginBottom: 14,
+    marginBottom: 16,
     width: '100%',
   },
   errorText: {
@@ -174,37 +229,54 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.textSecondary,
     alignSelf: 'flex-start',
     marginBottom: 6,
-    marginTop: 4,
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
   },
-  input: {
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
     width: '100%',
     backgroundColor: '#0F172A',
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
+    marginBottom: 14,
+    paddingHorizontal: 12,
+  },
+  inputIcon: {
+    marginRight: 8,
+  },
+  input: {
+    flex: 1,
     color: colors.textPrimary,
-    paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14,
-    marginBottom: 14,
+  },
+  eyeBtn: {
+    padding: 6,
   },
   submitButton: {
     width: '100%',
     backgroundColor: colors.crPrimary,
     borderRadius: 10,
     paddingVertical: 14,
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 10,
+    shadowColor: colors.crPrimary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
   },
   submitText: {
     color: '#FFF',
     fontWeight: '700',
-    fontSize: 15,
+    fontSize: 14,
   },
   logoutButton: {
     marginTop: 14,

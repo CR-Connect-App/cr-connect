@@ -159,14 +159,14 @@ const seedDatabase = async () => {
       name: 'Priya Patel',
       rollNo: '22COMP103',
       dob: '10/01/2005',
-      password: '10/01/2005', // Default password
+      password: '22COMP103', // Default password = Roll Number
       gender: 'female',
       collegeId: college._id,
       branchId: compBranch._id,
       divisionId: divisionA._id,
       semester: 4,
       role: 'student',
-      isFirstLogin: true, // Needs forced password change
+      isFirstLogin: true, // Needs forced password change on first login
       email: 'priya.patel@sxiet.edu',
       phone: '+91 98765 43212',
       avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
@@ -190,6 +190,23 @@ const seedDatabase = async () => {
     });
 
     const student3 = await User.create({
+      name: 'Rahul Patil',
+      rollNo: 'SY25CPE050',
+      dob: '14/08/2005',
+      password: 'SY25CPE050', // Default password = Roll Number
+      gender: 'male',
+      collegeId: college._id,
+      branchId: compBranch._id,
+      divisionId: divisionA._id,
+      semester: 4,
+      role: 'student',
+      isFirstLogin: true, // Needs forced password change on first login
+      email: 'rahul.patil@sxiet.edu',
+      phone: '+91 98765 43214',
+      avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
+    });
+
+    const student4 = await User.create({
       name: 'Sneha Kulkarni',
       rollNo: '22COMP105',
       dob: '14/03/2005',

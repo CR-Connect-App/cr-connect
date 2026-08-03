@@ -113,7 +113,7 @@ export const LoginScreen = () => {
           <Text style={styles.cardSub}>
             {isAdminTab
               ? 'Authorized access for college administrators'
-              : 'Sign in with your University Roll No and Password (or DOB DD/MM/YYYY)'}
+              : 'Sign in with your University Roll No. Default password is your Roll Number.'}
           </Text>
 
           {errorMessage ? (
@@ -131,7 +131,7 @@ export const LoginScreen = () => {
                 <Ionicons name="card-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="e.g. 22COMP101"
+                  placeholder="e.g. SY25CPE050"
                   placeholderTextColor={colors.textMuted}
                   value={rollNo}
                   onChangeText={setRollNo}
@@ -140,12 +140,12 @@ export const LoginScreen = () => {
               </View>
 
               {/* Password Input */}
-              <Text style={styles.label}>PASSWORD OR DOB (DD/MM/YYYY)</Text>
+              <Text style={styles.label}>PASSWORD (DEFAULT: ROLL NUMBER)</Text>
               <View style={styles.inputWrapper}>
                 <Ionicons name="lock-closed-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="Enter Password or DOB"
+                  placeholder="Enter Password (default: Roll No)"
                   placeholderTextColor={colors.textMuted}
                   secureTextEntry={!showPassword}
                   value={password}
@@ -371,42 +371,6 @@ const styles = StyleSheet.create({
     color: '#FFF',
     fontSize: 15,
     fontWeight: '700',
-  },
-  shortcutsSection: {
-    width: '100%',
-    maxWidth: 440,
-    marginTop: 20,
-  },
-  shortcutsTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.textMuted,
-    letterSpacing: 1,
-    marginBottom: 10,
-  },
-  presetGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  presetButton: {
-    flex: 1,
-    minWidth: '47%',
-    backgroundColor: colors.cardSolid,
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  presetTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: 2,
-  },
-  presetSub: {
-    fontSize: 11,
-    color: colors.textSecondary,
   },
 });
 

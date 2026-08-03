@@ -335,8 +335,8 @@ export const getStudents = async (req, res) => {
 export const createStudent = async (req, res) => {
   try {
     const { name, rollNo, dob, gender, collegeId, branchId, divisionId, semester, email, phone } = req.body;
-    if (!name || !rollNo || !dob || !gender || !collegeId || !branchId || !divisionId || !semester) {
-      return res.status(400).json({ success: false, message: 'All required student fields must be provided' });
+    if (!name || !rollNo || !gender || !collegeId || !branchId || !divisionId || !semester) {
+      return res.status(400).json({ success: false, message: 'Name, Roll Number, Gender, and Division are required' });
     }
 
     const exists = await User.findOne({ collegeId, rollNo: rollNo.toUpperCase().trim() });
@@ -344,12 +344,13 @@ export const createStudent = async (req, res) => {
       return res.status(400).json({ success: false, message: `Student with Roll No ${rollNo} already exists in this college` });
     }
 
-    // Default password = Date of Birth (DD/MM/YYYY)
+    // Default password = Roll Number (e.g. SY25CPE050)
+    const formattedRollNo = rollNo.toUpperCase().trim();
     const student = await User.create({
       name: name.trim(),
-      rollNo: rollNo.toUpperCase().trim(),
-      dob: dob.trim(), // e.g. "15/06/2007"
-      password: dob.trim(), // Pre-save hook hashes it
+      rollNo: formattedRollNo,
+      dob: dob?.trim() || '01/01/2005',
+      password: formattedRollNo, // Default password = Roll Number, Pre-save hook hashes it
       gender: gender.toLowerCase(),
       collegeId,
       branchId,
@@ -397,12 +398,12 @@ export const resetStudentPassword = async (req, res) => {
     const student = await User.findById(req.params.id);
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
 
-    // Reset password back to DOB and set isFirstLogin = true
-    student.password = student.dob;
+    // Reset password back to Roll Number and set isFirstLogin = true
+    student.password = student.rollNo.toUpperCase().trim();
     student.isFirstLogin = true;
     await student.save();
 
-    res.json({ success: true, message: `Password reset to default DOB (${student.dob})` });
+    res.json({ success: true, message: `Password reset to default Roll Number (${student.rollNo})` });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

@@ -77,35 +77,14 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // 1-Click Demo Login Switcher
-  const quickDemoLogin = async (targetRole) => {
-    setLoading(true);
-    try {
-      if (targetRole === 'admin') {
-        return await adminLogin('admin', 'admin123');
-      } else if (targetRole === 'cr') {
-        return await login('22COMP101', 'password123');
-      } else if (targetRole === 'lr') {
-        return await login('22COMP102', 'password123');
-      } else if (targetRole === 'student') {
-        return await login('22COMP104', 'password123');
-      } else if (targetRole === 'newStudent') {
-        return await login('22COMP103', '10/01/2005');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
   // Change Password
   const changePassword = async (oldPassword, newPassword) => {
     try {
       const res = await api.post('/auth/change-password', { oldPassword, newPassword });
       if (res.data.success) {
-        if (res.data.user) {
-          setUser(res.data.user);
-          await AsyncStorage.setItem('cr_connect_user', JSON.stringify(res.data.user));
-        }
+        const updatedUser = res.data.user || { ...user, isFirstLogin: false };
+        setUser(updatedUser);
+        await AsyncStorage.setItem('cr_connect_user', JSON.stringify(updatedUser));
         return { success: true, message: res.data.message };
       }
       return { success: false, message: res.data.message };
@@ -139,13 +118,13 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         adminLogin,
-        quickDemoLogin,
         changePassword,
         logout,
         isAuthenticated: !!token,
         isCR: role === 'cr',
         isLR: role === 'lr',
         isAdmin: role === 'superadmin',
+        isSuperAdmin: role === 'superadmin',
         isStudent: role === 'student',
         isCRorLR: role === 'cr' || role === 'lr',
       }}
