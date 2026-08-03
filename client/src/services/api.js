@@ -2,15 +2,12 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-// For Web, Cloud deployment, Android emulator, or physical devices
+// Live cloud backend URL on Render for mobile APK and Web
 const getDefaultBaseURL = () => {
   if (process.env.EXPO_PUBLIC_API_URL) {
     return process.env.EXPO_PUBLIC_API_URL;
   }
-  if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:5000/api';
-  }
-  return 'http://localhost:5000/api';
+  return 'https://cr-connect.onrender.com/api';
 };
 
 export const API_BASE_URL = getDefaultBaseURL();
