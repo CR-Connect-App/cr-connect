@@ -243,7 +243,9 @@ export const deleteDivision = async (req, res) => {
 // ---------------- CR / LR ASSIGNMENT ----------------
 export const assignRepresentative = async (req, res) => {
   try {
-    const { divisionId, userId, roleType } = req.body; // roleType: 'cr' or 'lr'
+    const divisionId = req.body.divisionId || req.params.id;
+    const userId = req.body.userId;
+    const roleType = (req.body.roleType || req.body.role || '').toLowerCase(); // roleType: 'cr' or 'lr'
     if (!divisionId || !userId || !roleType) {
       return res.status(400).json({ success: false, message: 'divisionId, userId, and roleType are required' });
     }
@@ -289,7 +291,8 @@ export const assignRepresentative = async (req, res) => {
 
 export const removeRepresentative = async (req, res) => {
   try {
-    const { divisionId, roleType } = req.body;
+    const divisionId = req.body.divisionId || req.params.id;
+    const roleType = (req.body.roleType || req.body.role || '').toLowerCase();
     const division = await Division.findById(divisionId);
     if (!division) return res.status(404).json({ success: false, message: 'Division not found' });
 
@@ -430,6 +433,79 @@ export const promoteSemester = async (req, res) => {
       message: `Promoted division to Semester ${targetSemester}. Updated ${result.modifiedCount} students.`,
       division,
     });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// ---------------- SUBJECT MANAGEMENT ----------------
+export const getSubjects = async (req, res) => {
+  try {
+    const filter = {};
+    if (req.query.branchId) filter.branchId = req.query.branchId;
+    if (req.query.semester) filter.semester = Number(req.query.semester);
+
+    const subjects = await Subject.find(filter)
+      .populate('branchId', 'name code')
+      .sort({ semester: 1, name: 1 });
+
+    res.json({ success: true, count: subjects.length, subjects });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const createSubject = async (req, res) => {
+  try {
+    const { name, code, branchId, semester, totalUnits, facultyName } = req.body;
+    if (!name || !code || !branchId || !semester) {
+      return res.status(400).json({ success: false, message: 'Name, code, branchId, and semester are required' });
+    }
+
+    const exists = await Subject.findOne({
+      branchId,
+      semester: Number(semester),
+      code: code.toUpperCase().trim(),
+    });
+    if (exists) {
+      return res.status(400).json({ success: false, message: 'Subject with this code already exists for this semester' });
+    }
+
+    const subject = await Subject.create({
+      name: name.trim(),
+      code: code.toUpperCase().trim(),
+      branchId,
+      semester: Number(semester),
+      totalUnits: totalUnits ? Number(totalUnits) : 5,
+      facultyName: facultyName || '',
+    });
+
+    res.status(201).json({ success: true, subject });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const updateSubject = async (req, res) => {
+  try {
+    const { name, code, totalUnits, facultyName, semester } = req.body;
+    const subject = await Subject.findByIdAndUpdate(
+      req.params.id,
+      { name, code, totalUnits, facultyName, semester },
+      { new: true }
+    );
+    if (!subject) return res.status(404).json({ success: false, message: 'Subject not found' });
+    res.json({ success: true, subject });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const deleteSubject = async (req, res) => {
+  try {
+    const subject = await Subject.findByIdAndDelete(req.params.id);
+    if (!subject) return res.status(404).json({ success: false, message: 'Subject not found' });
+    res.json({ success: true, message: 'Subject deleted successfully' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

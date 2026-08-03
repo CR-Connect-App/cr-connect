@@ -29,7 +29,7 @@ const announcementSchema = new mongoose.Schema(
     divisionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Division',
-      required: true,
+      default: null,
     },
     isPinned: {
       type: Boolean,
@@ -45,8 +45,13 @@ const announcementSchema = new mongoose.Schema(
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      refPath: 'creatorModel',
       required: true,
+    },
+    creatorModel: {
+      type: String,
+      enum: ['User', 'Admin'],
+      default: 'User',
     },
     attachments: [
       {

@@ -59,6 +59,9 @@ export const createAnnouncement = async (req, res) => {
       }));
     }
 
+    const targetDivisionId = req.body.divisionId || req.user.divisionId?._id || req.user.divisionId || null;
+    const creatorModel = req.role === 'superadmin' ? 'Admin' : 'User';
+
     const announcement = await Announcement.create({
       title: title.trim(),
       content: content.trim(),
@@ -66,29 +69,32 @@ export const createAnnouncement = async (req, res) => {
       isPinned: isPinned === true || isPinned === 'true',
       isGirlsOnly: isGirlsOnlyFlag,
       isEmergency: isEmergency === true || isEmergency === 'true',
-      divisionId: req.user.divisionId?._id || req.user.divisionId,
+      divisionId: targetDivisionId,
       createdBy: req.user._id,
+      creatorModel,
       attachments,
     });
 
-    const populated = await Announcement.findById(announcement._id).populate(
-      'createdBy',
-      'name rollNo role avatar'
-    );
+    let populated = await Announcement.findById(announcement._id);
+    if (creatorModel === 'User') {
+      populated = await populated.populate('createdBy', 'name rollNo role avatar');
+    }
 
     // Automatically dispatch push & stored notifications to division students
-    dispatchAutomatedNotification({
-      divisionId: req.user.divisionId?._id || req.user.divisionId,
-      gender: isGirlsOnlyFlag ? 'female' : null,
-      excludeUserId: req.user._id,
-      title: isEmergency ? `🚨 EMERGENCY: ${title}` : `📢 ${title}`,
-      message: content.length > 120 ? `${content.substring(0, 117)}...` : content,
-      type: isEmergency ? 'emergency' : 'announcement',
-      relatedId: announcement._id,
-      dataPayload: { announcementId: String(announcement._id), isEmergency: String(isEmergency) },
-    }).catch((e) => console.error('Auto notify error:', e.message));
+    if (targetDivisionId) {
+      dispatchAutomatedNotification({
+        divisionId: targetDivisionId,
+        gender: isGirlsOnlyFlag ? 'female' : null,
+        excludeUserId: req.user._id,
+        title: isEmergency ? `🚨 EMERGENCY: ${title}` : `📢 ${title}`,
+        message: content.length > 120 ? `${content.substring(0, 117)}...` : content,
+        type: isEmergency ? 'emergency' : 'announcement',
+        relatedId: announcement._id,
+        dataPayload: { announcementId: String(announcement._id), isEmergency: String(isEmergency) },
+      }).catch((e) => console.error('Auto notify error:', e.message));
+    }
 
-    res.status(201).json({ success: true, announcement: populated });
+    res.status(201).json({ success: true, announcement: populated || announcement });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

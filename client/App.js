@@ -37,10 +37,16 @@ import NotificationsModal from './src/components/NotificationsModal';
 
 const MainNavigator = () => {
   const { user, role, isAuthenticated, isSuperAdmin, isCR, isLR } = useAuth();
-  const [currentScreen, setCurrentScreen] = useState('dashboard');
+  const [currentScreen, setCurrentScreen] = useState(isSuperAdmin ? 'admin' : 'dashboard');
   const [showPasswordChangeModal, setShowPasswordChangeModal] = useState(false);
   const [showRoleSwitcherModal, setShowRoleSwitcherModal] = useState(false);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
+
+  useEffect(() => {
+    if (isSuperAdmin) {
+      setCurrentScreen('admin');
+    }
+  }, [isSuperAdmin]);
 
   // If not logged in -> Show Login
   if (!isAuthenticated) {
@@ -53,7 +59,7 @@ const MainNavigator = () => {
       <ChangePasswordScreen
         onComplete={() => {
           setShowPasswordChangeModal(false);
-          setCurrentScreen('dashboard');
+          setCurrentScreen(isSuperAdmin ? 'admin' : 'dashboard');
         }}
       />
     );
@@ -71,7 +77,7 @@ const MainNavigator = () => {
       case 'notes':
         return <NotesListScreen />;
       case 'announcements':
-        return <AnnouncementsScreen />;
+        return isSuperAdmin ? <SuperAdminDashboard /> : <AnnouncementsScreen />;
       case 'queries':
         return <QueriesScreen />;
       case 'assignments':
@@ -91,26 +97,29 @@ const MainNavigator = () => {
       case 'admin':
         return <SuperAdminDashboard />;
       default:
-        return <DashboardScreen onNavigate={(screen) => setCurrentScreen(screen)} />;
+        return isSuperAdmin ? <SuperAdminDashboard /> : <DashboardScreen onNavigate={(screen) => setCurrentScreen(screen)} />;
     }
   };
 
-  const tabs = [
-    { id: 'dashboard', label: 'Home', icon: 'home-outline', iconActive: 'home' },
-    { id: 'notes', label: 'Notes', icon: 'document-text-outline', iconActive: 'document-text' },
-    { id: 'announcements', label: 'Notices', icon: 'notifications-outline', iconActive: 'notifications' },
-    { id: 'queries', label: 'Q&A', icon: 'chatbubbles-outline', iconActive: 'chatbubbles' },
-    { id: 'assignments', label: 'Tasks', icon: 'create-outline', iconActive: 'create' },
-    { id: 'polls', label: 'Polls', icon: 'bar-chart-outline', iconActive: 'bar-chart' },
-    { id: 'events', label: 'Events', icon: 'calendar-outline', iconActive: 'calendar' },
-    { id: 'lostfound', label: 'Lost', icon: 'search-outline', iconActive: 'search' },
-    { id: 'complaints', label: 'Box', icon: 'shield-outline', iconActive: 'shield' },
-    { id: 'resources', label: 'Library', icon: 'library-outline', iconActive: 'library' },
-    ...(isSuperAdmin
-      ? [{ id: 'admin', label: 'Admin', icon: 'shield-half-outline', iconActive: 'shield-half' }]
-      : []),
-    { id: 'profile', label: 'ID', icon: 'person-outline', iconActive: 'person' },
-  ];
+  const tabs = isSuperAdmin
+    ? [
+        { id: 'admin', label: 'Admin Console', icon: 'shield-half-outline', iconActive: 'shield-half' },
+        { id: 'announcements', label: 'Announcements', icon: 'megaphone-outline', iconActive: 'megaphone' },
+        { id: 'profile', label: 'Admin ID', icon: 'person-outline', iconActive: 'person' },
+      ]
+    : [
+        { id: 'dashboard', label: 'Home', icon: 'home-outline', iconActive: 'home' },
+        { id: 'notes', label: 'Notes', icon: 'document-text-outline', iconActive: 'document-text' },
+        { id: 'announcements', label: 'Notices', icon: 'notifications-outline', iconActive: 'notifications' },
+        { id: 'queries', label: 'Q&A', icon: 'chatbubbles-outline', iconActive: 'chatbubbles' },
+        { id: 'assignments', label: 'Tasks', icon: 'create-outline', iconActive: 'create' },
+        { id: 'polls', label: 'Polls', icon: 'bar-chart-outline', iconActive: 'bar-chart' },
+        { id: 'events', label: 'Events', icon: 'calendar-outline', iconActive: 'calendar' },
+        { id: 'lostfound', label: 'Lost', icon: 'search-outline', iconActive: 'search' },
+        { id: 'complaints', label: 'Box', icon: 'shield-outline', iconActive: 'shield' },
+        { id: 'resources', label: 'Library', icon: 'library-outline', iconActive: 'library' },
+        { id: 'profile', label: 'ID', icon: 'person-outline', iconActive: 'person' },
+      ];
 
   return (
     <View style={styles.root}>

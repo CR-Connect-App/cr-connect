@@ -21,6 +21,10 @@ import {
   deleteStudent,
   resetStudentPassword,
   promoteSemester,
+  getSubjects,
+  createSubject,
+  updateSubject,
+  deleteSubject,
 } from '../controllers/adminController.js';
 import { protect, requireAdmin } from '../middleware/auth.js';
 
@@ -49,9 +53,17 @@ router.post('/divisions', createDivision);
 router.put('/divisions/:id', updateDivision);
 router.delete('/divisions/:id', deleteDivision);
 
+// Subjects
+router.get('/subjects', getSubjects);
+router.post('/subjects', createSubject);
+router.put('/subjects/:id', updateSubject);
+router.delete('/subjects/:id', deleteSubject);
+
 // Representatives
 router.post('/assign-rep', assignRepresentative);
+router.post('/divisions/:id/assign-rep', assignRepresentative);
 router.post('/remove-rep', removeRepresentative);
+router.post('/divisions/:id/remove-rep', removeRepresentative);
 
 // Students
 router.get('/students', getStudents);
