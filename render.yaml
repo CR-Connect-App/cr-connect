@@ -1,24 +1,24 @@
 services:
   - type: web
-    name: nexcampus-api
-    env: node
+    name: cr-connect-api
+    runtime: node
     rootDir: server
     buildCommand: npm install
     startCommand: npm start
+    plan: free
     healthCheckPath: /api/health
-    autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 5000
-      - key: MONGODB_URI
+      - key: MONGO_URI
         sync: false
       - key: JWT_SECRET
         sync: false
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: FIREBASE_SERVICE_ACCOUNT_JSON
         sync: false

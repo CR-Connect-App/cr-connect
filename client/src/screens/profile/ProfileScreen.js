@@ -105,7 +105,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
       {/* Logout Button */}
       <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
         <Ionicons name="log-out-outline" size={20} color="#EF4444" style={{ marginRight: 6 }} />
-        <Text style={styles.logoutText}>Sign Out of NexCampus</Text>
+        <Text style={styles.logoutText}>Sign Out of CR Connect</Text>
       </TouchableOpacity>
     </ScrollView>
   );

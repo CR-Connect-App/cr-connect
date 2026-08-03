@@ -51,6 +51,8 @@ npx expo start
 
 ---
 
+---
+
 ## 📱 How to Build the Android APK
 
 1. In the `client` folder, log in to EAS:
@@ -63,3 +65,38 @@ npx expo start
    npx eas build -p android --profile preview
    ```
 3. Download and install the `.apk` file directly onto your phone!
+
+---
+
+## 🌐 Deploying to Render (Backend API)
+
+1. Create a new **Web Service** on [Render.com](https://render.com).
+2. Connect your GitHub repository: `https://github.com/zakiali2006/cr-connect`.
+3. Configure the service settings:
+   * **Root Directory**: `server`
+   * **Build Command**: `npm install`
+   * **Start Command**: `npm start`
+   * **Health Check Path**: `/api/health`
+4. Add the following **Environment Variables** in Render:
+   * `NODE_ENV` = `production`
+   * `MONGO_URI` = *Your MongoDB connection string*
+   * `JWT_SECRET` = *Your secure JWT Secret key*
+   * `SUPABASE_URL` = *Your Supabase Project URL*
+   * `SUPABASE_KEY` = *Your Supabase Anon / Service Key*
+   * `FIREBASE_SERVICE_ACCOUNT_JSON` = *Raw JSON content of your Firebase service account key*
+5. Click **Deploy Web Service**. Your API will be live at `https://cr-connect-api.onrender.com`!
+
+---
+
+## ⚡ Deploying to Vercel (Frontend Web App)
+
+1. Go to [Vercel](https://vercel.com) and click **Add New Project**.
+2. Select your `cr-connect` repository.
+3. In the project configuration:
+   * **Root Directory**: `client` (or leave as `./` with root `vercel.json`)
+   * **Framework Preset**: Other
+   * **Build Command**: `npm run build`
+   * **Output Directory**: `dist`
+4. Add the **Environment Variable**:
+   * `EXPO_PUBLIC_API_URL` = `https://your-render-backend-url.onrender.com/api`
+5. Click **Deploy**. Your CR Connect web portal will be live globally!

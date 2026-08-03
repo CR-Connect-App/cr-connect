@@ -2,7 +2,7 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-// For Web, Production Deployment (Vercel/Render), Android emulator, or physical devices
+// For Web, Cloud deployment, Android emulator, or physical devices
 const getDefaultBaseURL = () => {
   if (process.env.EXPO_PUBLIC_API_URL) {
     return process.env.EXPO_PUBLIC_API_URL;
@@ -14,7 +14,7 @@ const getDefaultBaseURL = () => {
 };
 
 export const API_BASE_URL = getDefaultBaseURL();
-export const SERVER_URL = API_BASE_URL.replace('/api', '');
+export const SERVER_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 
 const api = axios.create({
   baseURL: API_BASE_URL,

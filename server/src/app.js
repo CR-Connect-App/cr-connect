@@ -88,20 +88,11 @@ app.use('/api/complaints', complaintRoutes);
 app.use('/api/resources', resourceRoutes);
 app.use('/api/notifications', notificationRoutes);
 
-// Root & health check endpoints
-app.get('/', (req, res) => {
-  res.json({
-    status: 'OK',
-    app: 'NexCampus API',
-    version: '1.0.0',
-    timestamp: new Date().toISOString(),
-  });
-});
-
+// Root health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'OK',
-    app: 'NexCampus API',
+    app: 'CR Connect API',
     version: '1.0.0',
     timestamp: new Date().toISOString(),
   });

@@ -1,7 +1,7 @@
 {
-  "name": "nexcampus",
+  "name": "cr-connect",
   "version": "1.0.0",
-  "description": "NexCampus - Your Campus. Your Class. Connected in Real-Time.",
+  "description": "CR Connect - Your Campus. Your Class. Connected in Real-Time.",
   "scripts": {
     "start": "npm run server",
     "server": "cd server && npm start",
