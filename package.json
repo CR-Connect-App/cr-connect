@@ -1,7 +1,7 @@
 {
-  "name": "cr-connect",
+  "name": "nexcampus",
   "version": "1.0.0",
-  "description": "CR Connect - Smart Class Representative & Student Hub",
+  "description": "NexCampus - Your Campus. Your Class. Connected in Real-Time.",
   "scripts": {
     "start": "npm run server",
     "server": "cd server && npm start",

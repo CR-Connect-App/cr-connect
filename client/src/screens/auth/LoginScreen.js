@@ -68,8 +68,8 @@ export const LoginScreen = () => {
           <View style={styles.logoCircle}>
             <Ionicons name="school-outline" size={40} color={colors.crSecondary} />
           </View>
-          <Text style={styles.appTitle}>CR CONNECT</Text>
-          <Text style={styles.appSubtitle}>Hierarchical College & Class Management Platform</Text>
+          <Text style={styles.appTitle}>NexCampus</Text>
+          <Text style={styles.appSubtitle}>Your Campus. Your Class. Connected in Real-Time.</Text>
         </View>
 
         {/* Tab Switcher */}

@@ -13,17 +13,17 @@ dist/
 web-build/
 
 # Android & iOS build artifacts
+*.apk
+*.aab
 *.orig.*
 *.jks
 *.p8
 *.p12
 *.key
 *.mobileprovision
-android/.gradle
-android/app/build
-android/build
-ios/Pods
-ios/build
+android/
+client/android/
+ios/
 
 # Logs
 npm-debug.log*
