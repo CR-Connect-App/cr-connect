@@ -234,79 +234,55 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
         </GlassCard>
       )}
 
-      {/* QUICK MODULE ACTIONS GRID */}
-      <Text style={styles.sectionHeader}>EXPLORE PLATFORM MODULES</Text>
+      {/* 💬 COMMUNICATION CENTER QUICK ACCESS */}
+      <Text style={styles.sectionHeader}>COMMUNICATION CENTER</Text>
       <View style={styles.modulesGrid}>
-        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('notes')}>
+        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('chat')}>
           <View style={[styles.moduleIcon, { backgroundColor: 'rgba(99, 102, 241, 0.15)' }]}>
-            <Ionicons name="document-text" size={24} color="#818CF8" />
+            <Ionicons name="chatbubbles" size={24} color="#818CF8" />
           </View>
-          <Text style={styles.moduleTitle}>Study Notes</Text>
-          <Text style={styles.moduleSub}>Unit-wise PDFs & Verified Guides</Text>
+          <Text style={styles.moduleTitle}>💬 Public Chat</Text>
+          <Text style={styles.moduleSub}>Division Discussion</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('chat')}>
+          <View style={[styles.moduleIcon, { backgroundColor: 'rgba(6, 182, 212, 0.15)' }]}>
+            <Ionicons name="person" size={24} color="#22D3EE" />
+          </View>
+          <Text style={styles.moduleTitle}>👨‍💼 Chat with CR</Text>
+          <Text style={styles.moduleSub}>Private 1-on-1</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('chat')}>
+          <View style={[styles.moduleIcon, { backgroundColor: 'rgba(236, 72, 153, 0.15)' }]}>
+            <Ionicons name="person" size={24} color="#F472B6" />
+          </View>
+          <Text style={styles.moduleTitle}>👩‍💼 Chat with LR</Text>
+          <Text style={styles.moduleSub}>Confidential Support</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('notes')}>
+          <View style={[styles.moduleIcon, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
+            <Ionicons name="document-text" size={24} color="#34D399" />
+          </View>
+          <Text style={styles.moduleTitle}>📚 Notes Hub</Text>
+          <Text style={styles.moduleSub}>Unit-wise PDFs & Guides</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.moduleCard} onPress={() => nav('announcements')}>
           <View style={[styles.moduleIcon, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
             <Ionicons name="notifications" size={24} color="#F87171" />
           </View>
-          <Text style={styles.moduleTitle}>Announcements</Text>
-          <Text style={styles.moduleSub}>Notices, Timetable & Alerts</Text>
+          <Text style={styles.moduleTitle}>📢 Announcements</Text>
+          <Text style={styles.moduleSub}>Notices & Timetable</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('queries')}>
-          <View style={[styles.moduleIcon, { backgroundColor: 'rgba(6, 182, 212, 0.15)' }]}>
-            <Ionicons name="chatbubbles" size={24} color="#22D3EE" />
-          </View>
-          <Text style={styles.moduleTitle}>Queries & Q&A</Text>
-          <Text style={styles.moduleSub}>1-on-1 with CR/LR & Discussions</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('assignments')}>
-          <View style={[styles.moduleIcon, { backgroundColor: 'rgba(245, 158, 11, 0.15)' }]}>
-            <Ionicons name="create" size={24} color="#FBBF24" />
-          </View>
-          <Text style={styles.moduleTitle}>Assignments</Text>
-          <Text style={styles.moduleSub}>Deadlines, Specs & Uploads</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('polls')}>
-          <View style={[styles.moduleIcon, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
-            <Ionicons name="bar-chart" size={24} color="#34D399" />
-          </View>
-          <Text style={styles.moduleTitle}>Live Polls</Text>
-          <Text style={styles.moduleSub}>Division Decisions & Voting</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('events')}>
+        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('profile')}>
           <View style={[styles.moduleIcon, { backgroundColor: 'rgba(139, 92, 246, 0.15)' }]}>
-            <Ionicons name="calendar" size={24} color="#A78BFA" />
+            <Ionicons name="person-circle" size={24} color="#A78BFA" />
           </View>
-          <Text style={styles.moduleTitle}>Events</Text>
-          <Text style={styles.moduleSub}>Hackathons, Sports & RSVP</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('lostfound')}>
-          <View style={[styles.moduleIcon, { backgroundColor: 'rgba(236, 72, 153, 0.15)' }]}>
-            <Ionicons name="search" size={24} color="#F472B6" />
-          </View>
-          <Text style={styles.moduleTitle}>Lost & Found</Text>
-          <Text style={styles.moduleSub}>Calculators, IDs & Keys</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('complaints')}>
-          <View style={[styles.moduleIcon, { backgroundColor: 'rgba(249, 115, 22, 0.15)' }]}>
-            <Ionicons name="shield-outline" size={24} color="#FB923C" />
-          </View>
-          <Text style={styles.moduleTitle}>Complaint Box</Text>
-          <Text style={styles.moduleSub}>Anonymous & Confidential</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.moduleCard} onPress={() => nav('resources')}>
-          <View style={[styles.moduleIcon, { backgroundColor: 'rgba(59, 130, 246, 0.15)' }]}>
-            <Ionicons name="library" size={24} color="#60A5FA" />
-          </View>
-          <Text style={styles.moduleTitle}>Resources</Text>
-          <Text style={styles.moduleSub}>Books, PYQs & Coding Sheets</Text>
+          <Text style={styles.moduleTitle}>👤 My Profile</Text>
+          <Text style={styles.moduleSub}>ID, Settings & Logout</Text>
         </TouchableOpacity>
       </View>
 

@@ -94,9 +94,15 @@ export const getNotes = async (req, res) => {
   }
 };
 
-// Upload Note
+// Upload Note (CR/LR/Admin only)
 export const uploadNote = async (req, res) => {
   try {
+    // Enforce: only CR, LR, or SuperAdmin can upload
+    const isRep = req.role === 'cr' || req.role === 'lr' || req.role === 'superadmin';
+    if (!isRep) {
+      return res.status(403).json({ success: false, message: 'Only CR, LR, or Admin can upload notes' });
+    }
+
     const { title, description, semester, subjectId, unit, fileType, externalLink, tags } = req.body;
     let fileUrl = externalLink || '';
     let storageKey = '';
@@ -124,7 +130,6 @@ export const uploadNote = async (req, res) => {
       return res.status(400).json({ success: false, message: 'File or link is required' });
     }
 
-    const isRep = req.role === 'cr' || req.role === 'lr' || req.role === 'superadmin';
     const parsedTags = typeof tags === 'string' ? tags.split(',').map((t) => t.trim()).filter(Boolean) : (tags || []);
 
     const note = await Note.create({
@@ -139,7 +144,8 @@ export const uploadNote = async (req, res) => {
       externalLink: externalLink || '',
       divisionId: req.user.divisionId?._id || req.user.divisionId,
       uploadedBy: req.user._id,
-      status: isRep ? 'approved' : 'pending',
+      uploaderRole: req.role,
+      status: 'approved',
       tags: parsedTags,
     });
 
@@ -147,21 +153,19 @@ export const uploadNote = async (req, res) => {
       .populate('subjectId', 'name code')
       .populate('uploadedBy', 'name rollNo role');
 
-    if (isRep) {
-      dispatchAutomatedNotification({
-        divisionId: req.user.divisionId?._id || req.user.divisionId,
-        excludeUserId: req.user._id,
-        title: `📚 New Note: ${title.trim()}`,
-        message: `Unit ${unit} notes published for ${populated?.subjectId?.name || 'Subject'}.`,
-        type: 'note',
-        relatedId: note._id,
-        dataPayload: { noteId: String(note._id), unit: String(unit) },
-      }).catch((e) => console.error('Auto notify note error:', e.message));
-    }
+    dispatchAutomatedNotification({
+      divisionId: req.user.divisionId?._id || req.user.divisionId,
+      excludeUserId: req.user._id,
+      title: `📚 New Note: ${title.trim()}`,
+      message: `Unit ${unit} notes published for ${populated?.subjectId?.name || 'Subject'}.`,
+      type: 'note',
+      relatedId: note._id,
+      dataPayload: { noteId: String(note._id), unit: String(unit) },
+    }).catch((e) => console.error('Auto notify note error:', e.message));
 
     res.status(201).json({
       success: true,
-      message: isRep ? 'Note published successfully!' : 'Note submitted for CR/LR approval!',
+      message: 'Note published successfully!',
       note: populated,
     });
   } catch (err) {
@@ -217,6 +221,75 @@ export const toggleBookmark = async (req, res) => {
       await Bookmark.create({ userId: req.user._id, itemId, itemType });
       return res.json({ success: true, isBookmarked: true, message: 'Bookmark added' });
     }
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// Update Note (CR/LR/Admin only)
+export const updateNote = async (req, res) => {
+  try {
+    const { title, description, unit, subjectId, tags } = req.body;
+    const note = await Note.findById(req.params.id);
+    if (!note) return res.status(404).json({ success: false, message: 'Note not found' });
+
+    if (title) note.title = title.trim();
+    if (description !== undefined) note.description = description;
+    if (unit) note.unit = Number(unit);
+    if (subjectId) note.subjectId = subjectId;
+    if (tags) {
+      note.tags = typeof tags === 'string' ? tags.split(',').map((t) => t.trim()).filter(Boolean) : tags;
+    }
+
+    await note.save();
+    const populated = await Note.findById(note._id)
+      .populate('subjectId', 'name code')
+      .populate('uploadedBy', 'name rollNo role');
+
+    res.json({ success: true, message: 'Note updated', note: populated });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// Delete Note (CR/LR/Admin only)
+export const deleteNote = async (req, res) => {
+  try {
+    const note = await Note.findById(req.params.id);
+    if (!note) return res.status(404).json({ success: false, message: 'Note not found' });
+
+    // Attempt to delete from Supabase storage
+    if (note.fileUrl && note.fileUrl.includes('supabase')) {
+      try {
+        const urlParts = note.fileUrl.split('/storage/v1/object/public/');
+        if (urlParts[1]) {
+          const parts = urlParts[1].split('/');
+          const bucket = parts[0];
+          const filePath = parts.slice(1).join('/');
+          await deleteFileFromStorage(filePath, bucket);
+        }
+      } catch (delErr) {
+        console.warn('Could not delete file from Supabase:', delErr.message);
+      }
+    }
+
+    await Note.findByIdAndDelete(note._id);
+    res.json({ success: true, message: 'Note deleted successfully' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// Toggle Pin Note (CR/LR/Admin only)
+export const togglePinNote = async (req, res) => {
+  try {
+    const note = await Note.findById(req.params.id);
+    if (!note) return res.status(404).json({ success: false, message: 'Note not found' });
+
+    note.isPinned = !note.isPinned;
+    await note.save();
+
+    res.json({ success: true, isPinned: note.isPinned, message: note.isPinned ? 'Note pinned' : 'Note unpinned' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

@@ -62,6 +62,15 @@ const noteSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    isPinned: {
+      type: Boolean,
+      default: false,
+    },
+    uploaderRole: {
+      type: String,
+      enum: ['cr', 'lr', 'superadmin'],
+      default: 'cr',
+    },
     tags: [
       {
         type: String,

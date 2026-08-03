@@ -99,8 +99,8 @@ export const NotesListScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      {/* Search and Action Bar */}
-      <View style={styles.searchBarRow}>
+      <View style={styles.searchBarRow}
+      >
         <View style={styles.searchBox}>
           <Ionicons name="search-outline" size={18} color={colors.textSecondary} style={{ marginRight: 8 }} />
           <TextInput
@@ -111,10 +111,12 @@ export const NotesListScreen = ({ navigation }) => {
             onChangeText={setSearchQuery}
           />
         </View>
-        <TouchableOpacity style={styles.uploadBtn} onPress={() => setShowUploadModal(true)}>
-          <Ionicons name="cloud-upload-outline" size={18} color="#FFF" />
-          <Text style={styles.uploadBtnText}>Upload</Text>
-        </TouchableOpacity>
+        {isCRorLR && (
+          <TouchableOpacity style={styles.uploadBtn} onPress={() => setShowUploadModal(true)}>
+            <Ionicons name="cloud-upload-outline" size={18} color="#FFF" />
+            <Text style={styles.uploadBtnText}>Upload</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Subject Filter Pills */}
@@ -211,13 +213,30 @@ export const NotesListScreen = ({ navigation }) => {
                   <Text style={styles.metaText}>
                     By {note.uploadedBy?.name || 'CR'} • {note.fileSize || '3 MB'}
                   </Text>
-                  <TouchableOpacity
-                    style={styles.downloadBtn}
-                    onPress={() => alert(`Downloading note: ${note.title}`)}
-                  >
-                    <Ionicons name="download-outline" size={16} color="#FFF" style={{ marginRight: 4 }} />
-                    <Text style={styles.downloadBtnText}>Download ({note.downloadsCount || 0})</Text>
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {isCRorLR && (
+                      <TouchableOpacity
+                        style={[styles.downloadBtn, { backgroundColor: colors.danger + '30' }]}
+                        onPress={async () => {
+                          try {
+                            await api.delete(`/notes/${note._id}`);
+                            fetchData();
+                          } catch (e) {
+                            alert(e.response?.data?.message || 'Failed to delete');
+                          }
+                        }}
+                      >
+                        <Ionicons name="trash-outline" size={14} color={colors.danger} />
+                      </TouchableOpacity>
+                    )}
+                    <TouchableOpacity
+                      style={styles.downloadBtn}
+                      onPress={() => alert(`Downloading note: ${note.title}`)}
+                    >
+                      <Ionicons name="download-outline" size={16} color="#FFF" style={{ marginRight: 4 }} />
+                      <Text style={styles.downloadBtnText}>Download ({note.downloadsCount || 0})</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               </GlassCard>
             ))

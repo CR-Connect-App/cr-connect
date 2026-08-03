@@ -20,15 +20,9 @@ import LoginScreen from './src/screens/auth/LoginScreen';
 import ChangePasswordScreen from './src/screens/auth/ChangePasswordScreen';
 import SuperAdminDashboard from './src/screens/admin/SuperAdminDashboard';
 import DashboardScreen from './src/screens/dashboard/DashboardScreen';
+import CommunicationScreen from './src/screens/chat/CommunicationScreen';
 import NotesListScreen from './src/screens/notes/NotesListScreen';
 import AnnouncementsScreen from './src/screens/announcements/AnnouncementsScreen';
-import QueriesScreen from './src/screens/queries/QueriesScreen';
-import AssignmentsScreen from './src/screens/assignments/AssignmentsScreen';
-import PollsScreen from './src/screens/polls/PollsScreen';
-import EventsScreen from './src/screens/events/EventsScreen';
-import LostFoundScreen from './src/screens/lostfound/LostFoundScreen';
-import ComplaintsScreen from './src/screens/complaints/ComplaintsScreen';
-import ResourcesScreen from './src/screens/resources/ResourcesScreen';
 import ProfileScreen from './src/screens/profile/ProfileScreen';
 
 // Components
@@ -94,24 +88,12 @@ const MainNavigator = () => {
     switch (currentScreen) {
       case 'dashboard':
         return <DashboardScreen onNavigate={(screen) => setCurrentScreen(screen)} />;
+      case 'chat':
+        return <CommunicationScreen />;
       case 'notes':
         return <NotesListScreen />;
       case 'announcements':
         return <AnnouncementsScreen />;
-      case 'queries':
-        return <QueriesScreen />;
-      case 'assignments':
-        return <AssignmentsScreen />;
-      case 'polls':
-        return <PollsScreen />;
-      case 'events':
-        return <EventsScreen />;
-      case 'lostfound':
-        return <LostFoundScreen />;
-      case 'complaints':
-        return <ComplaintsScreen />;
-      case 'resources':
-        return <ResourcesScreen />;
       case 'profile':
         return <ProfileScreen onChangePassword={() => setShowPasswordChangeModal(true)} />;
       default:
@@ -128,16 +110,10 @@ const MainNavigator = () => {
       ]
     : [
         { id: 'dashboard', label: 'Home', icon: 'home-outline', iconActive: 'home' },
+        { id: 'chat', label: 'Chat', icon: 'chatbubbles-outline', iconActive: 'chatbubbles' },
         { id: 'notes', label: 'Notes', icon: 'document-text-outline', iconActive: 'document-text' },
-        { id: 'announcements', label: 'Notices', icon: 'notifications-outline', iconActive: 'notifications' },
-        { id: 'queries', label: 'Q&A', icon: 'chatbubbles-outline', iconActive: 'chatbubbles' },
-        { id: 'assignments', label: 'Tasks', icon: 'create-outline', iconActive: 'create' },
-        { id: 'polls', label: 'Polls', icon: 'bar-chart-outline', iconActive: 'bar-chart' },
-        { id: 'events', label: 'Events', icon: 'calendar-outline', iconActive: 'calendar' },
-        { id: 'lostfound', label: 'Lost', icon: 'search-outline', iconActive: 'search' },
-        { id: 'complaints', label: 'Box', icon: 'shield-outline', iconActive: 'shield' },
-        { id: 'resources', label: 'Library', icon: 'library-outline', iconActive: 'library' },
-        { id: 'profile', label: 'ID', icon: 'person-outline', iconActive: 'person' },
+        { id: 'announcements', label: 'Notices', icon: 'megaphone-outline', iconActive: 'megaphone' },
+        { id: 'profile', label: 'Profile', icon: 'person-outline', iconActive: 'person' },
       ];
 
   return (

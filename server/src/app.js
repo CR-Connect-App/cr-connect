@@ -22,6 +22,7 @@ import lostFoundRoutes from './routes/lostFoundRoutes.js';
 import complaintRoutes from './routes/complaintRoutes.js';
 import resourceRoutes from './routes/resourceRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import chatRoutes from './routes/chatRoutes.js';
 
 dotenv.config();
 
@@ -51,6 +52,41 @@ io.on('connection', (socket) => {
     console.log(`Socket ${socket.id} joined division_${divisionId}`);
   });
 
+  // ── Chat rooms ──────────────────────────────────────────────
+  socket.on('join_division_chat', (divisionId) => {
+    socket.join(`division_chat_${divisionId}`);
+    console.log(`Socket ${socket.id} joined division_chat_${divisionId}`);
+  });
+
+  socket.on('join_private_chat', ({ divisionId, channelType, participantIds }) => {
+    const sortedIds = participantIds.sort().join('_');
+    const roomKey = `private_chat_${divisionId}_${channelType}_${sortedIds}`;
+    socket.join(roomKey);
+    console.log(`Socket ${socket.id} joined ${roomKey}`);
+  });
+
+  socket.on('leave_division_chat', (divisionId) => {
+    socket.leave(`division_chat_${divisionId}`);
+  });
+
+  socket.on('typing_start', (data) => {
+    if (data.channelType === 'public') {
+      socket.to(`division_chat_${data.divisionId}`).emit('user_typing', {
+        userId: data.userId,
+        userName: data.userName,
+      });
+    }
+  });
+
+  socket.on('typing_stop', (data) => {
+    if (data.channelType === 'public') {
+      socket.to(`division_chat_${data.divisionId}`).emit('user_stopped_typing', {
+        userId: data.userId,
+      });
+    }
+  });
+
+  // ── Legacy query rooms ──────────────────────────────────────
   socket.on('join_query', (queryId) => {
     socket.join(`query_${queryId}`);
     console.log(`Socket ${socket.id} joined query_${queryId}`);
@@ -86,6 +122,7 @@ app.use('/api/events', eventRoutes);
 app.use('/api/lost-found', lostFoundRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/resources', resourceRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api/notifications', notificationRoutes);
 
 // Root health check endpoint
