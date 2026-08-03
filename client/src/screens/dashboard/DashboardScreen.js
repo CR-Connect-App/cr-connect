@@ -16,27 +16,33 @@ import GlassCard from '../../components/GlassCard';
 import RoleBadge from '../../components/RoleBadge';
 
 export const DashboardScreen = ({ navigation, onNavigate }) => {
-  const { user, role, isCR, isLR, isStudent } = useAuth();
+  const { user, role, isCR, isLR, isStudent, isCRorLR } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [polls, setPolls] = useState([]);
   const [events, setEvents] = useState([]);
+  const [notesCount, setNotesCount] = useState(0);
+  const [queriesCount, setQueriesCount] = useState(0);
 
   const fetchData = async () => {
     try {
-      const [annRes, assignRes, pollRes, eventRes] = await Promise.all([
-        api.get('/announcements'),
-        api.get('/assignments'),
-        api.get('/polls'),
-        api.get('/events'),
+      const [annRes, assignRes, pollRes, eventRes, notesRes, queriesRes] = await Promise.all([
+        api.get('/announcements').catch(() => ({ data: { success: false } })),
+        api.get('/assignments').catch(() => ({ data: { success: false } })),
+        api.get('/polls').catch(() => ({ data: { success: false } })),
+        api.get('/events').catch(() => ({ data: { success: false } })),
+        api.get('/notes').catch(() => ({ data: { success: false } })),
+        api.get('/queries').catch(() => ({ data: { success: false } })),
       ]);
 
-      if (annRes.data.success) setAnnouncements(annRes.data.announcements.slice(0, 3));
-      if (assignRes.data.success) setAssignments(assignRes.data.assignments.slice(0, 2));
-      if (pollRes.data.success) setPolls(pollRes.data.polls.slice(0, 2));
-      if (eventRes.data.success) setEvents(eventRes.data.events.slice(0, 2));
+      if (annRes.data?.success) setAnnouncements(annRes.data.announcements || []);
+      if (assignRes.data?.success) setAssignments(assignRes.data.assignments || []);
+      if (pollRes.data?.success) setPolls(pollRes.data.polls || []);
+      if (eventRes.data?.success) setEvents(eventRes.data.events || []);
+      if (notesRes.data?.success) setNotesCount(notesRes.data.notes?.length || notesRes.data.count || 0);
+      if (queriesRes.data?.success) setQueriesCount(queriesRes.data.queries?.length || queriesRes.data.count || 0);
     } catch (err) {
       console.error('Error loading dashboard data:', err);
     } finally {
@@ -116,7 +122,88 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
         </TouchableOpacity>
       )}
 
-      {/* LADIES REPRESENTATIVE (LR) INITIATIVE HIGHLIGHT */}
+      {/* 🎓 CR & LR DIVISION REPRESENTATIVE COMMAND HUB */}
+      {isCRorLR && (
+        <GlassCard style={styles.crCommandCard} active accentColor={isLR ? colors.lrPrimary : colors.crPrimary}>
+          <View style={styles.crCommandHeader}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons
+                name={isLR ? 'flower' : 'ribbon'}
+                size={22}
+                color={isLR ? '#F472B6' : '#FBBF24'}
+                style={{ marginRight: 8 }}
+              />
+              <Text style={styles.crCommandTitle}>
+                {isLR ? 'Ladies Representative Command' : 'Class Representative Command'}
+              </Text>
+            </View>
+            <View style={[styles.roleTag, { backgroundColor: isLR ? 'rgba(236, 72, 153, 0.2)' : 'rgba(245, 158, 11, 0.2)' }]}>
+              <Text style={[styles.roleTagText, { color: isLR ? '#F472B6' : '#FBBF24' }]}>
+                {isLR ? 'LR ACTIVE' : 'CR ACTIVE'}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={styles.crCommandSub}>
+            Division {user?.divisionId?.name || 'A'} • Real-time overview & coordination tools
+          </Text>
+
+          {/* Division Stats Grid */}
+          <View style={styles.crStatsGrid}>
+            <View style={styles.crStatBox}>
+              <Text style={styles.crStatNum}>{announcements.length}</Text>
+              <Text style={styles.crStatLabel}>Notices</Text>
+            </View>
+            <View style={styles.crStatBox}>
+              <Text style={styles.crStatNum}>{notesCount}</Text>
+              <Text style={styles.crStatLabel}>Notes</Text>
+            </View>
+            <View style={styles.crStatBox}>
+              <Text style={styles.crStatNum}>{assignments.length}</Text>
+              <Text style={styles.crStatLabel}>Tasks</Text>
+            </View>
+            <View style={styles.crStatBox}>
+              <Text style={styles.crStatNum}>{polls.length}</Text>
+              <Text style={styles.crStatLabel}>Polls</Text>
+            </View>
+            <View style={styles.crStatBox}>
+              <Text style={styles.crStatNum}>{events.length}</Text>
+              <Text style={styles.crStatLabel}>Events</Text>
+            </View>
+            <View style={styles.crStatBox}>
+              <Text style={styles.crStatNum}>{queriesCount}</Text>
+              <Text style={styles.crStatLabel}>Queries</Text>
+            </View>
+          </View>
+
+          {/* Quick Rep Actions */}
+          <Text style={styles.quickActionHeader}>QUICK REPRESENTATIVE ACTIONS</Text>
+          <View style={styles.quickActionRow}>
+            <TouchableOpacity style={styles.quickBtn} onPress={() => nav('announcements')}>
+              <Ionicons name="megaphone-outline" size={16} color={colors.crSecondary} />
+              <Text style={styles.quickBtnText}>Notice</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.quickBtn} onPress={() => nav('notes')}>
+              <Ionicons name="cloud-upload-outline" size={16} color="#818CF8" />
+              <Text style={styles.quickBtnText}>Notes</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.quickBtn} onPress={() => nav('assignments')}>
+              <Ionicons name="create-outline" size={16} color="#FBBF24" />
+              <Text style={styles.quickBtnText}>Task</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.quickBtn} onPress={() => nav('polls')}>
+              <Ionicons name="bar-chart-outline" size={16} color="#34D399" />
+              <Text style={styles.quickBtnText}>Poll</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.quickBtn} onPress={() => nav('events')}>
+              <Ionicons name="calendar-outline" size={16} color="#A78BFA" />
+              <Text style={styles.quickBtnText}>Event</Text>
+            </TouchableOpacity>
+          </View>
+        </GlassCard>
+      )}
+
+      {/* 🌸 LADIES REPRESENTATIVE (LR) INITIATIVE HIGHLIGHT */}
       {(isLR || user?.gender === 'female') && (
         <GlassCard style={styles.lrCard} active accentColor={colors.lrPrimary}>
           <View style={styles.lrHeader}>
@@ -129,12 +216,12 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
             </View>
           </View>
           <Text style={styles.lrDesc}>
-            Access confidential guidance, submit private suggestions to LR Ananya Deshmukh, and participate in exclusive women's tech initiatives.
+            Access confidential guidance, submit private suggestions to LR, and participate in exclusive women's tech initiatives.
           </Text>
           <View style={styles.lrActions}>
-            <TouchableOpacity style={styles.lrActionBtn} onPress={() => nav('complaints')}>
-              <Ionicons name="shield-checkmark" size={15} color="#FFF" style={{ marginRight: 5 }} />
-              <Text style={styles.lrActionText}>Confidential Suggestion</Text>
+            <TouchableOpacity style={styles.lrActionBtn} onPress={() => nav('queries')}>
+              <Ionicons name="chatbubbles" size={15} color="#FFF" style={{ marginRight: 5 }} />
+              <Text style={styles.lrActionText}>Confidential Support</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.lrActionBtn, { backgroundColor: 'rgba(236, 72, 153, 0.2)', borderWidth: 1, borderColor: colors.lrPrimary }]}
@@ -231,7 +318,7 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
         </TouchableOpacity>
       </View>
 
-      {assignments.map((item) => (
+      {assignments.slice(0, 2).map((item) => (
         <GlassCard key={item._id} style={styles.deadlineCard}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={styles.deadlineTitle}>{item.title}</Text>
@@ -337,6 +424,88 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFF',
     marginTop: 2,
+  },
+  crCommandCard: {
+    padding: 16,
+    marginBottom: 16,
+    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+  },
+  crCommandHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  crCommandTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  roleTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  roleTagText: {
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  crCommandSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 4,
+    marginBottom: 12,
+  },
+  crStatsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 14,
+  },
+  crStatBox: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  crStatNum: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  crStatLabel: {
+    fontSize: 10,
+    color: colors.textMuted,
+    marginTop: 2,
+    fontWeight: '600',
+  },
+  quickActionHeader: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.textMuted,
+    letterSpacing: 0.8,
+    marginBottom: 8,
+  },
+  quickActionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  quickBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    paddingVertical: 8,
+    borderRadius: 8,
+    gap: 4,
+  },
+  quickBtnText: {
+    color: colors.textPrimary,
+    fontSize: 11,
+    fontWeight: '700',
   },
   lrCard: {
     padding: 16,
