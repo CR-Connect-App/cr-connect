@@ -5,6 +5,8 @@ import { protect } from '../middleware/auth.js';
 const router = express.Router();
 
 router.post('/admin/login', adminLogin);
+router.post('/admin-login', adminLogin);
+router.post('/adminLogin', adminLogin);
 router.post('/login', studentLogin);
 router.post('/demo-login', demoLogin);
 router.post('/change-password', protect, changePassword);

@@ -25,16 +25,19 @@ export const adminLogin = async (req, res) => {
     }
 
     const token = generateToken({ id: admin._id, role: 'superadmin' });
+    const adminPayload = {
+      id: admin._id,
+      username: admin.username,
+      email: admin.email,
+      name: admin.name,
+      role: 'superadmin',
+    };
+
     res.json({
       success: true,
       token,
-      user: {
-        id: admin._id,
-        username: admin.username,
-        email: admin.email,
-        name: admin.name,
-        role: 'superadmin',
-      },
+      user: adminPayload,
+      admin: adminPayload,
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

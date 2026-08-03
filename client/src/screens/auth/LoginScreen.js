@@ -40,8 +40,8 @@ export const LoginScreen = () => {
           setSubmitting(false);
           return;
         }
-        const res = await adminLogin(adminUsername, adminPassword);
-        if (!res.success) setErrorMessage(res.message);
+        const res = await adminLogin(adminUsername.trim(), adminPassword.trim());
+        if (!res.success) setErrorMessage(res.message || 'Invalid admin credentials');
       } else {
         if (!rollNo || !password) {
           setErrorMessage('Please enter your Roll Number and Password / DOB');
@@ -173,6 +173,8 @@ export const LoginScreen = () => {
                   value={adminUsername}
                   onChangeText={setAdminUsername}
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
                 />
               </View>
 

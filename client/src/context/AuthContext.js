@@ -59,7 +59,8 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await api.post('/auth/admin/login', { username, password });
       if (res.data.success) {
-        const { token: newToken, admin: adminData } = res.data;
+        const newToken = res.data.token;
+        const adminData = res.data.admin || res.data.user || { role: 'superadmin', username };
         await AsyncStorage.setItem('cr_connect_token', newToken);
         await AsyncStorage.setItem('cr_connect_user', JSON.stringify(adminData));
         setToken(newToken);
