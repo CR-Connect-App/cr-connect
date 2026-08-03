@@ -128,13 +128,9 @@ const MainNavigator = () => {
       {/* Active Screen View */}
       <View style={styles.mainContent}>{renderScreenContent()}</View>
 
-      {/* Persistent Bottom Nav Bar */}
+      {/* Persistent Centered Bottom Nav Bar */}
       <View style={styles.bottomNavContainer}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.bottomNavScroll}
-        >
+        <View style={styles.bottomNavRow}>
           {tabs.map((tab) => {
             const isActive = currentScreen === tab.id;
             return (
@@ -142,19 +138,25 @@ const MainNavigator = () => {
                 key={tab.id}
                 style={[styles.bottomTab, isActive && styles.bottomTabActive]}
                 onPress={() => setCurrentScreen(tab.id)}
+                activeOpacity={0.7}
               >
-                <Ionicons
-                  name={isActive ? tab.iconActive : tab.icon}
-                  size={20}
-                  color={isActive ? colors.crSecondary : colors.textSecondary}
-                />
-                <Text style={[styles.bottomTabLabel, isActive && styles.bottomTabLabelActive]}>
+                <View style={[styles.iconContainer, isActive && styles.iconContainerActive]}>
+                  <Ionicons
+                    name={isActive ? tab.iconActive : tab.icon}
+                    size={22}
+                    color={isActive ? colors.crSecondary : colors.textSecondary}
+                  />
+                </View>
+                <Text
+                  style={[styles.bottomTabLabel, isActive && styles.bottomTabLabelActive]}
+                  numberOfLines={1}
+                >
                   {tab.label}
                 </Text>
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
       </View>
 
       {/* In-App Notifications Drawer Modal */}
@@ -192,32 +194,51 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bottomNavContainer: {
-    backgroundColor: colors.cardSolid,
+    backgroundColor: '#0B0F19',
     borderTopWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 6,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    paddingTop: 6,
+    paddingBottom: Platform.OS === 'ios' ? 18 : 8,
     paddingHorizontal: 8,
+    elevation: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
   },
-  bottomNavScroll: {
+  bottomNavRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'space-around',
+    width: '100%',
   },
   bottomTab: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    minWidth: 60,
+    paddingVertical: 4,
+    marginHorizontal: 2,
+    borderRadius: 12,
   },
   bottomTabActive: {
-    backgroundColor: 'rgba(99, 102, 241, 0.15)',
+    backgroundColor: 'transparent',
+  },
+  iconContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 3,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+  },
+  iconContainerActive: {
+    backgroundColor: 'rgba(99, 102, 241, 0.2)',
   },
   bottomTabLabel: {
     fontSize: 10,
     fontWeight: '600',
     color: colors.textSecondary,
     marginTop: 2,
+    textAlign: 'center',
   },
   bottomTabLabelActive: {
     color: colors.crSecondary,

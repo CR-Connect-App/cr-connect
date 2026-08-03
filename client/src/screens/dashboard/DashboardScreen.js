@@ -65,6 +65,13 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
     else if (navigation) navigation.navigate(screen);
   };
 
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning ☀️';
+    if (hour < 17) return 'Good Afternoon 🌤️';
+    return 'Good Evening 🌙';
+  };
+
   const emergencyNotice = announcements.find((a) => a.isEmergency || a.isPinned);
 
   return (
@@ -72,15 +79,18 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
       style={styles.container}
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.crSecondary} />}
+      showsVerticalScrollIndicator={false}
     >
       {/* Welcome Hero Card */}
       <GlassCard style={styles.heroCard}>
         <View style={styles.heroTop}>
-          <View>
-            <Text style={styles.welcomeText}>Welcome back,</Text>
-            <Text style={styles.userName}>{user?.name || 'Student'}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.welcomeText}>{getGreeting()},</Text>
+            <Text style={styles.userName} numberOfLines={1}>
+              {user?.name || 'Student'}
+            </Text>
             <Text style={styles.userMeta}>
-              Roll No: {user?.rollNo} • Semester {user?.semester || 4} (Div {user?.divisionId?.name || 'A'})
+              Roll No: {user?.rollNo || 'N/A'} • Semester {user?.semester || 4}
             </Text>
           </View>
           <RoleBadge role={role} />
@@ -90,12 +100,16 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
 
         <View style={styles.heroBottom}>
           <View style={styles.infoBadge}>
-            <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
-            <Text style={styles.infoBadgeText}>{user?.divisionId?.roomNo || 'Room CR-402'}</Text>
+            <Ionicons name="grid-outline" size={13} color="#818CF8" />
+            <Text style={styles.infoBadgeText}>Div {user?.divisionId?.name || 'A'}</Text>
           </View>
           <View style={styles.infoBadge}>
-            <Ionicons name="school-outline" size={14} color={colors.textSecondary} />
-            <Text style={styles.infoBadgeText}>{user?.branchId?.name || 'Computer Engineering'}</Text>
+            <Ionicons name="location-outline" size={13} color="#34D399" />
+            <Text style={styles.infoBadgeText}>{user?.divisionId?.roomNo || 'CR-402'}</Text>
+          </View>
+          <View style={styles.infoBadge}>
+            <Ionicons name="school-outline" size={13} color="#FBBF24" />
+            <Text style={styles.infoBadgeText} numberOfLines={1}>{user?.branchId?.name || 'Computer Engg'}</Text>
           </View>
         </View>
       </GlassCard>
