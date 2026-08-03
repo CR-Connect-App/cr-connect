@@ -16,7 +16,7 @@ import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 import RoleBadge from '../../components/RoleBadge';
 
-export const SuperAdminDashboard = () => {
+export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
   const [stats, setStats] = useState(null);
   const [colleges, setColleges] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -27,7 +27,11 @@ export const SuperAdminDashboard = () => {
   const [loading, setLoading] = useState(true);
 
   // Top mode: 'hierarchy' | 'announcements' | 'overview'
-  const [mainTab, setMainTab] = useState('hierarchy');
+  const [mainTab, setMainTab] = useState(defaultTab);
+
+  useEffect(() => {
+    if (defaultTab) setMainTab(defaultTab);
+  }, [defaultTab]);
 
   // Hierarchy Selection State
   const [selectedCollegeId, setSelectedCollegeId] = useState(null);

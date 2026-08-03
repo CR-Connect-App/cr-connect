@@ -67,8 +67,19 @@ const MainNavigator = () => {
 
   // Render current screen content
   const renderScreenContent = () => {
-    if (isSuperAdmin && currentScreen === 'admin') {
-      return <SuperAdminDashboard />;
+    if (isSuperAdmin) {
+      switch (currentScreen) {
+        case 'admin':
+          return <SuperAdminDashboard defaultTab="hierarchy" />;
+        case 'announcements':
+          return <SuperAdminDashboard defaultTab="announcements" />;
+        case 'analytics':
+          return <SuperAdminDashboard defaultTab="overview" />;
+        case 'profile':
+          return <ProfileScreen onChangePassword={() => setShowPasswordChangeModal(true)} />;
+        default:
+          return <SuperAdminDashboard defaultTab="hierarchy" />;
+      }
     }
 
     switch (currentScreen) {
@@ -77,7 +88,7 @@ const MainNavigator = () => {
       case 'notes':
         return <NotesListScreen />;
       case 'announcements':
-        return isSuperAdmin ? <SuperAdminDashboard /> : <AnnouncementsScreen />;
+        return <AnnouncementsScreen />;
       case 'queries':
         return <QueriesScreen />;
       case 'assignments':
@@ -94,18 +105,17 @@ const MainNavigator = () => {
         return <ResourcesScreen />;
       case 'profile':
         return <ProfileScreen onChangePassword={() => setShowPasswordChangeModal(true)} />;
-      case 'admin':
-        return <SuperAdminDashboard />;
       default:
-        return isSuperAdmin ? <SuperAdminDashboard /> : <DashboardScreen onNavigate={(screen) => setCurrentScreen(screen)} />;
+        return <DashboardScreen onNavigate={(screen) => setCurrentScreen(screen)} />;
     }
   };
 
   const tabs = isSuperAdmin
     ? [
-        { id: 'admin', label: 'Admin Console', icon: 'shield-half-outline', iconActive: 'shield-half' },
+        { id: 'admin', label: 'Hierarchy & Classes', icon: 'git-network-outline', iconActive: 'git-network' },
         { id: 'announcements', label: 'Announcements', icon: 'megaphone-outline', iconActive: 'megaphone' },
-        { id: 'profile', label: 'Admin ID', icon: 'person-outline', iconActive: 'person' },
+        { id: 'analytics', label: 'Analytics & Stats', icon: 'bar-chart-outline', iconActive: 'bar-chart' },
+        { id: 'profile', label: 'Admin Identity', icon: 'shield-checkmark-outline', iconActive: 'shield-checkmark' },
       ]
     : [
         { id: 'dashboard', label: 'Home', icon: 'home-outline', iconActive: 'home' },

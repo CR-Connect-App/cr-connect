@@ -9,6 +9,98 @@ import RoleBadge from '../../components/RoleBadge';
 export const ProfileScreen = ({ onChangePassword }) => {
   const { user, role, logout, isCR, isLR, isSuperAdmin } = useAuth();
 
+  if (isSuperAdmin) {
+    return (
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        {/* Super Admin Executive Card */}
+        <GlassCard style={[styles.idCard, { borderColor: 'rgba(139, 92, 246, 0.4)' }]} active accentColor="#8B5CF6">
+          <View style={styles.idHeader}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="shield-checkmark" size={24} color="#8B5CF6" style={{ marginRight: 8 }} />
+              <Text style={[styles.idCollege, { color: '#C4B5FD' }]}>CR CONNECT PLATFORM</Text>
+            </View>
+            <RoleBadge role="superadmin" />
+          </View>
+
+          <View style={styles.idBody}>
+            <View style={[styles.avatarBox, { backgroundColor: '#8B5CF6', borderColor: '#A78BFA' }]}>
+              <Ionicons name="shield" size={30} color="#FFF" />
+            </View>
+
+            <View style={{ flex: 1, marginLeft: 14 }}>
+              <Text style={styles.idName}>Platform Super Administrator</Text>
+              <Text style={[styles.idRoll, { color: '#A78BFA' }]}>HIGHEST PLATFORM AUTHORITY</Text>
+              <Text style={styles.idBranch}>System Governance & Operations</Text>
+            </View>
+          </View>
+
+          <View style={styles.idFooter}>
+            <View style={styles.idMetaItem}>
+              <Text style={styles.idMetaLabel}>Access Level</Text>
+              <Text style={[styles.idMetaVal, { color: '#10B981' }]}>Full Root Access</Text>
+            </View>
+            <View style={styles.idMetaItem}>
+              <Text style={styles.idMetaLabel}>System Status</Text>
+              <Text style={[styles.idMetaVal, { color: '#38BDF8' }]}>Operational</Text>
+            </View>
+            <View style={styles.idMetaItem}>
+              <Text style={styles.idMetaLabel}>Scope</Text>
+              <Text style={styles.idMetaVal}>Multi-College</Text>
+            </View>
+          </View>
+        </GlassCard>
+
+        {/* Super Admin Authorized Responsibilities */}
+        <GlassCard style={styles.sectionCard}>
+          <Text style={styles.sectionHeader}>SUPER ADMIN ROLES & SCOPE OF WORK</Text>
+          <View style={styles.privilegeRow}>
+            <Ionicons name="checkmark-circle" size={16} color="#8B5CF6" />
+            <Text style={styles.privilegeText}>College, Branch & Department Hierarchy Configuration</Text>
+          </View>
+          <View style={styles.privilegeRow}>
+            <Ionicons name="checkmark-circle" size={16} color="#8B5CF6" />
+            <Text style={styles.privilegeText}>Division Class Management & Semester Promotion</Text>
+          </View>
+          <View style={styles.privilegeRow}>
+            <Ionicons name="checkmark-circle" size={16} color="#8B5CF6" />
+            <Text style={styles.privilegeText}>CR & LR Leadership Appointment & Removal</Text>
+          </View>
+          <View style={styles.privilegeRow}>
+            <Ionicons name="checkmark-circle" size={16} color="#8B5CF6" />
+            <Text style={styles.privilegeText}>Subject Curriculum & Course Management</Text>
+          </View>
+          <View style={styles.privilegeRow}>
+            <Ionicons name="checkmark-circle" size={16} color="#8B5CF6" />
+            <Text style={styles.privilegeText}>Official Announcements & Emergency Broadcasts</Text>
+          </View>
+          <View style={styles.privilegeRow}>
+            <Ionicons name="checkmark-circle" size={16} color="#8B5CF6" />
+            <Text style={styles.privilegeText}>Student Roster Creation & Password Resets</Text>
+          </View>
+        </GlassCard>
+
+        {/* Account Security */}
+        <GlassCard style={styles.sectionCard}>
+          <Text style={styles.sectionHeader}>ADMIN SECURITY</Text>
+          <TouchableOpacity style={styles.menuRow} onPress={onChangePassword}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="key-outline" size={20} color={colors.textPrimary} style={{ marginRight: 10 }} />
+              <Text style={styles.menuRowText}>Update Admin Password</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+        </GlassCard>
+
+        {/* Logout Button */}
+        <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
+          <Ionicons name="log-out-outline" size={20} color="#EF4444" style={{ marginRight: 6 }} />
+          <Text style={styles.logoutText}>Sign Out of Super Admin</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    );
+  }
+
+  // Student / CR / LR Profile View
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Student ID Card */}
@@ -28,9 +120,9 @@ export const ProfileScreen = ({ onChangePassword }) => {
 
           <View style={{ flex: 1, marginLeft: 14 }}>
             <Text style={styles.idName}>{user?.name}</Text>
-            <Text style={styles.idRoll}>{user?.rollNo || 'SUPER_ADMIN'}</Text>
+            <Text style={styles.idRoll}>{user?.rollNo || 'STUDENT'}</Text>
             <Text style={styles.idBranch}>
-              {user?.branchId?.name || 'Administrative Console'} • Sem {user?.semester || 4}
+              {user?.branchId?.name || 'Department'} • Sem {user?.semester || 4}
             </Text>
           </View>
         </View>
@@ -67,7 +159,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
           <Text style={styles.privilegeText}>Vote in Division Polls & Participate in Discussions</Text>
         </View>
 
-        {(isCR || isSuperAdmin) && (
+        {isCR && (
           <View style={styles.privilegeRow}>
             <Ionicons name="ribbon" size={16} color="#F59E0B" />
             <Text style={[styles.privilegeText, { color: '#FBBF24', fontWeight: '700' }]}>
@@ -76,9 +168,9 @@ export const ProfileScreen = ({ onChangePassword }) => {
           </View>
         )}
 
-        {(isLR || isSuperAdmin) && (
+        {isLR && (
           <View style={styles.privilegeRow}>
-            <Ionicons name="flower" size={16} color="#EC4899" />
+            <Ionicons name="heart" size={16} color="#EC4899" />
             <Text style={[styles.privilegeText, { color: '#F472B6', fontWeight: '700' }]}>
               LR Privilege: Girls-Only Broadcasts & Confidential Support
             </Text>
@@ -97,8 +189,6 @@ export const ProfileScreen = ({ onChangePassword }) => {
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </TouchableOpacity>
       </GlassCard>
-
-
 
       {/* Logout Button */}
       <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
@@ -156,12 +246,12 @@ const styles = StyleSheet.create({
     color: '#FFF',
   },
   idName: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
     color: colors.textPrimary,
   },
   idRoll: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.studentPrimary,
     fontWeight: '700',
     marginTop: 2,
@@ -213,6 +303,7 @@ const styles = StyleSheet.create({
   privilegeText: {
     fontSize: 12,
     color: colors.textSecondary,
+    flex: 1,
   },
   menuRow: {
     flexDirection: 'row',
