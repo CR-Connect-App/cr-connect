@@ -50,13 +50,13 @@ const seedDatabase = async () => {
 
     // 1. Create Super Admin
     const admin = await Admin.create({
-      username: 'admin',
-      password: 'admin123',
+      username: 'admin@gmail.com',
+      password: 'Admin@123',
       name: 'Super Admin',
-      email: 'admin@crconnect.edu',
+      email: 'admin@gmail.com',
       role: 'superadmin',
     });
-    console.log('✅ Super Admin created: admin / admin123');
+    console.log('✅ Super Admin created: admin@gmail.com / Admin@123');
 
     // 2. Create College
     const college = await College.create({

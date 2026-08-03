@@ -24,8 +24,8 @@ export const LoginScreen = () => {
   const [password, setPassword] = useState('password123');
 
   // Super Admin fields
-  const [adminUsername, setAdminUsername] = useState('admin');
-  const [adminPassword, setAdminPassword] = useState('admin123');
+  const [adminUsername, setAdminUsername] = useState('admin@gmail.com');
+  const [adminPassword, setAdminPassword] = useState('Admin@123');
 
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -164,13 +164,13 @@ export const LoginScreen = () => {
             </>
           ) : (
             <>
-              {/* Admin Username */}
-              <Text style={styles.label}>ADMIN USERNAME</Text>
+              {/* Admin Email or Username */}
+              <Text style={styles.label}>ADMIN EMAIL / USERNAME</Text>
               <View style={styles.inputWrapper}>
                 <Ionicons name="person-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="admin"
+                  placeholder="admin@gmail.com"
                   placeholderTextColor={colors.textMuted}
                   value={adminUsername}
                   onChangeText={setAdminUsername}

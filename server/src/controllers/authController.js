@@ -8,10 +8,13 @@ export const adminLogin = async (req, res) => {
   try {
     const { username, password } = req.body;
     if (!username || !password) {
-      return res.status(400).json({ success: false, message: 'Username and password are required' });
+      return res.status(400).json({ success: false, message: 'Username/Email and password are required' });
     }
 
-    const admin = await Admin.findOne({ username: username.toLowerCase().trim() });
+    const query = username.toLowerCase().trim();
+    const admin = await Admin.findOne({
+      $or: [{ username: query }, { email: query }],
+    });
     if (!admin) {
       return res.status(401).json({ success: false, message: 'Invalid admin credentials' });
     }
@@ -28,6 +31,7 @@ export const adminLogin = async (req, res) => {
       user: {
         id: admin._id,
         username: admin.username,
+        email: admin.email,
         name: admin.name,
         role: 'superadmin',
       },
