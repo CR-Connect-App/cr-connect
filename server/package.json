@@ -1,0 +1,25 @@
+{
+  "name": "cr-connect-server",
+  "version": "1.0.0",
+  "description": "Backend API for CR Connect - Hierarchical Student Management and Communication Platform",
+  "main": "src/app.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "node --watch src/app.js",
+    "seed": "node src/seed.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.112.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "firebase-admin": "^14.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.8.1",
+    "morgan": "^1.10.0",
+    "multer": "^1.4.5-lts.1",
+    "socket.io": "^4.8.1"
+  }
+}

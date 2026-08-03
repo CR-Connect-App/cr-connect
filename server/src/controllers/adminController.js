@@ -1,0 +1,436 @@
+import College from '../models/College.js';
+import Branch from '../models/Branch.js';
+import Division from '../models/Division.js';
+import User from '../models/User.js';
+import Note from '../models/Note.js';
+import Announcement from '../models/Announcement.js';
+import Subject from '../models/Subject.js';
+
+// Global Analytics Overview
+export const getAdminStats = async (req, res) => {
+  try {
+    const [
+      collegesCount,
+      branchesCount,
+      divisionsCount,
+      studentsCount,
+      crCount,
+      lrCount,
+      notesCount,
+      announcementsCount,
+    ] = await Promise.all([
+      College.countDocuments(),
+      Branch.countDocuments(),
+      Division.countDocuments(),
+      User.countDocuments({ role: 'student' }),
+      User.countDocuments({ role: 'cr' }),
+      User.countDocuments({ role: 'lr' }),
+      Note.countDocuments(),
+      Announcement.countDocuments(),
+    ]);
+
+    res.json({
+      success: true,
+      stats: {
+        colleges: collegesCount,
+        branches: branchesCount,
+        divisions: divisionsCount,
+        students: studentsCount,
+        crs: crCount,
+        lrs: lrCount,
+        notes: notesCount,
+        announcements: announcementsCount,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// ---------------- COLLEGE MANAGEMENT ----------------
+export const getColleges = async (req, res) => {
+  try {
+    const colleges = await College.find().sort({ createdAt: -1 });
+    res.json({ success: true, colleges });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const createCollege = async (req, res) => {
+  try {
+    const { name, code, city, state, logo } = req.body;
+    if (!name || !code) {
+      return res.status(400).json({ success: false, message: 'College name and code are required' });
+    }
+
+    const exists = await College.findOne({ code: code.toUpperCase().trim() });
+    if (exists) {
+      return res.status(400).json({ success: false, message: 'College code already exists' });
+    }
+
+    const college = await College.create({
+      name: name.trim(),
+      code: code.toUpperCase().trim(),
+      city: city || '',
+      state: state || '',
+      logo: logo || '',
+    });
+
+    res.status(201).json({ success: true, college });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const updateCollege = async (req, res) => {
+  try {
+    const { name, code, city, state, isActive } = req.body;
+    const college = await College.findByIdAndUpdate(
+      req.params.id,
+      { name, code: code?.toUpperCase(), city, state, isActive },
+      { new: true }
+    );
+    if (!college) return res.status(404).json({ success: false, message: 'College not found' });
+    res.json({ success: true, college });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const deleteCollege = async (req, res) => {
+  try {
+    const college = await College.findByIdAndDelete(req.params.id);
+    if (!college) return res.status(404).json({ success: false, message: 'College not found' });
+    // Also delete associated branches, divisions, and users
+    await Branch.deleteMany({ collegeId: req.params.id });
+    await Division.deleteMany({ collegeId: req.params.id });
+    await User.deleteMany({ collegeId: req.params.id });
+    res.json({ success: true, message: 'College and associated data removed' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// ---------------- BRANCH MANAGEMENT ----------------
+export const getBranches = async (req, res) => {
+  try {
+    const filter = req.query.collegeId ? { collegeId: req.query.collegeId } : {};
+    const branches = await Branch.find(filter).populate('collegeId', 'name code').sort({ name: 1 });
+    res.json({ success: true, branches });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const createBranch = async (req, res) => {
+  try {
+    const { collegeId, name, code, description, durationYears } = req.body;
+    if (!collegeId || !name || !code) {
+      return res.status(400).json({ success: false, message: 'College, Branch name, and code are required' });
+    }
+
+    const branch = await Branch.create({
+      collegeId,
+      name: name.trim(),
+      code: code.toUpperCase().trim(),
+      description: description || '',
+      durationYears: durationYears || 4,
+    });
+
+    res.status(201).json({ success: true, branch });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const updateBranch = async (req, res) => {
+  try {
+    const { name, code, description, durationYears } = req.body;
+    const branch = await Branch.findByIdAndUpdate(
+      req.params.id,
+      { name, code: code?.toUpperCase(), description, durationYears },
+      { new: true }
+    );
+    if (!branch) return res.status(404).json({ success: false, message: 'Branch not found' });
+    res.json({ success: true, branch });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const deleteBranch = async (req, res) => {
+  try {
+    const branch = await Branch.findByIdAndDelete(req.params.id);
+    if (!branch) return res.status(404).json({ success: false, message: 'Branch not found' });
+    await Division.deleteMany({ branchId: req.params.id });
+    await User.deleteMany({ branchId: req.params.id });
+    res.json({ success: true, message: 'Branch removed' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// ---------------- DIVISION MANAGEMENT ----------------
+export const getDivisions = async (req, res) => {
+  try {
+    const filter = {};
+    if (req.query.collegeId) filter.collegeId = req.query.collegeId;
+    if (req.query.branchId) filter.branchId = req.query.branchId;
+    if (req.query.semester) filter.semester = Number(req.query.semester);
+
+    const divisions = await Division.find(filter)
+      .populate('collegeId', 'name code')
+      .populate('branchId', 'name code')
+      .populate('crId', 'name rollNo gender email')
+      .populate('lrId', 'name rollNo gender email')
+      .sort({ semester: 1, name: 1 });
+
+    res.json({ success: true, divisions });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const createDivision = async (req, res) => {
+  try {
+    const { branchId, collegeId, name, semester, academicYear, roomNo } = req.body;
+    if (!branchId || !collegeId || !name || !semester) {
+      return res.status(400).json({ success: false, message: 'Branch, College, Name, and Semester are required' });
+    }
+
+    const division = await Division.create({
+      branchId,
+      collegeId,
+      name: name.toUpperCase().trim(),
+      semester: Number(semester),
+      academicYear: academicYear || '2025-2026',
+      roomNo: roomNo || '',
+    });
+
+    res.status(201).json({ success: true, division });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const updateDivision = async (req, res) => {
+  try {
+    const { name, semester, academicYear, roomNo } = req.body;
+    const division = await Division.findByIdAndUpdate(
+      req.params.id,
+      { name: name?.toUpperCase(), semester, academicYear, roomNo },
+      { new: true }
+    );
+    if (!division) return res.status(404).json({ success: false, message: 'Division not found' });
+    res.json({ success: true, division });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const deleteDivision = async (req, res) => {
+  try {
+    const division = await Division.findByIdAndDelete(req.params.id);
+    if (!division) return res.status(404).json({ success: false, message: 'Division not found' });
+    await User.deleteMany({ divisionId: req.params.id });
+    res.json({ success: true, message: 'Division removed' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// ---------------- CR / LR ASSIGNMENT ----------------
+export const assignRepresentative = async (req, res) => {
+  try {
+    const { divisionId, userId, roleType } = req.body; // roleType: 'cr' or 'lr'
+    if (!divisionId || !userId || !roleType) {
+      return res.status(400).json({ success: false, message: 'divisionId, userId, and roleType are required' });
+    }
+
+    const division = await Division.findById(divisionId);
+    if (!division) return res.status(404).json({ success: false, message: 'Division not found' });
+
+    const newRep = await User.findById(userId);
+    if (!newRep) return res.status(404).json({ success: false, message: 'Selected user not found' });
+
+    if (roleType === 'lr' && newRep.gender !== 'female') {
+      return res.status(400).json({ success: false, message: 'Ladies Representative (LR) must be a female student' });
+    }
+
+    if (roleType === 'cr') {
+      // If previous CR existed, demote to student
+      if (division.crId && division.crId.toString() !== userId) {
+        await User.findByIdAndUpdate(division.crId, { role: 'student' });
+      }
+      division.crId = userId;
+      newRep.role = 'cr';
+    } else if (roleType === 'lr') {
+      // If previous LR existed, demote to student
+      if (division.lrId && division.lrId.toString() !== userId) {
+        await User.findByIdAndUpdate(division.lrId, { role: 'student' });
+      }
+      division.lrId = userId;
+      newRep.role = 'lr';
+    }
+
+    await division.save();
+    await newRep.save();
+
+    res.json({
+      success: true,
+      message: `${roleType.toUpperCase()} successfully assigned to ${newRep.name}`,
+      division,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const removeRepresentative = async (req, res) => {
+  try {
+    const { divisionId, roleType } = req.body;
+    const division = await Division.findById(divisionId);
+    if (!division) return res.status(404).json({ success: false, message: 'Division not found' });
+
+    if (roleType === 'cr' && division.crId) {
+      await User.findByIdAndUpdate(division.crId, { role: 'student' });
+      division.crId = null;
+    } else if (roleType === 'lr' && division.lrId) {
+      await User.findByIdAndUpdate(division.lrId, { role: 'student' });
+      division.lrId = null;
+    }
+
+    await division.save();
+    res.json({ success: true, message: `${roleType.toUpperCase()} removed successfully`, division });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// ---------------- STUDENT MANAGEMENT ----------------
+export const getStudents = async (req, res) => {
+  try {
+    const filter = {};
+    if (req.query.divisionId) filter.divisionId = req.query.divisionId;
+    if (req.query.branchId) filter.branchId = req.query.branchId;
+    if (req.query.collegeId) filter.collegeId = req.query.collegeId;
+    if (req.query.role) filter.role = req.query.role;
+
+    const students = await User.find(filter)
+      .populate('collegeId', 'name code')
+      .populate('branchId', 'name code')
+      .populate('divisionId', 'name semester')
+      .sort({ rollNo: 1 });
+
+    res.json({ success: true, count: students.length, students });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const createStudent = async (req, res) => {
+  try {
+    const { name, rollNo, dob, gender, collegeId, branchId, divisionId, semester, email, phone } = req.body;
+    if (!name || !rollNo || !dob || !gender || !collegeId || !branchId || !divisionId || !semester) {
+      return res.status(400).json({ success: false, message: 'All required student fields must be provided' });
+    }
+
+    const exists = await User.findOne({ collegeId, rollNo: rollNo.toUpperCase().trim() });
+    if (exists) {
+      return res.status(400).json({ success: false, message: `Student with Roll No ${rollNo} already exists in this college` });
+    }
+
+    // Default password = Date of Birth (DD/MM/YYYY)
+    const student = await User.create({
+      name: name.trim(),
+      rollNo: rollNo.toUpperCase().trim(),
+      dob: dob.trim(), // e.g. "15/06/2007"
+      password: dob.trim(), // Pre-save hook hashes it
+      gender: gender.toLowerCase(),
+      collegeId,
+      branchId,
+      divisionId,
+      semester: Number(semester),
+      email: email || '',
+      phone: phone || '',
+      isFirstLogin: true,
+      role: 'student',
+    });
+
+    res.status(201).json({ success: true, student });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const updateStudent = async (req, res) => {
+  try {
+    const { name, dob, gender, semester, email, phone, divisionId, branchId } = req.body;
+    const student = await User.findByIdAndUpdate(
+      req.params.id,
+      { name, dob, gender, semester, email, phone, divisionId, branchId },
+      { new: true }
+    );
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    res.json({ success: true, student });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const deleteStudent = async (req, res) => {
+  try {
+    const student = await User.findByIdAndDelete(req.params.id);
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    res.json({ success: true, message: 'Student deleted successfully' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const resetStudentPassword = async (req, res) => {
+  try {
+    const student = await User.findById(req.params.id);
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+
+    // Reset password back to DOB and set isFirstLogin = true
+    student.password = student.dob;
+    student.isFirstLogin = true;
+    await student.save();
+
+    res.json({ success: true, message: `Password reset to default DOB (${student.dob})` });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// Semester Promotion
+export const promoteSemester = async (req, res) => {
+  try {
+    const { divisionId, targetSemester } = req.body;
+    if (!divisionId || !targetSemester) {
+      return res.status(400).json({ success: false, message: 'divisionId and targetSemester are required' });
+    }
+
+    const division = await Division.findById(divisionId);
+    if (!division) return res.status(404).json({ success: false, message: 'Division not found' });
+
+    division.semester = Number(targetSemester);
+    await division.save();
+
+    // Update all students in this division
+    const result = await User.updateMany(
+      { divisionId: division._id },
+      { semester: Number(targetSemester) }
+    );
+
+    res.json({
+      success: true,
+      message: `Promoted division to Semester ${targetSemester}. Updated ${result.modifiedCount} students.`,
+      division,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};

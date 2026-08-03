@@ -1,0 +1,27 @@
+{
+  "name": "cr-connect",
+  "version": "1.0.0",
+  "description": "CR Connect - Smart Class Representative & Student Hub",
+  "scripts": {
+    "start": "npm run server",
+    "server": "cd server && npm start",
+    "client": "cd client && npx expo start --web",
+    "client:mobile": "cd client && npx expo start",
+    "dev": "npm run server",
+    "seed": "cd server && node src/seed.js",
+    "test:push": "cd server && node src/test-firebase-push.js"
+  },
+  "keywords": [
+    "cr-connect",
+    "college",
+    "react-native",
+    "expo",
+    "nodejs",
+    "express",
+    "mongodb",
+    "supabase",
+    "firebase"
+  ],
+  "author": "",
+  "license": "ISC"
+}
