@@ -5,7 +5,6 @@ import { useAuth } from '../../context/AuthContext';
 import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 import RoleBadge from '../../components/RoleBadge';
-import RoleSwitcher from '../../components/RoleSwitcher';
 
 export const ProfileScreen = ({ onChangePassword }) => {
   const { user, role, logout, isCR, isLR, isSuperAdmin } = useAuth();
@@ -99,8 +98,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
         </TouchableOpacity>
       </GlassCard>
 
-      {/* Fast Demo Role Switcher */}
-      <RoleSwitcher />
+
 
       {/* Logout Button */}
       <TouchableOpacity style={styles.logoutBtn} onPress={logout}>

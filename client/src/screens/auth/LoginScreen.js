@@ -13,10 +13,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
-import RoleSwitcher from '../../components/RoleSwitcher';
 
 export const LoginScreen = () => {
-  const { login, adminLogin, quickDemoLogin, loading } = useAuth();
+  const { login, adminLogin, loading } = useAuth();
   const [isAdminTab, setIsAdminTab] = useState(false);
 
   // Student / CR / LR fields
@@ -24,8 +23,8 @@ export const LoginScreen = () => {
   const [password, setPassword] = useState('');
 
   // Super Admin fields
-  const [adminUsername, setAdminUsername] = useState('admin@gmail.com');
-  const [adminPassword, setAdminPassword] = useState('Admin@123');
+  const [adminUsername, setAdminUsername] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
 
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -37,7 +36,7 @@ export const LoginScreen = () => {
     try {
       if (isAdminTab) {
         if (!adminUsername || !adminPassword) {
-          setErrorMessage('Please fill in Admin username and password');
+          setErrorMessage('Please enter your Admin email/username and password');
           setSubmitting(false);
           return;
         }
@@ -45,7 +44,7 @@ export const LoginScreen = () => {
         if (!res.success) setErrorMessage(res.message);
       } else {
         if (!rollNo || !password) {
-          setErrorMessage('Please fill in your Roll Number and Password / DOB');
+          setErrorMessage('Please enter your Roll Number and Password / DOB');
           setSubmitting(false);
           return;
         }
@@ -61,7 +60,6 @@ export const LoginScreen = () => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <RoleSwitcher />
       <ScrollView contentContainerStyle={styles.container}>
         {/* Header Branding */}
         <View style={styles.brandSection}>
@@ -170,7 +168,7 @@ export const LoginScreen = () => {
                 <Ionicons name="person-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="admin@gmail.com"
+                  placeholder="Enter email or username"
                   placeholderTextColor={colors.textMuted}
                   value={adminUsername}
                   onChangeText={setAdminUsername}
@@ -184,7 +182,7 @@ export const LoginScreen = () => {
                 <Ionicons name="key-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="••••••••"
+                  placeholder="Enter admin password"
                   placeholderTextColor={colors.textMuted}
                   secureTextEntry={!showPassword}
                   value={adminPassword}
@@ -217,21 +215,6 @@ export const LoginScreen = () => {
             )}
           </TouchableOpacity>
         </GlassCard>
-
-        {/* 1-Click Quick Super Admin Login */}
-        <View style={styles.shortcutsSection}>
-          <TouchableOpacity
-            style={[styles.presetButton, { borderColor: 'rgba(16, 185, 129, 0.4)', width: '100%', paddingVertical: 14 }]}
-            onPress={() => {
-              setIsAdminTab(true);
-              setAdminUsername('admin@gmail.com');
-              setAdminPassword('Admin@123');
-            }}
-          >
-            <Text style={[styles.presetTitle, { color: '#34D399', fontSize: 14 }]}>⚡ Quick Fill Super Admin Credentials</Text>
-            <Text style={styles.presetSub}>admin@gmail.com • Admin@123</Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
