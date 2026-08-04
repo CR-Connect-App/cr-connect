@@ -73,7 +73,9 @@ const CommunicationScreen = () => {
     if (!divisionId) return;
 
     const socket = io(SERVER_URL, {
-      transports: ['websocket', 'polling'],
+      // Polling first — always works over HTTP even on Render free-tier cold starts
+      // WebSocket upgrade happens automatically once polling connection is stable
+      transports: ['polling', 'websocket'],
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
@@ -87,8 +89,19 @@ const CommunicationScreen = () => {
       socket.emit('join_division', divisionId);
     };
 
-    socket.on('connect', joinRooms);
-    socket.on('reconnect', joinRooms);
+    socket.on('connect', () => {
+      console.log('Socket connected:', socket.id);
+      joinRooms();
+    });
+
+    socket.on('reconnect', (attemptNumber) => {
+      console.log('Socket reconnected after', attemptNumber, 'attempts');
+      joinRooms();
+    });
+
+    socket.on('connect_error', (err) => {
+      console.warn('Socket connection error:', err.message);
+    });
 
     socket.on('new_chat_message', (msg) => {
       if (!msg || !msg._id) return;

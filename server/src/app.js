@@ -42,6 +42,12 @@ export const io = new Server(server, {
     origin: '*',
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
   },
+  // Use polling first for Render free-tier reliability, then upgrade to websocket
+  transports: ['polling', 'websocket'],
+  // Keep connections alive on Render (prevents idle disconnects)
+  pingInterval: 10000,   // Send ping every 10s to keep connection alive
+  pingTimeout: 30000,    // Wait 30s before considering connection dead
+  upgradeTimeout: 15000, // Allow 15s for polling→websocket upgrade
 });
 
 io.on('connection', (socket) => {
