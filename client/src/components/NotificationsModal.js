@@ -72,6 +72,7 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
     if (onNavigate) {
       if (type === 'announcement' || type === 'emergency') onNavigate('announcements');
       else if (type === 'note') onNavigate('notes');
+      else if (type === 'chat') onNavigate('chat');
       else if (type === 'assignment') onNavigate('assignments');
       else if (type === 'poll') onNavigate('polls');
       else if (type === 'query') onNavigate('queries');
@@ -86,6 +87,8 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
         return { icon: 'warning', color: colors.danger, bg: 'rgba(239, 68, 68, 0.15)' };
       case 'announcement':
         return { icon: 'megaphone', color: colors.primary, bg: isDarkMode ? 'rgba(123, 111, 240, 0.2)' : 'rgba(90, 75, 218, 0.15)' };
+      case 'chat':
+        return { icon: 'chatbubbles', color: '#0EA5E9', bg: 'rgba(14, 165, 233, 0.15)' };
       case 'assignment':
         return { icon: 'create', color: colors.warning, bg: 'rgba(231, 162, 58, 0.15)' };
       case 'note':
@@ -93,7 +96,7 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
       case 'poll':
         return { icon: 'bar-chart', color: colors.lrPrimary, bg: 'rgba(239, 111, 160, 0.15)' };
       case 'query':
-        return { icon: 'chatbubbles', color: '#06B6D4', bg: 'rgba(6, 182, 212, 0.15)' };
+        return { icon: 'help-circle', color: '#06B6D4', bg: 'rgba(6, 182, 212, 0.15)' };
       default:
         return { icon: 'notifications', color: colors.textSecondary, bg: 'rgba(148, 163, 184, 0.15)' };
     }

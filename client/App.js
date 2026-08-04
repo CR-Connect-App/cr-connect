@@ -29,6 +29,7 @@ import ProfileScreen from './src/screens/profile/ProfileScreen';
 // Components
 import Header from './src/components/Header';
 import NotificationsModal from './src/components/NotificationsModal';
+import api from './src/services/api';
 
 const MainNavigator = () => {
   const { user, role, loading, isAuthenticated, isSuperAdmin, isAdmin, isCR, isLR } = useAuth();
@@ -37,12 +38,33 @@ const MainNavigator = () => {
   const [currentScreen, setCurrentScreen] = useState(isSuper ? 'admin' : 'dashboard');
   const [showPasswordChangeModal, setShowPasswordChangeModal] = useState(false);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const fetchUnreadCount = async () => {
+    if (!isAuthenticated || isSuper) return;
+    try {
+      const res = await api.get('/notifications');
+      if (res.data.success) {
+        setUnreadCount(res.data.unreadCount || (res.data.notifications || []).filter((n) => !n.isRead).length);
+      }
+    } catch (e) {
+      // Non-blocking background unread count fetch
+    }
+  };
 
   useEffect(() => {
     if (isSuper) {
       setCurrentScreen('admin');
     }
   }, [isSuper]);
+
+  useEffect(() => {
+    if (isAuthenticated && !isSuper) {
+      fetchUnreadCount();
+      const timer = setInterval(fetchUnreadCount, 15000);
+      return () => clearInterval(timer);
+    }
+  }, [isAuthenticated, isSuper]);
 
   // If loading auth state -> Show spinner
   if (loading) {
@@ -127,6 +149,7 @@ const MainNavigator = () => {
 
       {/* Top Main App Header */}
       <Header
+        unreadCount={unreadCount}
         onNotificationPress={() => setShowNotificationsModal(true)}
       />
 
@@ -187,7 +210,10 @@ const MainNavigator = () => {
       {/* In-App Notifications Drawer Modal */}
       <NotificationsModal
         visible={showNotificationsModal}
-        onClose={() => setShowNotificationsModal(false)}
+        onClose={() => {
+          setShowNotificationsModal(false);
+          fetchUnreadCount();
+        }}
         onNavigate={(screen) => setCurrentScreen(screen)}
       />
     </View>

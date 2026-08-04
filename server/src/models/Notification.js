@@ -17,7 +17,8 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['announcement', 'note', 'assignment', 'poll', 'event', 'query', 'emergency', 'system'],
+      trim: true,
+      lowercase: true,
       default: 'announcement',
     },
     relatedId: {

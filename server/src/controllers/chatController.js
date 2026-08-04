@@ -2,7 +2,8 @@ import ChatMessage from '../models/ChatMessage.js';
 import Division from '../models/Division.js';
 import User from '../models/User.js';
 import Note from '../models/Note.js';
-import { io } from '../app.js';
+import { getIO } from '../socket.js';
+import { dispatchAutomatedNotification } from '../services/notificationService.js';
 
 // ─── GET MESSAGES (public or private, paginated) ────────────────────────
 export const getChatMessages = async (req, res) => {
@@ -163,14 +164,71 @@ export const sendChatMessage = async (req, res) => {
     const senderIdStr = String(populated.senderId?._id || populated.senderId);
     const receiverIdStr = populated.receiverId ? String(populated.receiverId?._id || populated.receiverId) : null;
 
-    // Always emit to division chat room
-    io.to(`division_chat_${divisionIdStr}`).emit('new_chat_message', populated);
+    const io = getIO();
+    if (io) {
+      // Always emit to division chat room
+      io.to(`division_chat_${divisionIdStr}`).emit('new_chat_message', populated);
 
-    // Also emit to specific user rooms if private
-    if (receiverIdStr) {
-      io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('new_chat_message', populated);
-      const roomKey = `private_chat_${divisionIdStr}_${channelType}_${[senderIdStr, receiverIdStr].sort().join('_')}`;
-      io.to(roomKey).emit('new_chat_message', populated);
+      // Also emit to specific user rooms if private
+      if (receiverIdStr) {
+        io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('new_chat_message', populated);
+        const roomKey = `private_chat_${divisionIdStr}_${channelType}_${[senderIdStr, receiverIdStr].sort().join('_')}`;
+        io.to(roomKey).emit('new_chat_message', populated);
+      }
+    }
+
+    // Automatically dispatch push and in-app notifications
+    try {
+      const isPublic = channelType === 'public';
+      const isCRPrivate = channelType === 'cr_private';
+      const isLRPrivate = channelType === 'lr_private';
+
+      let targetUserIds = undefined;
+      let targetGender = undefined;
+      let notifTitle = `${populated.senderId?.name || 'Classmate'}`;
+
+      if (isPublic) {
+        notifTitle = `💬 ${populated.senderId?.name || 'Classmate'} (Division Chat)`;
+      } else if (isCRPrivate) {
+        notifTitle = `🛡️ CR Desk: ${populated.senderId?.name || 'Student'}`;
+        if (receiverIdStr) {
+          targetUserIds = [receiverIdStr];
+        } else {
+          // If student is sending to CR, find all CRs/LRs in the division
+          const crUsers = await User.find({ divisionId, role: { $in: ['cr', 'lr'] }, isActive: true }).select('_id');
+          targetUserIds = crUsers.map((u) => u._id.toString());
+        }
+      } else if (isLRPrivate) {
+        notifTitle = `🌸 Girls Desk: ${populated.senderId?.name || 'LR'}`;
+        if (receiverIdStr) {
+          targetUserIds = [receiverIdStr];
+        } else {
+          // If female student is sending to LR, find LR in the division
+          const lrUsers = await User.find({ divisionId, role: 'lr', isActive: true }).select('_id');
+          targetUserIds = lrUsers.map((u) => u._id.toString());
+        }
+      }
+
+      const snippet = populated.message || (populated.attachments?.length ? 'Sent an attachment' : 'New message');
+      const truncated = snippet.length > 90 ? `${snippet.substring(0, 87)}...` : snippet;
+
+      dispatchAutomatedNotification({
+        divisionId: isPublic ? divisionIdStr : undefined,
+        gender: targetGender,
+        targetUserIds,
+        excludeUserId: senderIdStr,
+        title: notifTitle,
+        message: truncated,
+        type: 'chat',
+        relatedId: populated._id,
+        dataPayload: {
+          channelType,
+          divisionId: divisionIdStr,
+          senderId: senderIdStr,
+        },
+      }).catch((e) => console.error('Chat auto notify error:', e.message));
+    } catch (notifErr) {
+      console.warn('Non-blocking chat notification error:', notifErr.message);
     }
 
     res.status(201).json({ success: true, chatMessage: populated });
@@ -206,15 +264,18 @@ export const addReaction = async (req, res) => {
     const senderIdStr = msg.senderId ? msg.senderId.toString() : '';
     const receiverIdStr = msg.receiverId ? msg.receiverId.toString() : '';
 
-    io.to(`division_chat_${divisionIdStr}`).emit('chat_reaction_updated', {
-      messageId: msg._id,
-      reactions: msg.reactions,
-    });
-    if (receiverIdStr) {
-      io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('chat_reaction_updated', {
+    const io = getIO();
+    if (io) {
+      io.to(`division_chat_${divisionIdStr}`).emit('chat_reaction_updated', {
         messageId: msg._id,
         reactions: msg.reactions,
       });
+      if (receiverIdStr) {
+        io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('chat_reaction_updated', {
+          messageId: msg._id,
+          reactions: msg.reactions,
+        });
+      }
     }
 
     res.json({ success: true, reactions: msg.reactions });
@@ -247,9 +308,12 @@ export const deleteChatMessage = async (req, res) => {
     const senderIdStr = msg.senderId ? msg.senderId.toString() : '';
     const receiverIdStr = msg.receiverId ? msg.receiverId.toString() : '';
 
-    io.to(`division_chat_${divisionIdStr}`).emit('chat_message_deleted', { messageId: msg._id });
-    if (receiverIdStr) {
-      io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('chat_message_deleted', { messageId: msg._id });
+    const io = getIO();
+    if (io) {
+      io.to(`division_chat_${divisionIdStr}`).emit('chat_message_deleted', { messageId: msg._id });
+      if (receiverIdStr) {
+        io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('chat_message_deleted', { messageId: msg._id });
+      }
     }
 
     res.json({ success: true, message: 'Message deleted' });
@@ -268,10 +332,13 @@ export const togglePinChatMessage = async (req, res) => {
     await msg.save();
 
     const divisionIdStr = msg.divisionId.toString();
-    io.to(`division_chat_${divisionIdStr}`).emit('chat_pin_toggled', {
-      messageId: msg._id,
-      isPinned: msg.isPinned,
-    });
+    const io = getIO();
+    if (io) {
+      io.to(`division_chat_${divisionIdStr}`).emit('chat_pin_toggled', {
+        messageId: msg._id,
+        isPinned: msg.isPinned,
+      });
+    }
 
     res.json({ success: true, isPinned: msg.isPinned });
   } catch (err) {
@@ -365,17 +432,20 @@ export const editChatMessage = async (req, res) => {
     const senderIdStr = msg.senderId ? msg.senderId.toString() : '';
     const receiverIdStr = msg.receiverId ? msg.receiverId.toString() : '';
 
-    io.to(`division_chat_${divisionIdStr}`).emit('chat_message_edited', {
-      messageId: msg._id,
-      message: msg.message,
-      isEdited: true,
-    });
-    if (receiverIdStr) {
-      io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('chat_message_edited', {
+    const io = getIO();
+    if (io) {
+      io.to(`division_chat_${divisionIdStr}`).emit('chat_message_edited', {
         messageId: msg._id,
         message: msg.message,
         isEdited: true,
       });
+      if (receiverIdStr) {
+        io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('chat_message_edited', {
+          messageId: msg._id,
+          message: msg.message,
+          isEdited: true,
+        });
+      }
     }
 
     res.json({ success: true, message: msg });

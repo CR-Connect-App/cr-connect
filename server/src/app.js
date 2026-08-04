@@ -8,6 +8,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import connectDB from './config/db.js';
+import { setIO } from './socket.js';
 
 // Route Imports
 import authRoutes from './routes/authRoutes.js';
@@ -49,6 +50,8 @@ export const io = new Server(server, {
   pingTimeout: 30000,    // Wait 30s before considering connection dead
   upgradeTimeout: 15000, // Allow 15s for polling→websocket upgrade
 });
+
+setIO(io);
 
 io.on('connection', (socket) => {
   console.log(`🔌 Client connected to Socket.IO: ${socket.id}`);

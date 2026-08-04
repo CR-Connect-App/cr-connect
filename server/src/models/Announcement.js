@@ -13,17 +13,8 @@ const announcementSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: [
-        'exam',
-        'submission',
-        'workshop',
-        'industrial_visit',
-        'hackathon',
-        'placement',
-        'holiday',
-        'emergency',
-        'general',
-      ],
+      trim: true,
+      lowercase: true,
       default: 'general',
     },
     divisionId: {

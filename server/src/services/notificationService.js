@@ -1,7 +1,7 @@
 import Notification from '../models/Notification.js';
 import User from '../models/User.js';
 import { sendPushToTokens } from './fcmService.js';
-import { io } from '../app.js';
+import { getIO } from '../socket.js';
 
 /**
  * Automatically dispatches system notifications and Firebase Push Notifications
@@ -99,6 +99,7 @@ export const dispatchAutomatedNotification = async ({
 
     // 5. Emit real-time Socket.IO event if available
     try {
+      const io = getIO();
       if (io) {
         recipients.forEach((user) => {
           io.to(`user:${user._id}`).emit('notification:new', {
