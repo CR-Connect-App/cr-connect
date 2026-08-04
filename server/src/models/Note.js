@@ -28,8 +28,9 @@ const noteSchema = new mongoose.Schema(
     },
     fileType: {
       type: String,
-      enum: ['pdf', 'image', 'ppt', 'doc', 'video', 'link', 'other'],
       default: 'pdf',
+      trim: true,
+      lowercase: true,
     },
     fileUrl: {
       type: String,

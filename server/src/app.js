@@ -54,30 +54,51 @@ io.on('connection', (socket) => {
   console.log(`🔌 Client connected to Socket.IO: ${socket.id}`);
 
   socket.on('join_division', (divisionId) => {
-    socket.join(`division_${divisionId}`);
-    console.log(`Socket ${socket.id} joined division_${divisionId}`);
+    const dId = String(divisionId?._id || divisionId || '');
+    if (dId && dId !== 'undefined' && dId !== '[object Object]') {
+      socket.join(`division_${dId}`);
+      console.log(`Socket ${socket.id} joined division_${dId}`);
+    }
   });
 
   // ── Chat rooms ──────────────────────────────────────────────
   socket.on('join_division_chat', (divisionId) => {
-    socket.join(`division_chat_${divisionId}`);
-    console.log(`Socket ${socket.id} joined division_chat_${divisionId}`);
+    const dId = String(divisionId?._id || divisionId || '');
+    if (dId && dId !== 'undefined' && dId !== '[object Object]') {
+      socket.join(`division_chat_${dId}`);
+      console.log(`Socket ${socket.id} joined division_chat_${dId}`);
+    }
+  });
+
+  socket.on('join_user', (userId) => {
+    const uId = String(userId?._id || userId || '');
+    if (uId && uId !== 'undefined' && uId !== '[object Object]') {
+      socket.join(`user_${uId}`);
+      console.log(`Socket ${socket.id} joined user_${uId}`);
+    }
   });
 
   socket.on('join_private_chat', ({ divisionId, channelType, participantIds }) => {
-    const sortedIds = participantIds.sort().join('_');
-    const roomKey = `private_chat_${divisionId}_${channelType}_${sortedIds}`;
-    socket.join(roomKey);
-    console.log(`Socket ${socket.id} joined ${roomKey}`);
+    const dId = String(divisionId?._id || divisionId || '');
+    if (participantIds && Array.isArray(participantIds) && participantIds.length) {
+      const sortedIds = participantIds.map((id) => String(id?._id || id)).sort().join('_');
+      const roomKey = `private_chat_${dId}_${channelType}_${sortedIds}`;
+      socket.join(roomKey);
+      console.log(`Socket ${socket.id} joined ${roomKey}`);
+    }
   });
 
   socket.on('leave_division_chat', (divisionId) => {
-    socket.leave(`division_chat_${divisionId}`);
+    const dId = String(divisionId?._id || divisionId || '');
+    if (dId) {
+      socket.leave(`division_chat_${dId}`);
+    }
   });
 
   socket.on('typing_start', (data) => {
-    if (data.channelType === 'public') {
-      socket.to(`division_chat_${data.divisionId}`).emit('user_typing', {
+    const dId = String(data?.divisionId?._id || data?.divisionId || '');
+    if (data?.channelType === 'public' && dId) {
+      socket.to(`division_chat_${dId}`).emit('user_typing', {
         userId: data.userId,
         userName: data.userName,
       });
@@ -85,8 +106,9 @@ io.on('connection', (socket) => {
   });
 
   socket.on('typing_stop', (data) => {
-    if (data.channelType === 'public') {
-      socket.to(`division_chat_${data.divisionId}`).emit('user_stopped_typing', {
+    const dId = String(data?.divisionId?._id || data?.divisionId || '');
+    if (data?.channelType === 'public' && dId) {
+      socket.to(`division_chat_${dId}`).emit('user_stopped_typing', {
         userId: data.userId,
       });
     }

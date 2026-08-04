@@ -159,11 +159,17 @@ export const sendChatMessage = async (req, res) => {
       .populate('receiverId', 'name rollNo role avatar gender');
 
     // Emit via Socket.IO
-    if (channelType === 'public') {
-      io.to(`division_chat_${divisionId}`).emit('new_chat_message', populated);
-    } else {
-      // Emit to both participants
-      const roomKey = `private_chat_${divisionId}_${channelType}_${[String(populated.senderId._id), String(populated.receiverId?._id)].sort().join('_')}`;
+    const divisionIdStr = String(divisionId);
+    const senderIdStr = String(populated.senderId?._id || populated.senderId);
+    const receiverIdStr = populated.receiverId ? String(populated.receiverId?._id || populated.receiverId) : null;
+
+    // Always emit to division chat room
+    io.to(`division_chat_${divisionIdStr}`).emit('new_chat_message', populated);
+
+    // Also emit to specific user rooms if private
+    if (receiverIdStr) {
+      io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('new_chat_message', populated);
+      const roomKey = `private_chat_${divisionIdStr}_${channelType}_${[senderIdStr, receiverIdStr].sort().join('_')}`;
       io.to(roomKey).emit('new_chat_message', populated);
     }
 
@@ -196,9 +202,16 @@ export const addReaction = async (req, res) => {
 
     await msg.save();
 
-    const divisionId = msg.divisionId.toString();
-    if (msg.channelType === 'public') {
-      io.to(`division_chat_${divisionId}`).emit('chat_reaction_updated', {
+    const divisionIdStr = msg.divisionId.toString();
+    const senderIdStr = msg.senderId ? msg.senderId.toString() : '';
+    const receiverIdStr = msg.receiverId ? msg.receiverId.toString() : '';
+
+    io.to(`division_chat_${divisionIdStr}`).emit('chat_reaction_updated', {
+      messageId: msg._id,
+      reactions: msg.reactions,
+    });
+    if (receiverIdStr) {
+      io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('chat_reaction_updated', {
         messageId: msg._id,
         reactions: msg.reactions,
       });
@@ -230,9 +243,13 @@ export const deleteChatMessage = async (req, res) => {
     msg.reactions = [];
     await msg.save();
 
-    const divisionId = msg.divisionId.toString();
-    if (msg.channelType === 'public') {
-      io.to(`division_chat_${divisionId}`).emit('chat_message_deleted', { messageId: msg._id });
+    const divisionIdStr = msg.divisionId.toString();
+    const senderIdStr = msg.senderId ? msg.senderId.toString() : '';
+    const receiverIdStr = msg.receiverId ? msg.receiverId.toString() : '';
+
+    io.to(`division_chat_${divisionIdStr}`).emit('chat_message_deleted', { messageId: msg._id });
+    if (receiverIdStr) {
+      io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('chat_message_deleted', { messageId: msg._id });
     }
 
     res.json({ success: true, message: 'Message deleted' });
@@ -250,13 +267,11 @@ export const togglePinChatMessage = async (req, res) => {
     msg.isPinned = !msg.isPinned;
     await msg.save();
 
-    const divisionId = msg.divisionId.toString();
-    if (msg.channelType === 'public') {
-      io.to(`division_chat_${divisionId}`).emit('chat_pin_toggled', {
-        messageId: msg._id,
-        isPinned: msg.isPinned,
-      });
-    }
+    const divisionIdStr = msg.divisionId.toString();
+    io.to(`division_chat_${divisionIdStr}`).emit('chat_pin_toggled', {
+      messageId: msg._id,
+      isPinned: msg.isPinned,
+    });
 
     res.json({ success: true, isPinned: msg.isPinned });
   } catch (err) {
@@ -346,9 +361,17 @@ export const editChatMessage = async (req, res) => {
     msg.isEdited = true;
     await msg.save();
 
-    const divisionId = msg.divisionId.toString();
-    if (msg.channelType === 'public') {
-      io.to(`division_chat_${divisionId}`).emit('chat_message_edited', {
+    const divisionIdStr = msg.divisionId.toString();
+    const senderIdStr = msg.senderId ? msg.senderId.toString() : '';
+    const receiverIdStr = msg.receiverId ? msg.receiverId.toString() : '';
+
+    io.to(`division_chat_${divisionIdStr}`).emit('chat_message_edited', {
+      messageId: msg._id,
+      message: msg.message,
+      isEdited: true,
+    });
+    if (receiverIdStr) {
+      io.to(`user_${receiverIdStr}`).to(`user_${senderIdStr}`).emit('chat_message_edited', {
         messageId: msg._id,
         message: msg.message,
         isEdited: true,

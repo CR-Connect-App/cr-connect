@@ -138,12 +138,12 @@ export const NotesListScreen = () => {
       formData.append('tags', newNote.tags);
 
       // Append file
-      const fileExt = selectedFile.name.split('.').pop();
-      formData.append('fileType', fileExt || 'pdf');
+      const fileExt = (selectedFile.name.split('.').pop() || 'pdf').toLowerCase();
+      formData.append('fileType', fileExt);
       formData.append('file', {
         uri: selectedFile.uri,
         name: selectedFile.name,
-        type: selectedFile.mimeType || 'application/pdf',
+        type: selectedFile.mimeType || 'application/octet-stream',
       });
 
       const res = await api.post('/notes/upload', formData, {

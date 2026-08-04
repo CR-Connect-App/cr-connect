@@ -1,4 +1,5 @@
 import fs from 'fs';
+import path from 'path';
 import Note from '../models/Note.js';
 import Subject from '../models/Subject.js';
 import Bookmark from '../models/Bookmark.js';
@@ -132,13 +133,22 @@ export const uploadNote = async (req, res) => {
 
     const parsedTags = typeof tags === 'string' ? tags.split(',').map((t) => t.trim()).filter(Boolean) : (tags || []);
 
+    let normalizedFileType = (fileType || '').toLowerCase().trim();
+    if (!normalizedFileType && req.file) {
+      const ext = path.extname(req.file.originalname).toLowerCase().replace('.', '');
+      normalizedFileType = ext || (req.file.mimetype ? req.file.mimetype.split('/')[1] : 'pdf');
+    }
+    if (!normalizedFileType) {
+      normalizedFileType = externalLink ? 'link' : 'pdf';
+    }
+
     const note = await Note.create({
       title: title.trim(),
       description: description || '',
       semester: Number(semester || req.user.semester),
       subjectId,
       unit: Number(unit),
-      fileType: fileType || (req.file ? req.file.mimetype.split('/')[1] : 'pdf'),
+      fileType: normalizedFileType,
       fileUrl,
       fileSize: req.file ? `${(req.file.size / (1024 * 1024)).toFixed(2)} MB` : '',
       externalLink: externalLink || '',

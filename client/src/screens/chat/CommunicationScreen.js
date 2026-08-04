@@ -66,7 +66,22 @@ const CommunicationScreen = () => {
   const socketRef = useRef(null);
   const typingTimeout = useRef(null);
 
-  const divisionId = user?.divisionId?._id || user?.divisionId;
+  const rawDivisionId = user?.divisionId?._id || user?.divisionId || user?.division?._id || user?.division;
+  const divisionId = rawDivisionId ? String(rawDivisionId) : '';
+  const userId = String(user?._id || user?.id || '');
+
+  // Persistent refs for socket listeners to avoid reconnect churn and stale closures
+  const activeChannelRef = useRef(activeChannel);
+  activeChannelRef.current = activeChannel;
+
+  const selectedThreadRef = useRef(selectedThread);
+  selectedThreadRef.current = selectedThread;
+
+  const isCRorLRRef = useRef(isCRorLR);
+  isCRorLRRef.current = isCRorLR;
+
+  const userRef = useRef(user);
+  userRef.current = user;
 
   // ─── SOCKET.IO CONNECTION ─────────────────────────────────────────
   useEffect(() => {
@@ -87,6 +102,9 @@ const CommunicationScreen = () => {
     const joinRooms = () => {
       socket.emit('join_division_chat', divisionId);
       socket.emit('join_division', divisionId);
+      if (userId) {
+        socket.emit('join_user', userId);
+      }
     };
 
     socket.on('connect', () => {
@@ -105,7 +123,35 @@ const CommunicationScreen = () => {
 
     socket.on('new_chat_message', (msg) => {
       if (!msg || !msg._id) return;
-      if (msg.channelType && msg.channelType !== activeChannel) return;
+      const currentChannel = activeChannelRef.current;
+      const currentThread = selectedThreadRef.current;
+      const currentIsCRorLR = isCRorLRRef.current;
+      const currentUser = userRef.current;
+      const myId = String(currentUser?._id || currentUser?.id || '');
+
+      // If message is for another channel
+      if (msg.channelType && msg.channelType !== currentChannel) {
+        if (currentIsCRorLR && (msg.channelType === 'cr_private' || msg.channelType === 'lr_private')) {
+          fetchThreads();
+        }
+        return;
+      }
+
+      // If message is in private channel
+      if (currentChannel === 'cr_private' || currentChannel === 'lr_private') {
+        const sId = String(msg.senderId?._id || msg.senderId || '');
+        const rId = String(msg.receiverId?._id || msg.receiverId || '');
+
+        if (currentIsCRorLR) {
+          fetchThreads(); // update threads list
+          if (!currentThread) return; // in thread list screen, don't append to single conversation
+          const threadStudentId = String(currentThread.studentId?._id || currentThread.studentId || '');
+          if (sId !== threadStudentId && rId !== threadStudentId) return;
+        } else {
+          // If regular student, ensure message belongs to me
+          if (sId !== myId && rId !== myId) return;
+        }
+      }
 
       setMessages((prev) => {
         if (prev.some((m) => m._id === msg._id)) return prev;
@@ -140,22 +186,22 @@ const CommunicationScreen = () => {
       );
     });
 
-    socket.on('user_typing', ({ userId, userName }) => {
+    socket.on('user_typing', ({ userId: typingUserId, userName }) => {
       setTypingUsers((prev) => {
-        if (prev.find((u) => u.userId === userId)) return prev;
-        return [...prev, { userId, userName }];
+        if (prev.find((u) => u.userId === typingUserId)) return prev;
+        return [...prev, { userId: typingUserId, userName }];
       });
     });
 
-    socket.on('user_stopped_typing', ({ userId }) => {
-      setTypingUsers((prev) => prev.filter((u) => u.userId !== userId));
+    socket.on('user_stopped_typing', ({ userId: stoppedUserId }) => {
+      setTypingUsers((prev) => prev.filter((u) => u.userId !== stoppedUserId));
     });
 
     return () => {
       socket.emit('leave_division_chat', divisionId);
       socket.disconnect();
     };
-  }, [divisionId, activeChannel]);
+  }, [divisionId, userId]);
 
   // ─── FETCH MESSAGES ───────────────────────────────────────────────
   const fetchMessages = useCallback(
