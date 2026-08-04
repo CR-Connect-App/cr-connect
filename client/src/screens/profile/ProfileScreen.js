@@ -211,7 +211,10 @@ const styles = StyleSheet.create({
   idCard: {
     padding: 18,
     marginBottom: 16,
-    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+    backgroundColor: '#1A1B26',
+    borderRadius: 20,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.primary,
   },
   idHeader: {
     flexDirection: 'row',
@@ -233,12 +236,12 @@ const styles = StyleSheet.create({
   avatarBox: {
     width: 60,
     height: 60,
-    borderRadius: 30,
-    backgroundColor: colors.crPrimary,
+    borderRadius: 999,
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: colors.crSecondary,
+    borderColor: colors.primaryLight,
   },
   avatarText: {
     fontSize: 24,
@@ -252,7 +255,7 @@ const styles = StyleSheet.create({
   },
   idRoll: {
     fontSize: 12,
-    color: colors.studentPrimary,
+    color: colors.primaryLight,
     fontWeight: '700',
     marginTop: 2,
   },
@@ -286,6 +289,7 @@ const styles = StyleSheet.create({
   sectionCard: {
     padding: 16,
     marginBottom: 16,
+    borderRadius: 20,
   },
   sectionHeader: {
     fontSize: 11,
@@ -320,15 +324,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    backgroundColor: 'rgba(229, 72, 77, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.3)',
-    borderRadius: 12,
+    borderColor: 'rgba(229, 72, 77, 0.3)',
+    borderRadius: 999,
     paddingVertical: 14,
     marginTop: 10,
   },
   logoutText: {
-    color: '#EF4444',
+    color: colors.danger,
     fontWeight: '700',
     fontSize: 14,
   },

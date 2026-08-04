@@ -892,8 +892,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   channelTab: {
-    flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,

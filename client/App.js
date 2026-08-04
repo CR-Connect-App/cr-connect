@@ -194,9 +194,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bottomNavContainer: {
-    backgroundColor: '#0B0F19',
+    backgroundColor: '#14161F',
     borderTopWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: '#2A2B3A',
     paddingTop: 6,
     paddingBottom: Platform.OS === 'ios' ? 18 : 8,
     paddingHorizontal: 8,
@@ -226,22 +226,22 @@ const styles = StyleSheet.create({
   iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 3,
-    paddingHorizontal: 12,
-    borderRadius: 16,
+    paddingVertical: 4,
+    paddingHorizontal: 14,
+    borderRadius: 999,
   },
   iconContainerActive: {
-    backgroundColor: 'rgba(99, 102, 241, 0.2)',
+    backgroundColor: 'rgba(90, 75, 218, 0.25)',
   },
   bottomTabLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: '#9AA3AF',
     marginTop: 2,
     textAlign: 'center',
   },
   bottomTabLabelActive: {
-    color: colors.crSecondary,
+    color: colors.primary,
     fontWeight: '800',
   },
   modalOverlay: {
