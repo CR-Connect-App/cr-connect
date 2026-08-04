@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   SafeAreaView,
   View,
@@ -10,6 +10,7 @@ import {
   Modal,
   ActivityIndicator,
   Platform,
+  Animated,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -160,61 +161,14 @@ const MainNavigator = () => {
       {/* Active Screen View */}
       <View style={styles.mainContent}>{renderScreenContent()}</View>
 
-      {/* Persistent Centered Bottom Nav Bar */}
-      <View
-        style={[
-          styles.bottomNavContainer,
-          {
-            backgroundColor: colors.backgroundSecondary,
-            borderColor: colors.border,
-            shadowColor: colors.shadowColor || '#0F172A',
-          },
-        ]}
-      >
-        <View style={styles.bottomNavRow}>
-          {tabs.map((tab) => {
-            const isActive = currentScreen === tab.id;
-            return (
-              <TouchableOpacity
-                key={tab.id}
-                style={[styles.bottomTab, isActive && styles.bottomTabActive]}
-                onPress={() => {
-                  if (currentScreen !== tab.id) {
-                    triggerHaptic('light');
-                  }
-                  setCurrentScreen(tab.id);
-                }}
-                activeOpacity={0.7}
-              >
-                <View
-                  style={[
-                    styles.iconContainer,
-                    isActive && {
-                      backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.2)' : 'rgba(90, 75, 218, 0.12)',
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name={isActive ? tab.iconActive : tab.icon}
-                    size={22}
-                    color={isActive ? colors.primary : colors.textSecondary}
-                  />
-                </View>
-                <Text
-                  style={[
-                    styles.bottomTabLabel,
-                    { color: isActive ? colors.primary : colors.textSecondary },
-                    isActive && styles.bottomTabLabelActive,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
+      {/* Persistent Animated Sliding Bottom Nav Bar */}
+      <SlidingBottomNavBar
+        tabs={tabs}
+        currentScreen={currentScreen}
+        onSelectTab={(tabId) => setCurrentScreen(tabId)}
+        colors={colors}
+        isDarkMode={isDarkMode}
+      />
 
       {/* In-App Notifications Drawer Modal */}
       <NotificationsModal
@@ -225,6 +179,114 @@ const MainNavigator = () => {
         }}
         onNavigate={(screen) => setCurrentScreen(screen)}
       />
+    </View>
+  );
+};
+
+const SlidingBottomNavBar = ({ tabs, currentScreen, onSelectTab, colors, isDarkMode }) => {
+  const [tabBarWidth, setTabBarWidth] = useState(0);
+  const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === currentScreen));
+  const slideAnim = useRef(new Animated.Value(activeIndex)).current;
+
+  useEffect(() => {
+    Animated.spring(slideAnim, {
+      toValue: activeIndex,
+      friction: 8,
+      tension: 60,
+      useNativeDriver: true,
+    }).start();
+  }, [activeIndex]);
+
+  const numTabs = tabs.length;
+  const tabWidth = tabBarWidth > 0 ? tabBarWidth / numTabs : 0;
+  const pillMargin = 4;
+  const pillWidth = Math.max(0, tabWidth - pillMargin * 2);
+
+  return (
+    <View
+      style={[
+        styles.bottomNavContainer,
+        {
+          backgroundColor: colors.cardSolid || colors.backgroundSecondary,
+          borderColor: colors.border,
+          shadowColor: colors.shadowColor || '#0F172A',
+        },
+      ]}
+    >
+      <View
+        style={styles.bottomNavRow}
+        onLayout={(e) => setTabBarWidth(e.nativeEvent.layout.width)}
+      >
+        {/* Animated Sliding Highlight Pill */}
+        {tabBarWidth > 0 && numTabs > 0 && (
+          <Animated.View
+            style={[
+              styles.slidingPill,
+              {
+                width: pillWidth,
+                left: pillMargin,
+                backgroundColor: isDarkMode
+                  ? 'rgba(123, 111, 240, 0.22)'
+                  : 'rgba(90, 75, 218, 0.12)',
+                borderColor: isDarkMode
+                  ? 'rgba(152, 142, 247, 0.4)'
+                  : 'rgba(90, 75, 218, 0.25)',
+                transform: [
+                  {
+                    translateX: slideAnim.interpolate({
+                      inputRange: tabs.map((_, i) => i),
+                      outputRange: tabs.map((_, i) => i * tabWidth),
+                    }),
+                  },
+                ],
+              },
+            ]}
+          />
+        )}
+
+        {/* Individual Tab Items */}
+        {tabs.map((tab) => {
+          const isActive = currentScreen === tab.id;
+          return (
+            <TouchableOpacity
+              key={tab.id}
+              style={styles.bottomTab}
+              onPress={() => {
+                if (currentScreen !== tab.id) {
+                  triggerHaptic('light');
+                }
+                onSelectTab(tab.id);
+              }}
+              activeOpacity={0.75}
+            >
+              <View
+                style={[
+                  styles.iconContainer,
+                  isActive && styles.iconContainerActive,
+                ]}
+              >
+                <Ionicons
+                  name={isActive ? tab.iconActive : tab.icon}
+                  size={23}
+                  color={isActive ? colors.primary : colors.textSecondary}
+                />
+              </View>
+              <Text
+                style={[
+                  styles.bottomTabLabel,
+                  {
+                    color: isActive ? colors.primary : colors.textSecondary,
+                    fontWeight: isActive ? '800' : '600',
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
     </View>
   );
 };
@@ -270,44 +332,48 @@ const styles = StyleSheet.create({
   bottomNavContainer: {
     borderTopWidth: 1,
     paddingTop: 6,
-    paddingBottom: Platform.OS === 'ios' ? 18 : 8,
+    paddingBottom: Platform.OS === 'ios' ? 22 : 8,
     paddingHorizontal: 8,
-    elevation: 8,
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+    elevation: 10,
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
   },
   bottomNavRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     width: '100%',
+    position: 'relative',
+    height: 54,
+  },
+  slidingPill: {
+    position: 'absolute',
+    top: 2,
+    bottom: 2,
+    borderRadius: 24,
+    borderWidth: 1.2,
+    zIndex: 1,
   },
   bottomTab: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
-    marginHorizontal: 2,
-    borderRadius: 12,
-  },
-  bottomTabActive: {
-    backgroundColor: 'transparent',
+    height: '100%',
+    zIndex: 2,
   },
   iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 14,
-    borderRadius: 999,
+    marginBottom: 2,
+    transform: [{ scale: 1.0 }],
+  },
+  iconContainerActive: {
+    transform: [{ scale: 1.12 }],
   },
   bottomTabLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    marginTop: 2,
+    fontSize: 10.5,
     textAlign: 'center',
-  },
-  bottomTabLabelActive: {
-    fontWeight: '800',
+    letterSpacing: 0.2,
   },
 });
