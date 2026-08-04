@@ -9,6 +9,7 @@ import {
   StatusBar,
   Modal,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -254,7 +255,7 @@ const styles = StyleSheet.create({
   roleModalContent: {
     width: '100%',
     maxWidth: 440,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.cardSolid,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
