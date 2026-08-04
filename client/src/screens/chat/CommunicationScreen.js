@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import api, { SERVER_URL } from '../../services/api';
 import { typography, spacing } from '../../theme/colors';
+import { triggerHaptic } from '../../services/haptics';
 import io from 'socket.io-client';
 
 // ─── CHANNEL TABS ──────────────────────────────────────────────────────
@@ -367,12 +368,14 @@ const CommunicationScreen = () => {
       // Backend may return the message under 'chatMessage' (new) or 'message' (old deployed)
       const newMsg = data?.chatMessage || (data?.success && data?.message && typeof data.message === 'object' && data.message._id ? data.message : null);
       if (newMsg && newMsg._id) {
+        triggerHaptic('medium');
         setMessages((prev) => {
           if (prev.some((m) => m._id === newMsg._id)) return prev;
           return [...prev, newMsg];
         });
         setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
       } else if (data?.success) {
+        triggerHaptic('medium');
         // Fallback: re-fetch messages to pick up the newly sent message
         setTimeout(() => fetchMessages(1, false, true), 300);
       }
@@ -420,6 +423,7 @@ const CommunicationScreen = () => {
   // ─── REACTIONS ────────────────────────────────────────────────────
   const handleReaction = async (messageId, emoji) => {
     try {
+      triggerHaptic('light');
       const { data } = await api.post(`/chat/${messageId}/reaction`, { emoji });
       if (data?.success && data?.reactions) {
         setMessages((prev) =>
@@ -442,6 +446,7 @@ const CommunicationScreen = () => {
         style: 'destructive',
         onPress: async () => {
           try {
+            triggerHaptic('heavy');
             await api.delete(`/chat/${messageId}`);
             setMessages((prev) =>
               prev.map((m) =>
@@ -767,7 +772,12 @@ const CommunicationScreen = () => {
                   },
                 ],
               ]}
-              onPress={() => setActiveChannel(ch.id)}
+              onPress={() => {
+                if (activeChannel !== ch.id) {
+                  triggerHaptic('light');
+                }
+                setActiveChannel(ch.id);
+              }}
             >
               <Text style={styles.channelEmoji}>{ch.emoji}</Text>
               <Text

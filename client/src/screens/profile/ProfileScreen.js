@@ -25,6 +25,8 @@ export const ProfileScreen = ({ onChangePassword }) => {
     toggleNotifications,
     soundEnabled,
     toggleSound,
+    hapticsEnabled,
+    toggleHaptics,
   } = useTheme();
 
   const [showSettingsModal, setShowSettingsModal] = useState(false);
@@ -139,7 +141,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
                   <Ionicons name="volume-medium-outline" size={20} color={colors.success} />
                 </View>
                 <View style={styles.settingItemTextContainer}>
-                  <Text style={[styles.settingItemTitle, { color: colors.textPrimary }]}>Sound & Haptics</Text>
+                  <Text style={[styles.settingItemTitle, { color: colors.textPrimary }]}>Sound Effects</Text>
                   <Text style={[styles.settingItemSub, { color: colors.textSecondary }]}>
                     Audio feedback on incoming messages
                   </Text>
@@ -148,6 +150,31 @@ export const ProfileScreen = ({ onChangePassword }) => {
               <Switch
                 value={soundEnabled}
                 onValueChange={toggleSound}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            <View
+              style={[
+                styles.settingItemRow,
+                { backgroundColor: colors.cardSecondary, borderColor: colors.border, marginTop: 8 },
+              ]}
+            >
+              <View style={styles.settingItemLeft}>
+                <View style={[styles.itemIconBox, { backgroundColor: 'rgba(168, 85, 247, 0.15)' }]}>
+                  <Ionicons name="phone-portrait-outline" size={20} color="#A855F7" />
+                </View>
+                <View style={styles.settingItemTextContainer}>
+                  <Text style={[styles.settingItemTitle, { color: colors.textPrimary }]}>Haptic Feedback</Text>
+                  <Text style={[styles.settingItemSub, { color: colors.textSecondary }]}>
+                    Vibrate on taps, message send & actions
+                  </Text>
+                </View>
+              </View>
+              <Switch
+                value={hapticsEnabled}
+                onValueChange={toggleHaptics}
                 trackColor={{ false: colors.border, true: colors.primary }}
                 thumbColor="#FFFFFF"
               />

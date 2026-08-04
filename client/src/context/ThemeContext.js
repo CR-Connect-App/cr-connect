@@ -1,15 +1,18 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { lightColors, darkColors, typography, spacing } from '../theme/colors';
+import { setHapticsEnabled as setGlobalHaptics, triggerHaptic } from '../services/haptics';
 
 const ThemeContext = createContext();
 
 const THEME_STORAGE_KEY = '@cr_connect_theme_mode';
+const HAPTICS_STORAGE_KEY = '@cr_connect_haptics_pref';
 
 export const ThemeProvider = ({ children }) => {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [hapticsEnabled, setHapticsState] = useState(true);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -26,6 +29,12 @@ export const ThemeProvider = ({ children }) => {
       if (savedNotifs !== null) {
         setNotificationsEnabled(savedNotifs === 'true');
       }
+      const savedHaptics = await AsyncStorage.getItem(HAPTICS_STORAGE_KEY);
+      if (savedHaptics !== null) {
+        const enabled = savedHaptics === 'true';
+        setHapticsState(enabled);
+        setGlobalHaptics(enabled);
+      }
     } catch (err) {
       console.warn('Error loading theme preferences', err);
     } finally {
@@ -37,6 +46,7 @@ export const ThemeProvider = ({ children }) => {
     try {
       const nextMode = !isDarkMode;
       setIsDarkMode(nextMode);
+      triggerHaptic('medium');
       await AsyncStorage.setItem(THEME_STORAGE_KEY, nextMode ? 'dark' : 'light');
     } catch (err) {
       console.warn('Error saving theme preference', err);
@@ -56,14 +66,29 @@ export const ThemeProvider = ({ children }) => {
     try {
       const next = !notificationsEnabled;
       setNotificationsEnabled(next);
+      triggerHaptic('light');
       await AsyncStorage.setItem('@cr_connect_notifs_pref', next ? 'true' : 'false');
     } catch (err) {
       console.warn('Error saving notif preference', err);
     }
   };
 
+  const toggleHaptics = async () => {
+    try {
+      const next = !hapticsEnabled;
+      setHapticsState(next);
+      await setGlobalHaptics(next);
+      if (next) {
+        triggerHaptic('success');
+      }
+    } catch (err) {
+      console.warn('Error toggling haptics', err);
+    }
+  };
+
   const toggleSound = () => {
     setSoundEnabled((prev) => !prev);
+    triggerHaptic('light');
   };
 
   const currentColors = isDarkMode ? darkColors : lightColors;
@@ -82,6 +107,8 @@ export const ThemeProvider = ({ children }) => {
         toggleNotifications,
         soundEnabled,
         toggleSound,
+        hapticsEnabled,
+        toggleHaptics,
         loading,
       }}
     >
@@ -106,6 +133,8 @@ export const useTheme = () => {
       toggleNotifications: () => {},
       soundEnabled: true,
       toggleSound: () => {},
+      hapticsEnabled: true,
+      toggleHaptics: () => {},
     };
   }
   return context;

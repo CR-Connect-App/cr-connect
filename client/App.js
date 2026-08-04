@@ -30,6 +30,7 @@ import ProfileScreen from './src/screens/profile/ProfileScreen';
 import Header from './src/components/Header';
 import NotificationsModal from './src/components/NotificationsModal';
 import api from './src/services/api';
+import { triggerHaptic } from './src/services/haptics';
 
 const MainNavigator = () => {
   const { user, role, loading, isAuthenticated, isSuperAdmin, isAdmin, isCR, isLR } = useAuth();
@@ -150,7 +151,10 @@ const MainNavigator = () => {
       {/* Top Main App Header */}
       <Header
         unreadCount={unreadCount}
-        onNotificationPress={() => setShowNotificationsModal(true)}
+        onNotificationPress={() => {
+          triggerHaptic('light');
+          setShowNotificationsModal(true);
+        }}
       />
 
       {/* Active Screen View */}
@@ -174,7 +178,12 @@ const MainNavigator = () => {
               <TouchableOpacity
                 key={tab.id}
                 style={[styles.bottomTab, isActive && styles.bottomTabActive]}
-                onPress={() => setCurrentScreen(tab.id)}
+                onPress={() => {
+                  if (currentScreen !== tab.id) {
+                    triggerHaptic('light');
+                  }
+                  setCurrentScreen(tab.id);
+                }}
                 activeOpacity={0.7}
               >
                 <View
