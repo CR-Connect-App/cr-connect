@@ -1,36 +1,41 @@
 export const colors = {
-  background: '#0B0F19',
-  backgroundSecondary: '#111827',
-  card: 'rgba(23, 31, 51, 0.75)',
-  cardSolid: '#161F33',
-  cardSecondary: '#1E293B',
-  border: 'rgba(255, 255, 255, 0.08)',
-  borderActive: '#6366F1',
+  // Brand & Palette from doc.html
+  primary: '#5A4BDA',
+  primaryLight: '#7B6FF0',
+  primaryDark: '#3A2FA6',
   
-  // Role Accents
-  crPrimary: '#4F46E5', // Indigo
-  crSecondary: '#6366F1',
-  lrPrimary: '#EC4899', // Pink / Rose (Ladies Representative)
-  lrSecondary: '#F43F5E',
-  adminPrimary: '#10B981', // Emerald
-  studentPrimary: '#06B6D4', // Cyan
+  background: '#0E0F16',
+  backgroundSecondary: '#14161F',
+  card: 'rgba(26, 27, 38, 0.85)',
+  cardSolid: '#1A1B26',
+  cardSecondary: '#242636',
+  border: '#2A2B3A',
+  borderActive: '#5A4BDA',
   
-  // Status Colors
-  success: '#10B981',
-  warning: '#F59E0B',
-  danger: '#EF4444',
-  info: '#3B82F6',
-  purple: '#8B5CF6',
+  // Role Accents (from doc.html)
+  adminPrimary: '#5A4BDA', // Deep Violet
+  crPrimary: '#2E90FA',    // Sky Blue
+  crSecondary: '#5A4BDA',
+  lrPrimary: '#EF6FA0',    // Rose / Pink
+  lrSecondary: '#F472B6',
+  studentPrimary: '#9AA3AF', // Neutral Grey
+  
+  // Status Colors (from doc.html)
+  success: '#2FAE66',
+  warning: '#E7A23A',
+  danger: '#E5484D',
+  info: '#2E90FA',
+  purple: '#5A4BDA',
   
   // Text Colors
-  textPrimary: '#F8FAFC',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDark: '#0F172A',
+  textPrimary: '#EDEBFA',
+  textSecondary: '#9AA3AF',
+  textMuted: '#5B6472',
+  textDark: '#1B1F27',
   
   // Overlays
-  overlay: 'rgba(0, 0, 0, 0.7)',
-  glassEffect: 'rgba(255, 255, 255, 0.03)',
+  overlay: 'rgba(0, 0, 0, 0.75)',
+  glassEffect: 'rgba(255, 255, 255, 0.05)',
 };
 
 export const typography = {
