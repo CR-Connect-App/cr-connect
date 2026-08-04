@@ -13,11 +13,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 
 export const ComplaintsScreen = () => {
   const { user, isCRorLR, isLR } = useAuth();
+  const { colors, isDarkMode } = useTheme();
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -88,11 +90,11 @@ export const ComplaintsScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.topBar}>
         <View>
-          <Text style={styles.topTitle}>Confidential Suggestion Box</Text>
-          <Text style={styles.topSub}>Submit anonymous feedback or confidential issues</Text>
+          <Text style={[styles.topTitle, { color: colors.textPrimary }]}>Confidential Suggestion Box</Text>
+          <Text style={[styles.topSub, { color: colors.textSecondary }]}>Submit anonymous feedback or confidential issues</Text>
         </View>
         <TouchableOpacity style={styles.reportBtn} onPress={() => setShowModal(true)}>
           <Ionicons name="shield-outline" size={18} color="#FFF" />

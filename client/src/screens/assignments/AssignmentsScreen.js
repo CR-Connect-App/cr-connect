@@ -12,11 +12,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 
 export const AssignmentsScreen = () => {
   const { user, isCRorLR } = useAuth();
+  const { colors, isDarkMode } = useTheme();
   const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -93,9 +95,9 @@ export const AssignmentsScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.topBar}>
-        <Text style={styles.topTitle}>Academic Assignments</Text>
+        <Text style={[styles.topTitle, { color: colors.textPrimary }]}>Academic Assignments</Text>
         {isCRorLR && (
           <TouchableOpacity style={styles.createBtn} onPress={() => setShowCreateModal(true)}>
             <Ionicons name="add-circle-outline" size={18} color="#FFF" />

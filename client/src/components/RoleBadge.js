@@ -1,28 +1,30 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 
 export const RoleBadge = ({ role, size = 'md' }) => {
+  const { colors } = useTheme();
+
   let label = 'Student';
-  let bgColor = 'rgba(6, 182, 212, 0.15)';
-  let textColor = colors.studentPrimary;
+  let bgColor = 'rgba(154, 163, 175, 0.12)';
+  let textColor = colors.textSecondary;
   let borderColor = colors.studentPrimary;
 
   if (role === 'superadmin') {
     label = '⚡ Super Admin';
-    bgColor = 'rgba(16, 185, 129, 0.15)';
+    bgColor = 'rgba(90, 75, 218, 0.15)';
     textColor = colors.adminPrimary;
     borderColor = colors.adminPrimary;
   } else if (role === 'cr') {
-    label = '👑 Class Rep (CR)';
-    bgColor = 'rgba(99, 102, 241, 0.18)';
-    textColor = '#818CF8';
-    borderColor = '#6366F1';
+    label = '👑 CR';
+    bgColor = 'rgba(46, 144, 250, 0.15)';
+    textColor = colors.crPrimary;
+    borderColor = colors.crPrimary;
   } else if (role === 'lr') {
-    label = '🌸 Ladies Rep (LR)';
-    bgColor = 'rgba(236, 72, 153, 0.18)';
-    textColor = '#F472B6';
-    borderColor = '#EC4899';
+    label = '🌸 LR';
+    bgColor = 'rgba(239, 111, 160, 0.15)';
+    textColor = colors.lrPrimary;
+    borderColor = colors.lrPrimary;
   }
 
   const isSmall = size === 'sm';

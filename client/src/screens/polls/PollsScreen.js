@@ -13,11 +13,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 
 export const PollsScreen = () => {
   const { user, isCRorLR, isLR } = useAuth();
+  const { colors, isDarkMode } = useTheme();
   const [polls, setPolls] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -93,9 +95,9 @@ export const PollsScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.topBar}>
-        <Text style={styles.topTitle}>Division Decision Polls</Text>
+        <Text style={[styles.topTitle, { color: colors.textPrimary }]}>Division Decision Polls</Text>
         {isCRorLR && (
           <TouchableOpacity style={styles.createBtn} onPress={() => setShowCreateModal(true)}>
             <Ionicons name="bar-chart" size={18} color="#FFF" />

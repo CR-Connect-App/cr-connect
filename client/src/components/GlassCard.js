@@ -1,13 +1,20 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 
 export const GlassCard = ({ children, style, active = false, accentColor }) => {
+  const { colors } = useTheme();
+
   return (
     <View
       style={[
         styles.card,
-        active && { borderColor: accentColor || colors.crSecondary },
+        {
+          backgroundColor: colors.cardSolid,
+          borderColor: colors.border,
+          shadowColor: colors.shadowColor || '#0F172A',
+        },
+        active && { borderColor: accentColor || colors.primary },
         style,
       ]}
     >
@@ -18,17 +25,14 @@ export const GlassCard = ({ children, style, active = false, accentColor }) => {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.cardSolid,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: colors.border,
     marginBottom: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
 });
 

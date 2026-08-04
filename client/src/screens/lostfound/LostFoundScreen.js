@@ -12,11 +12,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 
 export const LostFoundScreen = () => {
   const { user } = useAuth();
+  const { colors, isDarkMode } = useTheme();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState('all'); // all, lost, found
@@ -84,7 +86,7 @@ export const LostFoundScreen = () => {
   const filtered = items.filter((i) => typeFilter === 'all' || i.type === typeFilter);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Top Filter and Report Action */}
       <View style={styles.topBar}>
         <View style={styles.filterRow}>

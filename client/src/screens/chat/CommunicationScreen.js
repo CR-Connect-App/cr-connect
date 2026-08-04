@@ -16,8 +16,9 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import api, { SERVER_URL } from '../../services/api';
-import { colors, typography, spacing } from '../../theme/colors';
+import { typography, spacing } from '../../theme/colors';
 import io from 'socket.io-client';
 
 // ─── CHANNEL TABS ──────────────────────────────────────────────────────
@@ -31,6 +32,7 @@ const EMOJI_REACTIONS = ['❤️', '👍', '😂', '😮', '🔥', '👏'];
 
 const CommunicationScreen = () => {
   const { user, role, isCR, isLR, isCRorLR } = useAuth();
+  const { colors, isDarkMode } = useTheme();
   const [activeChannel, setActiveChannel] = useState('public');
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -70,15 +72,32 @@ const CommunicationScreen = () => {
   useEffect(() => {
     if (!divisionId) return;
 
-    const socket = io(SERVER_URL, { transports: ['websocket'] });
+    const socket = io(SERVER_URL, {
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 20000,
+    });
     socketRef.current = socket;
 
-    socket.on('connect', () => {
+    const joinRooms = () => {
       socket.emit('join_division_chat', divisionId);
-    });
+      socket.emit('join_division', divisionId);
+    };
+
+    socket.on('connect', joinRooms);
+    socket.on('reconnect', joinRooms);
 
     socket.on('new_chat_message', (msg) => {
-      setMessages((prev) => [...prev, msg]);
+      if (!msg || !msg._id) return;
+      if (msg.channelType && msg.channelType !== activeChannel) return;
+
+      setMessages((prev) => {
+        if (prev.some((m) => m._id === msg._id)) return prev;
+        return [...prev, msg];
+      });
       setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
     });
 
@@ -123,14 +142,16 @@ const CommunicationScreen = () => {
       socket.emit('leave_division_chat', divisionId);
       socket.disconnect();
     };
-  }, [divisionId]);
+  }, [divisionId, activeChannel]);
 
   // ─── FETCH MESSAGES ───────────────────────────────────────────────
   const fetchMessages = useCallback(
-    async (pageNum = 1, append = false) => {
+    async (pageNum = 1, append = false, isSilent = false) => {
       try {
-        if (pageNum === 1) setLoading(true);
-        else setLoadingMore(true);
+        if (!isSilent) {
+          if (pageNum === 1) setLoading(true);
+          else setLoadingMore(true);
+        }
 
         const params = {
           channelType: activeChannel,
@@ -146,73 +167,44 @@ const CommunicationScreen = () => {
         }
 
         const { data } = await api.get('/chat', { params });
-        if (data.success) {
+        if (data && data.success && data.messages) {
           if (append) {
             setMessages((prev) => [...data.messages, ...prev]);
+          } else if (isSilent) {
+            setMessages((prev) => {
+              if (!prev || prev.length === 0) return data.messages;
+              const prevLastId = prev[prev.length - 1]?._id;
+              const newLastId = data.messages[data.messages.length - 1]?._id;
+              if (prevLastId !== newLastId || prev.length !== data.messages.length) {
+                setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
+                return data.messages;
+              }
+              return prev;
+            });
           } else {
             setMessages(data.messages);
+            setTimeout(() => flatListRef.current?.scrollToEnd({ animated: false }), 100);
           }
-          setHasMore(data.pagination.hasMore);
+          setHasMore(data.pagination?.hasMore || false);
           setPage(pageNum);
         }
       } catch (err) {
-        console.error('Error fetching chat messages:', err.message);
+        if (!isSilent) console.error('Error fetching chat messages:', err.message);
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (!isSilent) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
     [activeChannel, searchQuery, selectedThread, isCRorLR]
   );
 
-  // ─── FETCH THREADS (CR/LR inbox) ─────────────────────────────────
-  const fetchThreads = useCallback(async () => {
-    if (!isCRorLR) return;
-    setLoadingThreads(true);
-    try {
-      const { data } = await api.get('/chat/threads', {
-        params: { channelType: activeChannel },
-      });
-      if (data.success) setThreads(data.threads);
-    } catch (err) {
-      console.error('Error fetching threads:', err.message);
-    } finally {
-      setLoadingThreads(false);
-    }
-  }, [activeChannel, isCRorLR]);
-
-  // ─── FETCH PINNED MESSAGES ────────────────────────────────────────
-  const fetchPinnedMessages = async () => {
-    try {
-      const { data } = await api.get('/chat', {
-        params: { channelType: activeChannel, pinnedOnly: 'true' },
-      });
-      if (data.success) setPinnedMessages(data.messages);
-    } catch (err) {
-      console.error('Error fetching pinned:', err.message);
-    }
-  };
-
-  // ─── FETCH NOTES (for note picker) ────────────────────────────────
-  const fetchNotes = async () => {
-    setLoadingNotes(true);
-    try {
-      const { data } = await api.get('/notes');
-      if (data.success) setNotes(data.notes || []);
-    } catch (err) {
-      console.error('Error fetching notes:', err.message);
-    } finally {
-      setLoadingNotes(false);
-    }
-  };
-
-  // ─── EFFECT: Channel change ───────────────────────────────────────
+  // Initial load
   useEffect(() => {
-    setSelectedThread(null);
     setMessages([]);
-    setSearchQuery('');
-    setShowSearch(false);
-
+    setPage(1);
+    setSelectedThread(null);
     if ((activeChannel === 'cr_private' || activeChannel === 'lr_private') && isCRorLR) {
       fetchThreads();
     } else {
@@ -220,43 +212,124 @@ const CommunicationScreen = () => {
     }
   }, [activeChannel]);
 
-  // ─── EFFECT: Thread selected ──────────────────────────────────────
+  // When a thread is selected by CR/LR
   useEffect(() => {
     if (selectedThread) {
+      setMessages([]);
       fetchMessages(1);
     }
   }, [selectedThread]);
 
-  // ─── EFFECT: Student viewing private channel ──────────────────────
+  // Real-time continuous background sync (every 3 seconds fallback)
   useEffect(() => {
-    if ((activeChannel === 'cr_private' || activeChannel === 'lr_private') && !isCRorLR) {
-      fetchMessages(1);
+    if (!divisionId) return;
+    if ((activeChannel === 'cr_private' || activeChannel === 'lr_private') && isCRorLR && !selectedThread) {
+      return;
     }
-  }, [activeChannel, isCRorLR]);
+
+    const interval = setInterval(() => {
+      fetchMessages(1, false, true);
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [divisionId, activeChannel, selectedThread, isCRorLR, fetchMessages]);
+
+  // ─── FETCH THREADS (for CR/LR private inbox) ──────────────────────
+  const fetchThreads = async () => {
+    setLoadingThreads(true);
+    try {
+      const { data } = await api.get('/chat/threads', {
+        params: { channelType: activeChannel },
+      });
+      if (data && data.success) {
+        setThreads(data.threads || []);
+      }
+    } catch (err) {
+      console.error('Error fetching threads:', err.message);
+    } finally {
+      setLoadingThreads(false);
+      setLoading(false);
+    }
+  };
+
+  // ─── FETCH PINNED MESSAGES ───────────────────────────────────────
+  const fetchPinnedMessages = async () => {
+    try {
+      const { data } = await api.get('/chat/pinned', {
+        params: { channelType: activeChannel },
+      });
+      if (data && data.success) {
+        setPinnedMessages(data.messages || []);
+      }
+    } catch (err) {
+      console.error('Error fetching pinned messages:', err.message);
+    }
+  };
+
+  // ─── FETCH NOTES FOR SHARING ──────────────────────────────────────
+  const fetchNotes = async () => {
+    setLoadingNotes(true);
+    try {
+      const { data } = await api.get('/notes');
+      if (data && data.success) {
+        setNotes(data.notes || []);
+      }
+    } catch (err) {
+      console.error('Error fetching notes:', err.message);
+    } finally {
+      setLoadingNotes(false);
+    }
+  };
 
   // ─── SEND MESSAGE ────────────────────────────────────────────────
   const handleSendMessage = async (noteId = null) => {
-    if (!inputText.trim() && !noteId) return;
+    const trimmed = inputText.trim();
+    if (!trimmed && !noteId) return;
+
+    const payload = {
+      channelType: activeChannel,
+      message: trimmed,
+      messageType: noteId ? 'note_link' : 'text',
+    };
+
+    if (noteId) payload.noteId = noteId;
+    if (replyTo) payload.replyToMessageId = replyTo._id;
+
+    // For private channels
+    if (activeChannel === 'cr_private' || activeChannel === 'lr_private') {
+      if (isCRorLR && selectedThread) {
+        payload.receiverId = selectedThread.studentId;
+      }
+    }
+
     setSending(true);
-
     try {
-      const body = {
-        channelType: activeChannel,
-        message: inputText.trim(),
-      };
-
-      if (noteId) body.noteId = noteId;
-      if (replyTo) body.replyTo = replyTo._id;
-
-      // Private: if CR/LR replying to a student
-      if ((activeChannel === 'cr_private' || activeChannel === 'lr_private') && isCRorLR && selectedThread) {
-        body.receiverId = selectedThread.studentId;
+      const { data } = await api.post('/chat', payload);
+      // Backend may return the message under 'chatMessage' (new) or 'message' (old deployed)
+      const newMsg = data?.chatMessage || (data?.success && data?.message && typeof data.message === 'object' && data.message._id ? data.message : null);
+      if (newMsg && newMsg._id) {
+        setMessages((prev) => {
+          if (prev.some((m) => m._id === newMsg._id)) return prev;
+          return [...prev, newMsg];
+        });
+        setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
+      } else if (data?.success) {
+        // Fallback: re-fetch messages to pick up the newly sent message
+        setTimeout(() => fetchMessages(1, false, true), 300);
       }
 
-      await api.post('/chat', body);
       setInputText('');
       setReplyTo(null);
       Keyboard.dismiss();
+
+      // Stop typing
+      if (socketRef.current) {
+        socketRef.current.emit('typing_stop', {
+          divisionId,
+          channelType: activeChannel,
+          userId: user?._id || user?.id,
+        });
+      }
     } catch (err) {
       Alert.alert('Error', err.response?.data?.message || 'Could not send message');
     } finally {
@@ -271,15 +344,15 @@ const CommunicationScreen = () => {
       socketRef.current.emit('typing_start', {
         divisionId,
         channelType: activeChannel,
-        userId: user._id,
-        userName: user.name,
+        userId: user?._id || user?.id,
+        userName: user?.name || 'Classmate',
       });
       clearTimeout(typingTimeout.current);
       typingTimeout.current = setTimeout(() => {
         socketRef.current.emit('typing_stop', {
           divisionId,
           channelType: activeChannel,
-          userId: user._id,
+          userId: user?._id || user?.id,
         });
       }, 2000);
     }
@@ -288,7 +361,12 @@ const CommunicationScreen = () => {
   // ─── REACTIONS ────────────────────────────────────────────────────
   const handleReaction = async (messageId, emoji) => {
     try {
-      await api.post(`/chat/${messageId}/reaction`, { emoji });
+      const { data } = await api.post(`/chat/${messageId}/reaction`, { emoji });
+      if (data?.success && data?.reactions) {
+        setMessages((prev) =>
+          prev.map((m) => (m._id === messageId ? { ...m, reactions: data.reactions } : m))
+        );
+      }
       setShowReactionPicker(false);
       setActionMessage(null);
     } catch (err) {
@@ -306,6 +384,11 @@ const CommunicationScreen = () => {
         onPress: async () => {
           try {
             await api.delete(`/chat/${messageId}`);
+            setMessages((prev) =>
+              prev.map((m) =>
+                m._id === messageId ? { ...m, isDeleted: true, message: 'This message was deleted' } : m
+              )
+            );
             setActionMessage(null);
           } catch (err) {
             Alert.alert('Error', 'Could not delete message');
@@ -318,7 +401,12 @@ const CommunicationScreen = () => {
   // ─── PIN / UNPIN ─────────────────────────────────────────────────
   const handleTogglePin = async (messageId) => {
     try {
-      await api.put(`/chat/${messageId}/pin`);
+      const { data } = await api.put(`/chat/${messageId}/pin`);
+      if (data?.success) {
+        setMessages((prev) =>
+          prev.map((m) => (m._id === messageId ? { ...m, isPinned: data.isPinned } : m))
+        );
+      }
       setActionMessage(null);
     } catch (err) {
       Alert.alert('Error', 'Could not pin/unpin message');
@@ -343,7 +431,9 @@ const CommunicationScreen = () => {
 
   // ─── DATE SEPARATOR ──────────────────────────────────────────────
   const getDateLabel = (dateStr) => {
+    if (!dateStr) return 'Today';
     const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return 'Today';
     const today = new Date();
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate() - 1);
@@ -354,31 +444,45 @@ const CommunicationScreen = () => {
   };
 
   const formatTime = (dateStr) => {
-    return new Date(dateStr).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
   };
 
   // ─── RENDER MESSAGE ITEM ─────────────────────────────────────────
   const renderMessage = ({ item, index }) => {
-    const isOwn = item.senderId?._id === user?._id;
-    const sender = item.senderId;
+    if (!item) return null;
+
+    const senderObj = typeof item.senderId === 'object' && item.senderId !== null ? item.senderId : null;
+    const senderIdStr = senderObj ? senderObj._id : item.senderId;
+    const currentUserId = user?._id || user?.id;
+    const isOwn = senderIdStr && currentUserId ? senderIdStr.toString() === currentUserId.toString() : false;
+
+    const senderName = senderObj?.name || (isOwn ? user?.name : 'Classmate') || 'User';
+    const senderRole = senderObj?.role || item.senderRole || 'student';
+    const senderInitial = (senderName?.[0] || '?').toUpperCase();
 
     // Date separator
     let showDateSep = false;
     if (index === 0) {
       showDateSep = true;
     } else {
-      const prevDate = new Date(messages[index - 1]?.createdAt).toDateString();
-      const currDate = new Date(item.createdAt).toDateString();
-      if (prevDate !== currDate) showDateSep = true;
+      const prev = messages[index - 1];
+      if (prev?.createdAt && item.createdAt) {
+        const prevDate = new Date(prev.createdAt).toDateString();
+        const currDate = new Date(item.createdAt).toDateString();
+        if (prevDate !== currDate) showDateSep = true;
+      }
     }
 
     return (
-      <View>
+      <View key={item._id || index}>
         {showDateSep && (
           <View style={styles.dateSeparator}>
-            <View style={styles.dateLine} />
-            <Text style={styles.dateText}>{getDateLabel(item.createdAt)}</Text>
-            <View style={styles.dateLine} />
+            <View style={[styles.dateLine, { backgroundColor: colors.border }]} />
+            <Text style={[styles.dateText, { color: colors.textMuted }]}>{getDateLabel(item.createdAt)}</Text>
+            <View style={[styles.dateLine, { backgroundColor: colors.border }]} />
           </View>
         )}
 
@@ -389,24 +493,37 @@ const CommunicationScreen = () => {
         >
           {/* Avatar */}
           {!isOwn && (
-            <View style={[styles.avatar, { backgroundColor: getRoleColor(sender?.role) + '30' }]}>
-              <Text style={[styles.avatarText, { color: getRoleColor(sender?.role) }]}>
-                {sender?.name?.[0]?.toUpperCase() || '?'}
+            <View style={[styles.avatar, { backgroundColor: getRoleColor(senderRole) + '25' }]}>
+              <Text style={[styles.avatarText, { color: getRoleColor(senderRole) }]}>
+                {senderInitial}
               </Text>
             </View>
           )}
 
-          <View style={[styles.msgBubble, isOwn ? styles.msgBubbleOwn : styles.msgBubbleOther]}>
+          <View
+            style={[
+              styles.msgBubble,
+              isOwn
+                ? [styles.msgBubbleOwn, { backgroundColor: colors.primary }]
+                : [
+                    styles.msgBubbleOther,
+                    {
+                      backgroundColor: colors.cardSolid,
+                      borderColor: colors.border,
+                    },
+                  ],
+            ]}
+          >
             {/* Sender name + role badge (not own) */}
             {!isOwn && (
               <View style={styles.senderRow}>
-                <Text style={[styles.senderName, { color: getRoleColor(sender?.role) }]}>
-                  {sender?.name || 'User'}
+                <Text style={[styles.senderName, { color: getRoleColor(senderRole) }]}>
+                  {senderName}
                 </Text>
-                {(sender?.role === 'cr' || sender?.role === 'lr') && (
-                  <View style={[styles.roleBadge, { backgroundColor: getRoleColor(sender?.role) + '25' }]}>
-                    <Text style={[styles.roleBadgeText, { color: getRoleColor(sender?.role) }]}>
-                      {sender?.role?.toUpperCase()}
+                {(senderRole === 'cr' || senderRole === 'lr') && (
+                  <View style={[styles.roleBadge, { backgroundColor: getRoleColor(senderRole) + '25' }]}>
+                    <Text style={[styles.roleBadgeText, { color: getRoleColor(senderRole) }]}>
+                      {senderRole.toUpperCase()}
                     </Text>
                   </View>
                 )}
@@ -417,40 +534,57 @@ const CommunicationScreen = () => {
             {item.isPinned && (
               <View style={styles.pinnedBadge}>
                 <Ionicons name="pin" size={10} color={colors.warning} />
-                <Text style={styles.pinnedBadgeText}>Pinned</Text>
+                <Text style={[styles.pinnedBadgeText, { color: colors.warning }]}>Pinned</Text>
               </View>
             )}
 
             {/* Reply preview */}
             {item.replyTo && (
-              <View style={styles.replyPreview}>
-                <View style={styles.replyBar} />
+              <View style={[styles.replyPreview, { backgroundColor: colors.cardSecondary }]}>
+                <View style={[styles.replyBar, { backgroundColor: colors.primary }]} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.replyName}>{item.replyTo.senderName}</Text>
-                  <Text style={styles.replyText} numberOfLines={1}>{item.replyTo.preview}</Text>
+                  <Text style={[styles.replyName, { color: colors.primary }]}>{item.replyTo.senderName || 'User'}</Text>
+                  <Text style={[styles.replyText, { color: colors.textMuted }]} numberOfLines={1}>{item.replyTo.preview}</Text>
                 </View>
               </View>
             )}
 
             {/* Message text or deleted */}
             {item.isDeleted ? (
-              <Text style={styles.deletedText}>🚫 This message was deleted</Text>
+              <Text style={[styles.deletedText, { color: colors.textMuted }]}>🚫 This message was deleted</Text>
             ) : (
-              <Text style={[styles.msgText, isOwn && styles.msgTextOwn]}>{item.message}</Text>
+              <Text
+                style={[
+                  styles.msgText,
+                  { color: isOwn ? '#FFFFFF' : colors.textPrimary },
+                ]}
+              >
+                {item.message}
+              </Text>
             )}
 
             {/* Note link card */}
             {item.noteLink && !item.isDeleted && (
-              <View style={styles.noteCard}>
+              <View
+                style={[
+                  styles.noteCard,
+                  {
+                    backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.15)' : 'rgba(90, 75, 218, 0.08)',
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
                 <View style={styles.noteCardHeader}>
-                  <Ionicons name="document-text" size={16} color={colors.crSecondary} />
-                  <Text style={styles.noteCardTitle} numberOfLines={1}>{item.noteLink.title}</Text>
+                  <Ionicons name="document-text" size={16} color={colors.primary} />
+                  <Text style={[styles.noteCardTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {item.noteLink.title || 'Attached Document'}
+                  </Text>
                 </View>
-                <Text style={styles.noteCardMeta}>
+                <Text style={[styles.noteCardMeta, { color: colors.textSecondary }]}>
                   {item.noteLink.subjectName} • Unit {item.noteLink.unit} • {item.noteLink.fileType?.toUpperCase()}
                   {item.noteLink.fileSize ? ` • ${item.noteLink.fileSize}` : ''}
                 </Text>
-                <TouchableOpacity style={styles.noteCardBtn}>
+                <TouchableOpacity style={[styles.noteCardBtn, { backgroundColor: colors.primary }]}>
                   <Ionicons name="download-outline" size={14} color="#FFF" />
                   <Text style={styles.noteCardBtnText}>Download</Text>
                 </TouchableOpacity>
@@ -459,8 +593,10 @@ const CommunicationScreen = () => {
 
             {/* Timestamp + edited */}
             <View style={styles.timeRow}>
-              <Text style={styles.timeText}>{formatTime(item.createdAt)}</Text>
-              {item.isEdited && <Text style={styles.editedText}>(edited)</Text>}
+              <Text style={[styles.timeText, { color: isOwn ? 'rgba(255, 255, 255, 0.7)' : colors.textMuted }]}>
+                {formatTime(item.createdAt)}
+              </Text>
+              {item.isEdited && <Text style={[styles.editedText, { color: colors.textMuted }]}>(edited)</Text>}
             </View>
 
             {/* Reactions */}
@@ -471,12 +607,13 @@ const CommunicationScreen = () => {
                     key={i}
                     style={[
                       styles.reactionChip,
-                      r.userReacted && styles.reactionChipActive,
+                      { backgroundColor: colors.cardSecondary, borderColor: colors.border },
+                      r.userReacted && [styles.reactionChipActive, { borderColor: colors.primary, backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.25)' : 'rgba(90, 75, 218, 0.12)' }],
                     ]}
                     onPress={() => handleReaction(item._id, r.emoji)}
                   >
                     <Text style={styles.reactionEmoji}>{r.emoji}</Text>
-                    <Text style={styles.reactionCount}>{r.count}</Text>
+                    <Text style={[styles.reactionCount, { color: colors.textSecondary }]}>{r.count}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -489,11 +626,17 @@ const CommunicationScreen = () => {
 
   // ─── AGGREGATE REACTIONS ──────────────────────────────────────────
   const aggregateReactions = (reactions) => {
+    if (!Array.isArray(reactions)) return [];
     const map = {};
     reactions.forEach((r) => {
+      if (!r || !r.emoji) return;
       if (!map[r.emoji]) map[r.emoji] = { emoji: r.emoji, count: 0, userReacted: false };
       map[r.emoji].count++;
-      if (r.userId === user?._id) map[r.emoji].userReacted = true;
+      const rUserId = typeof r.userId === 'object' ? r.userId?._id : r.userId;
+      const curId = user?._id || user?.id;
+      if (rUserId && curId && rUserId.toString() === curId.toString()) {
+        map[r.emoji].userReacted = true;
+      }
     });
     return Object.values(map);
   };
@@ -501,7 +644,13 @@ const CommunicationScreen = () => {
   // ─── THREAD LIST RENDER (CR/LR inbox) ─────────────────────────────
   const renderThreadItem = ({ item }) => (
     <TouchableOpacity
-      style={styles.threadItem}
+      style={[
+        styles.threadItem,
+        {
+          backgroundColor: colors.cardSolid,
+          borderColor: colors.border,
+        },
+      ]}
       onPress={() => setSelectedThread(item)}
     >
       <View style={[styles.avatar, { backgroundColor: colors.studentPrimary + '25' }]}>
@@ -510,14 +659,14 @@ const CommunicationScreen = () => {
         </Text>
       </View>
       <View style={styles.threadInfo}>
-        <Text style={styles.threadName}>{item.student?.name || 'Student'}</Text>
-        <Text style={styles.threadRollNo}>{item.student?.rollNo}</Text>
-        <Text style={styles.threadLastMsg} numberOfLines={1}>{item.lastMessage}</Text>
+        <Text style={[styles.threadName, { color: colors.textPrimary }]}>{item.student?.name || 'Student'}</Text>
+        <Text style={[styles.threadRollNo, { color: colors.textMuted }]}>{item.student?.rollNo}</Text>
+        <Text style={[styles.threadLastMsg, { color: colors.textSecondary }]} numberOfLines={1}>{item.lastMessage}</Text>
       </View>
       <View style={styles.threadMeta}>
-        <Text style={styles.threadTime}>{formatTime(item.lastMessageTime)}</Text>
-        <View style={styles.threadCount}>
-          <Text style={styles.threadCountText}>{item.messageCount}</Text>
+        <Text style={[styles.threadTime, { color: colors.textMuted }]}>{formatTime(item.lastMessageTime)}</Text>
+        <View style={[styles.threadCount, { backgroundColor: colors.crSecondary }]}>
+          <Text style={styles.threadCountText}>{item.messageCount || 1}</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -530,22 +679,45 @@ const CommunicationScreen = () => {
   // ─── MAIN RENDER ──────────────────────────────────────────────────
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={90}
     >
       {/* Channel Tabs */}
-      <View style={styles.channelTabs}>
+      <View
+        style={[
+          styles.channelTabs,
+          {
+            backgroundColor: colors.backgroundSecondary,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
         {CHANNELS.map((ch) => {
           const isActive = activeChannel === ch.id;
           return (
             <TouchableOpacity
               key={ch.id}
-              style={[styles.channelTab, isActive && styles.channelTabActive]}
+              style={[
+                styles.channelTab,
+                isActive && [
+                  styles.channelTabActive,
+                  {
+                    backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.2)' : 'rgba(90, 75, 218, 0.12)',
+                    borderColor: colors.primary,
+                  },
+                ],
+              ]}
               onPress={() => setActiveChannel(ch.id)}
             >
               <Text style={styles.channelEmoji}>{ch.emoji}</Text>
-              <Text style={[styles.channelLabel, isActive && styles.channelLabelActive]}>
+              <Text
+                style={[
+                  styles.channelLabel,
+                  { color: isActive ? colors.primary : colors.textMuted },
+                  isActive && styles.channelLabelActive,
+                ]}
+              >
                 {ch.label}
               </Text>
             </TouchableOpacity>
@@ -554,12 +726,20 @@ const CommunicationScreen = () => {
       </View>
 
       {/* Toolbar: Search + Pinned */}
-      <View style={styles.toolbar}>
+      <View
+        style={[
+          styles.toolbar,
+          {
+            backgroundColor: colors.backgroundSecondary,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
         {showSearch ? (
-          <View style={styles.searchBar}>
+          <View style={[styles.searchBar, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
             <Ionicons name="search" size={16} color={colors.textMuted} />
             <TextInput
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: colors.textPrimary }]}
               placeholder="Search messages..."
               placeholderTextColor={colors.textMuted}
               value={searchQuery}
@@ -581,12 +761,12 @@ const CommunicationScreen = () => {
                 <Ionicons name="arrow-back" size={20} color={colors.textPrimary} />
               </TouchableOpacity>
             )}
-            <Text style={styles.toolbarTitle}>
+            <Text style={[styles.toolbarTitle, { color: colors.textPrimary }]}>
               {showThreadList
                 ? `${activeChannel === 'cr_private' ? 'CR' : 'LR'} Inbox`
                 : selectedThread
                   ? selectedThread.student?.name || 'Private Chat'
-                  : CHANNELS.find((c) => c.id === activeChannel)?.label}
+                  : CHANNELS.find((c) => c.id === activeChannel)?.label || 'Chat'}
             </Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TouchableOpacity onPress={() => setShowSearch(true)}>
@@ -609,9 +789,9 @@ const CommunicationScreen = () => {
 
       {/* Typing indicator */}
       {typingUsers.length > 0 && (
-        <View style={styles.typingBar}>
-          <ActivityIndicator size="small" color={colors.crSecondary} />
-          <Text style={styles.typingText}>
+        <View style={[styles.typingBar, { backgroundColor: colors.backgroundSecondary }]}>
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={[styles.typingText, { color: colors.textMuted }]}>
             {typingUsers.map((u) => u.userName).join(', ')} typing...
           </Text>
         </View>
@@ -620,23 +800,23 @@ const CommunicationScreen = () => {
       {/* Content Area */}
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.crSecondary} />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : showThreadList ? (
         // Thread List (CR/LR inbox)
         loadingThreads ? (
           <View style={styles.centered}>
-            <ActivityIndicator size="large" color={colors.crSecondary} />
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
         ) : threads.length === 0 ? (
           <View style={styles.centered}>
             <Ionicons name="chatbubbles-outline" size={48} color={colors.textMuted} />
-            <Text style={styles.emptyText}>No conversations yet</Text>
+            <Text style={[styles.emptyText, { color: colors.textMuted }]}>No conversations yet</Text>
           </View>
         ) : (
           <FlatList
             data={threads}
-            keyExtractor={(item) => item.studentId?.toString()}
+            keyExtractor={(item, index) => item.studentId?.toString() || `thread-${index}`}
             renderItem={renderThreadItem}
             contentContainerStyle={{ padding: spacing.md }}
           />
@@ -644,8 +824,8 @@ const CommunicationScreen = () => {
       ) : messages.length === 0 ? (
         <View style={styles.centered}>
           <Ionicons name="chatbubble-ellipses-outline" size={52} color={colors.textMuted} />
-          <Text style={styles.emptyText}>Start the conversation!</Text>
-          <Text style={styles.emptySubtext}>
+          <Text style={[styles.emptyText, { color: colors.textPrimary }]}>Start the conversation!</Text>
+          <Text style={[styles.emptySubtext, { color: colors.textMuted }]}>
             {activeChannel === 'public'
               ? 'Send a message to your division classmates'
               : `Send a message to your ${activeChannel === 'cr_private' ? 'CR' : 'LR'}`}
@@ -655,7 +835,7 @@ const CommunicationScreen = () => {
         <FlatList
           ref={flatListRef}
           data={messages}
-          keyExtractor={(item) => item._id}
+          keyExtractor={(item, index) => item?._id || `msg-${index}`}
           renderItem={renderMessage}
           contentContainerStyle={{ padding: spacing.sm, paddingBottom: 10 }}
           onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: false })}
@@ -663,13 +843,13 @@ const CommunicationScreen = () => {
           ListHeaderComponent={
             hasMore ? (
               <TouchableOpacity
-                style={styles.loadMoreBtn}
+                style={[styles.loadMoreBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
                 onPress={() => fetchMessages(page + 1, true)}
               >
                 {loadingMore ? (
-                  <ActivityIndicator size="small" color={colors.crSecondary} />
+                  <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
-                  <Text style={styles.loadMoreText}>Load older messages</Text>
+                  <Text style={[styles.loadMoreText, { color: colors.primary }]}>Load older messages</Text>
                 )}
               </TouchableOpacity>
             ) : null
@@ -679,12 +859,20 @@ const CommunicationScreen = () => {
 
       {/* Message Input Bar */}
       {!showThreadList && (
-        <View style={styles.inputContainer}>
+        <View
+          style={[
+            styles.inputContainer,
+            {
+              backgroundColor: colors.backgroundSecondary,
+              borderTopColor: colors.border,
+            },
+          ]}
+        >
           {/* Reply preview */}
           {replyTo && (
-            <View style={styles.replyBar2}>
-              <Ionicons name="arrow-undo" size={14} color={colors.crSecondary} />
-              <Text style={styles.replyBar2Text} numberOfLines={1}>
+            <View style={[styles.replyBar2, { backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.15)' : 'rgba(90, 75, 218, 0.1)' }]}>
+              <Ionicons name="arrow-undo" size={14} color={colors.primary} />
+              <Text style={[styles.replyBar2Text, { color: colors.primary }]} numberOfLines={1}>
                 Replying to {replyTo.senderId?.name || 'User'}
               </Text>
               <TouchableOpacity onPress={() => setReplyTo(null)}>
@@ -701,11 +889,18 @@ const CommunicationScreen = () => {
                 setShowNotePicker(true);
               }}
             >
-              <Ionicons name="document-attach-outline" size={22} color={colors.crSecondary} />
+              <Ionicons name="document-attach-outline" size={22} color={colors.primary} />
             </TouchableOpacity>
 
             <TextInput
-              style={styles.textInput}
+              style={[
+                styles.textInput,
+                {
+                  backgroundColor: colors.cardSecondary,
+                  borderColor: colors.border,
+                  color: colors.textPrimary,
+                },
+              ]}
               placeholder="Type a message..."
               placeholderTextColor={colors.textMuted}
               value={inputText}
@@ -715,7 +910,11 @@ const CommunicationScreen = () => {
             />
 
             <TouchableOpacity
-              style={[styles.sendBtn, (!inputText.trim() || sending) && styles.sendBtnDisabled]}
+              style={[
+                styles.sendBtn,
+                { backgroundColor: colors.primary },
+                (!inputText.trim() || sending) && styles.sendBtnDisabled,
+              ]}
               onPress={() => handleSendMessage()}
               disabled={!inputText.trim() || sending}
             >
@@ -731,12 +930,16 @@ const CommunicationScreen = () => {
 
       {/* ─── ACTION MENU MODAL ─────────────────────────────────────── */}
       <Modal visible={!!actionMessage} transparent animationType="fade" onRequestClose={() => setActionMessage(null)}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setActionMessage(null)}>
-          <View style={styles.actionMenu}>
-            <Text style={styles.actionMenuTitle}>Message Actions</Text>
+        <TouchableOpacity
+          style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
+          activeOpacity={1}
+          onPress={() => setActionMessage(null)}
+        >
+          <View style={[styles.actionMenu, { backgroundColor: colors.cardSolid, borderTopColor: colors.border }]}>
+            <Text style={[styles.actionMenuTitle, { color: colors.textPrimary }]}>Message Actions</Text>
 
             {/* Emoji row */}
-            <View style={styles.emojiRow}>
+            <View style={[styles.emojiRow, { backgroundColor: colors.cardSecondary }]}>
               {EMOJI_REACTIONS.map((emoji) => (
                 <TouchableOpacity
                   key={emoji}
@@ -749,16 +952,16 @@ const CommunicationScreen = () => {
             </View>
 
             <TouchableOpacity
-              style={styles.actionItem}
+              style={[styles.actionItem, { borderTopColor: colors.border }]}
               onPress={() => { setReplyTo(actionMessage); setActionMessage(null); }}
             >
               <Ionicons name="arrow-undo-outline" size={20} color={colors.textSecondary} />
-              <Text style={styles.actionText}>Reply</Text>
+              <Text style={[styles.actionText, { color: colors.textPrimary }]}>Reply</Text>
             </TouchableOpacity>
 
-            {actionMessage?.senderId?._id === user?._id && !actionMessage?.isDeleted && (
+            {(actionMessage?.senderId?._id === (user?._id || user?.id) || actionMessage?.senderId === (user?._id || user?.id)) && !actionMessage?.isDeleted && (
               <TouchableOpacity
-                style={styles.actionItem}
+                style={[styles.actionItem, { borderTopColor: colors.border }]}
                 onPress={() => { handleDeleteMessage(actionMessage._id); }}
               >
                 <Ionicons name="trash-outline" size={20} color={colors.danger} />
@@ -769,16 +972,18 @@ const CommunicationScreen = () => {
             {isCRorLR && (
               <>
                 <TouchableOpacity
-                  style={styles.actionItem}
+                  style={[styles.actionItem, { borderTopColor: colors.border }]}
                   onPress={() => handleTogglePin(actionMessage._id)}
                 >
                   <Ionicons name="pin-outline" size={20} color={colors.warning} />
-                  <Text style={styles.actionText}>{actionMessage?.isPinned ? 'Unpin' : 'Pin'}</Text>
+                  <Text style={[styles.actionText, { color: colors.textPrimary }]}>
+                    {actionMessage?.isPinned ? 'Unpin' : 'Pin'}
+                  </Text>
                 </TouchableOpacity>
 
-                {actionMessage?.senderId?._id !== user?._id && !actionMessage?.isDeleted && (
+                {actionMessage?.senderId?._id !== (user?._id || user?.id) && actionMessage?.senderId !== (user?._id || user?.id) && !actionMessage?.isDeleted && (
                   <TouchableOpacity
-                    style={styles.actionItem}
+                    style={[styles.actionItem, { borderTopColor: colors.border }]}
                     onPress={() => { handleDeleteMessage(actionMessage._id); }}
                   >
                     <Ionicons name="shield-outline" size={20} color={colors.danger} />
@@ -793,23 +998,23 @@ const CommunicationScreen = () => {
 
       {/* ─── PINNED MESSAGES MODAL ─────────────────────────────────── */}
       <Modal visible={showPinned} transparent animationType="slide" onRequestClose={() => setShowPinned(false)}>
-        <View style={styles.pinnedModal}>
-          <View style={styles.pinnedHeader}>
+        <View style={[styles.pinnedModal, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+          <View style={[styles.pinnedHeader, { borderBottomColor: colors.border }]}>
             <Ionicons name="pin" size={20} color={colors.warning} />
-            <Text style={styles.pinnedTitle}>Pinned Messages</Text>
+            <Text style={[styles.pinnedTitle, { color: colors.textPrimary }]}>Pinned Messages</Text>
             <TouchableOpacity onPress={() => setShowPinned(false)}>
               <Ionicons name="close" size={24} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.md }}>
             {pinnedMessages.length === 0 ? (
-              <Text style={styles.emptyText}>No pinned messages</Text>
+              <Text style={[styles.emptyText, { color: colors.textMuted }]}>No pinned messages</Text>
             ) : (
               pinnedMessages.map((msg) => (
-                <View key={msg._id} style={styles.pinnedItem}>
-                  <Text style={styles.pinnedSender}>{msg.senderId?.name || 'User'}</Text>
-                  <Text style={styles.pinnedMsg}>{msg.message}</Text>
-                  <Text style={styles.pinnedTime}>{formatTime(msg.createdAt)}</Text>
+                <View key={msg._id} style={[styles.pinnedItem, { backgroundColor: colors.cardSecondary }]}>
+                  <Text style={[styles.pinnedSender, { color: colors.primary }]}>{msg.senderId?.name || 'User'}</Text>
+                  <Text style={[styles.pinnedMsg, { color: colors.textPrimary }]}>{msg.message}</Text>
+                  <Text style={[styles.pinnedTime, { color: colors.textMuted }]}>{formatTime(msg.createdAt)}</Text>
                 </View>
               ))
             )}
@@ -819,21 +1024,21 @@ const CommunicationScreen = () => {
 
       {/* ─── NOTE PICKER MODAL ─────────────────────────────────────── */}
       <Modal visible={showNotePicker} transparent animationType="slide" onRequestClose={() => setShowNotePicker(false)}>
-        <View style={styles.notePickerModal}>
-          <View style={styles.notePickerHeader}>
-            <Ionicons name="document-text" size={20} color={colors.crSecondary} />
-            <Text style={styles.notePickerTitle}>Share a Note</Text>
+        <View style={[styles.notePickerModal, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+          <View style={[styles.notePickerHeader, { borderBottomColor: colors.border }]}>
+            <Ionicons name="document-text" size={20} color={colors.primary} />
+            <Text style={[styles.notePickerTitle, { color: colors.textPrimary }]}>Share a Note</Text>
             <TouchableOpacity onPress={() => setShowNotePicker(false)}>
               <Ionicons name="close" size={24} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
           {loadingNotes ? (
             <View style={styles.centered}>
-              <ActivityIndicator size="large" color={colors.crSecondary} />
+              <ActivityIndicator size="large" color={colors.primary} />
             </View>
           ) : notes.length === 0 ? (
             <View style={styles.centered}>
-              <Text style={styles.emptyText}>No notes available</Text>
+              <Text style={[styles.emptyText, { color: colors.textMuted }]}>No notes available</Text>
             </View>
           ) : (
             <FlatList
@@ -842,22 +1047,22 @@ const CommunicationScreen = () => {
               contentContainerStyle={{ padding: spacing.md }}
               renderItem={({ item: note }) => (
                 <TouchableOpacity
-                  style={styles.notePickerItem}
+                  style={[styles.notePickerItem, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
                   onPress={() => handleShareNote(note)}
                 >
                   <Ionicons
                     name={note.fileType === 'pdf' ? 'document' : 'document-text'}
                     size={24}
-                    color={colors.crSecondary}
+                    color={colors.primary}
                   />
                   <View style={styles.notePickerInfo}>
-                    <Text style={styles.notePickerName} numberOfLines={1}>{note.title}</Text>
-                    <Text style={styles.notePickerMeta}>
+                    <Text style={[styles.notePickerName, { color: colors.textPrimary }]} numberOfLines={1}>{note.title}</Text>
+                    <Text style={[styles.notePickerMeta, { color: colors.textSecondary }]}>
                       {note.subjectId?.name || 'Subject'} • Unit {note.unit}
                       {note.fileSize ? ` • ${note.fileSize}` : ''}
                     </Text>
                   </View>
-                  <Ionicons name="share-outline" size={20} color={colors.crSecondary} />
+                  <Ionicons name="share-outline" size={20} color={colors.primary} />
                 </TouchableOpacity>
               )}
             />
@@ -872,7 +1077,6 @@ const CommunicationScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   centered: {
     flex: 1,
@@ -884,12 +1088,10 @@ const styles = StyleSheet.create({
   // Channel tabs
   channelTabs: {
     flexDirection: 'row',
-    backgroundColor: colors.cardSolid,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     gap: 6,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   channelTab: {
     alignItems: 'center',
@@ -901,9 +1103,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   channelTabActive: {
-    backgroundColor: colors.crSecondary + '20',
     borderWidth: 1,
-    borderColor: colors.crSecondary + '40',
   },
   channelEmoji: {
     fontSize: 14,
@@ -911,19 +1111,16 @@ const styles = StyleSheet.create({
   channelLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: colors.textMuted,
   },
   channelLabelActive: {
-    color: colors.crSecondary,
+    fontWeight: '800',
   },
 
   // Toolbar
   toolbar: {
-    backgroundColor: colors.cardSolid,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   toolbarRow: {
     flexDirection: 'row',
@@ -932,9 +1129,8 @@ const styles = StyleSheet.create({
   },
   toolbarTitle: {
     flex: 1,
-    fontSize: typography.fontSizes.md,
+    fontSize: 15,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   backBtn: {
     padding: 4,
@@ -942,15 +1138,14 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 6,
+    borderWidth: 1,
     gap: 8,
   },
   searchInput: {
     flex: 1,
-    color: colors.textPrimary,
     fontSize: 14,
     paddingVertical: 4,
   },
@@ -962,11 +1157,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
     gap: 6,
-    backgroundColor: colors.cardSolid,
   },
   typingText: {
     fontSize: 11,
-    color: colors.textMuted,
     fontStyle: 'italic',
   },
 
@@ -998,14 +1191,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   msgBubbleOwn: {
-    backgroundColor: colors.crSecondary + '30',
     borderBottomRightRadius: 4,
   },
   msgBubbleOther: {
-    backgroundColor: colors.card,
     borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   senderRow: {
     flexDirection: 'row',
@@ -1034,13 +1224,11 @@ const styles = StyleSheet.create({
   },
   pinnedBadgeText: {
     fontSize: 9,
-    color: colors.warning,
     fontWeight: '600',
   },
   replyPreview: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
     borderRadius: 6,
     padding: 6,
     marginBottom: 4,
@@ -1050,28 +1238,20 @@ const styles = StyleSheet.create({
     width: 3,
     height: '100%',
     borderRadius: 2,
-    backgroundColor: colors.crSecondary,
   },
   replyName: {
     fontSize: 10,
     fontWeight: '700',
-    color: colors.crSecondary,
   },
   replyText: {
     fontSize: 10,
-    color: colors.textMuted,
   },
   msgText: {
     fontSize: 14,
-    color: colors.textPrimary,
     lineHeight: 20,
-  },
-  msgTextOwn: {
-    color: colors.textPrimary,
   },
   deletedText: {
     fontSize: 13,
-    color: colors.textMuted,
     fontStyle: 'italic',
   },
   timeRow: {
@@ -1082,22 +1262,18 @@ const styles = StyleSheet.create({
   },
   timeText: {
     fontSize: 10,
-    color: colors.textMuted,
   },
   editedText: {
     fontSize: 9,
-    color: colors.textMuted,
     fontStyle: 'italic',
   },
 
   // Note card
   noteCard: {
-    backgroundColor: 'rgba(99, 102, 241, 0.1)',
     borderRadius: 10,
     padding: 10,
     marginTop: 6,
     borderWidth: 1,
-    borderColor: colors.crSecondary + '30',
   },
   noteCardHeader: {
     flexDirection: 'row',
@@ -1108,12 +1284,10 @@ const styles = StyleSheet.create({
   noteCardTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.textPrimary,
     flex: 1,
   },
   noteCardMeta: {
     fontSize: 11,
-    color: colors.textMuted,
     marginBottom: 6,
   },
   noteCardBtn: {
@@ -1121,7 +1295,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: colors.crSecondary,
     borderRadius: 6,
     paddingVertical: 6,
     paddingHorizontal: 12,
@@ -1143,23 +1316,20 @@ const styles = StyleSheet.create({
   reactionChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 12,
     paddingHorizontal: 6,
     paddingVertical: 2,
+    borderWidth: 1,
     gap: 3,
   },
   reactionChipActive: {
-    backgroundColor: colors.crSecondary + '25',
     borderWidth: 1,
-    borderColor: colors.crSecondary + '40',
   },
   reactionEmoji: {
     fontSize: 14,
   },
   reactionCount: {
     fontSize: 11,
-    color: colors.textSecondary,
     fontWeight: '600',
   },
 
@@ -1174,24 +1344,20 @@ const styles = StyleSheet.create({
   dateLine: {
     flex: 1,
     height: 1,
-    backgroundColor: colors.border,
   },
   dateText: {
     fontSize: 11,
-    color: colors.textMuted,
     fontWeight: '600',
   },
 
   // Empty state
   emptyText: {
     fontSize: 16,
-    color: colors.textMuted,
-    fontWeight: '600',
+    fontWeight: '700',
     marginTop: 12,
   },
   emptySubtext: {
     fontSize: 13,
-    color: colors.textMuted,
     marginTop: 4,
     textAlign: 'center',
   },
@@ -1201,21 +1367,18 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: colors.card,
     borderRadius: 16,
+    borderWidth: 1,
     marginBottom: 10,
   },
   loadMoreText: {
     fontSize: 12,
-    color: colors.crSecondary,
     fontWeight: '600',
   },
 
   // Input bar
   inputContainer: {
-    backgroundColor: colors.cardSolid,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
@@ -1223,7 +1386,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.crSecondary + '15',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
@@ -1232,7 +1394,6 @@ const styles = StyleSheet.create({
   replyBar2Text: {
     flex: 1,
     fontSize: 12,
-    color: colors.crSecondary,
     fontWeight: '500',
   },
   inputRow: {
@@ -1247,18 +1408,14 @@ const styles = StyleSheet.create({
   },
   textInput: {
     flex: 1,
-    backgroundColor: colors.card,
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    color: colors.textPrimary,
     fontSize: 14,
     maxHeight: 100,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   sendBtn: {
-    backgroundColor: colors.crSecondary,
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -1273,12 +1430,10 @@ const styles = StyleSheet.create({
   threadItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
     borderRadius: 12,
     padding: 12,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: colors.border,
     gap: 10,
   },
   threadInfo: {
@@ -1287,16 +1442,13 @@ const styles = StyleSheet.create({
   threadName: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   threadRollNo: {
     fontSize: 11,
-    color: colors.textMuted,
     marginTop: 1,
   },
   threadLastMsg: {
     fontSize: 12,
-    color: colors.textSecondary,
     marginTop: 3,
   },
   threadMeta: {
@@ -1305,10 +1457,8 @@ const styles = StyleSheet.create({
   },
   threadTime: {
     fontSize: 10,
-    color: colors.textMuted,
   },
   threadCount: {
-    backgroundColor: colors.crSecondary,
     borderRadius: 10,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -1322,21 +1472,19 @@ const styles = StyleSheet.create({
   // Modals
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'flex-end',
   },
   actionMenu: {
-    backgroundColor: colors.cardSolid,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: 30,
+    borderTopWidth: 1,
   },
   actionMenuTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.textPrimary,
     marginBottom: 12,
   },
   emojiRow: {
@@ -1344,7 +1492,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     marginBottom: 16,
     paddingVertical: 8,
-    backgroundColor: colors.card,
     borderRadius: 12,
   },
   emojiBtn: {
@@ -1356,21 +1503,19 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
   actionText: {
     fontSize: 15,
-    color: colors.textPrimary,
     fontWeight: '500',
   },
 
   // Pinned modal
   pinnedModal: {
     flex: 1,
-    backgroundColor: colors.background,
     marginTop: 60,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
+    borderTopWidth: 1,
   },
   pinnedHeader: {
     flexDirection: 'row',
@@ -1379,45 +1524,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   pinnedTitle: {
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   pinnedItem: {
-    backgroundColor: colors.card,
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,
     borderLeftWidth: 3,
-    borderLeftColor: colors.warning,
+    borderLeftColor: '#FBBF24',
   },
   pinnedSender: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.crSecondary,
     marginBottom: 2,
   },
   pinnedMsg: {
     fontSize: 14,
-    color: colors.textPrimary,
   },
   pinnedTime: {
     fontSize: 10,
-    color: colors.textMuted,
     marginTop: 4,
   },
 
   // Note picker modal
   notePickerModal: {
     flex: 1,
-    backgroundColor: colors.background,
     marginTop: 80,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
+    borderTopWidth: 1,
   },
   notePickerHeader: {
     flexDirection: 'row',
@@ -1426,23 +1565,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   notePickerTitle: {
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   notePickerItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: colors.border,
     gap: 10,
   },
   notePickerInfo: {
@@ -1451,11 +1586,9 @@ const styles = StyleSheet.create({
   notePickerName: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.textPrimary,
   },
   notePickerMeta: {
     fontSize: 11,
-    color: colors.textMuted,
     marginTop: 2,
   },
 });

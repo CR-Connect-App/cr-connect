@@ -12,11 +12,13 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
+import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 import RoleBadge from '../../components/RoleBadge';
 
 export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
+  const { colors, isDarkMode } = useTheme();
   const [stats, setStats] = useState(null);
   const [colleges, setColleges] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -523,7 +525,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
       {/* Header Banner */}
       <View style={styles.header}>
         <View>
@@ -1801,7 +1803,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   assignRepEmptyBtnText: {
-    color: '#F59E0B',
+    color: colors.warning,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -1811,14 +1813,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.cardSecondary,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: colors.border,
+    borderRadius: 12,
   },
   subjectCode: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#38BDF8',
+    color: colors.info,
   },
   subjectName: {
     fontSize: 11,
@@ -1846,8 +1849,8 @@ const styles = StyleSheet.create({
   },
   rollBadge: {
     fontSize: 11,
-    color: '#94A3B8',
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    color: colors.textSecondary,
+    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1863,15 +1866,15 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: colors.border,
     paddingTop: 8,
   },
   studentActionPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.cardSecondary,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: colors.border,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
@@ -1891,7 +1894,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   emergencyTag: {
-    backgroundColor: '#EF4444',
+    backgroundColor: colors.danger,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1904,22 +1907,22 @@ const styles = StyleSheet.create({
   pinnedTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(245, 158, 11, 0.2)',
+    backgroundColor: colors.warningTint,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
     gap: 2,
   },
   pinnedTagText: {
-    color: '#F59E0B',
+    color: colors.warning,
     fontSize: 10,
     fontWeight: '800',
   },
   annCategoryPill: {
-    color: '#38BDF8',
+    color: colors.info,
     fontSize: 10,
     fontWeight: '800',
-    backgroundColor: 'rgba(56, 189, 248, 0.1)',
+    backgroundColor: 'rgba(46, 144, 250, 0.1)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1941,7 +1944,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: colors.border,
     paddingTop: 8,
   },
   annDate: {
@@ -1978,7 +1981,7 @@ const styles = StyleSheet.create({
   },
   mainTabContainer: {
     flexDirection: 'row',
-    backgroundColor: '#14161F',
+    backgroundColor: colors.cardSecondary,
     borderRadius: 999,
     padding: 4,
     marginBottom: 16,
@@ -2057,7 +2060,7 @@ const styles = StyleSheet.create({
   hierarchyChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#14161F',
+    backgroundColor: colors.cardSolid,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 16,
@@ -2066,7 +2069,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   hierarchyChipActiveEmerald: {
-    backgroundColor: 'rgba(90, 75, 218, 0.25)',
+    backgroundColor: colors.primaryTint,
     borderColor: colors.primary,
   },
   hierarchyChipTitle: {
@@ -2083,13 +2086,14 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.75)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     padding: 16,
   },
   modalCard: {
     padding: 20,
     borderRadius: 24,
+    backgroundColor: colors.cardSolid,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -2105,13 +2109,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   modalInput: {
-    backgroundColor: '#14161F',
+    backgroundColor: colors.cardSecondary,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#FFF',
+    color: colors.textPrimary,
     fontSize: 14,
     marginBottom: 10,
   },
@@ -2132,7 +2136,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 999,
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: colors.cardSecondary,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   cancelBtnText: {
     color: colors.textSecondary,
@@ -2144,7 +2150,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     paddingHorizontal: 12,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.cardSecondary,
     borderRadius: 8,
     marginBottom: 6,
   },
@@ -2160,7 +2166,9 @@ const styles = StyleSheet.create({
   cancelModalBtn: {
     alignItems: 'center',
     paddingVertical: 10,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: colors.cardSecondary,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 8,
     marginTop: 6,
   },

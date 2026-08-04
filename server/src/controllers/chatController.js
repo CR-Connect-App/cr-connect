@@ -167,7 +167,7 @@ export const sendChatMessage = async (req, res) => {
       io.to(roomKey).emit('new_chat_message', populated);
     }
 
-    res.status(201).json({ success: true, message: populated });
+    res.status(201).json({ success: true, chatMessage: populated });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

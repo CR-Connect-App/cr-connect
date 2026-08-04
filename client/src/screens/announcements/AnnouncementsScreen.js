@@ -13,11 +13,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 
 export const AnnouncementsScreen = () => {
   const { isCRorLR, isLR } = useAuth();
+  const { colors, isDarkMode } = useTheme();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -87,7 +89,7 @@ export const AnnouncementsScreen = () => {
   ];
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header and Filter */}
       <View style={styles.topBar}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesScroll}>
@@ -360,19 +362,19 @@ const styles = StyleSheet.create({
   girlsOnlyPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(239, 111, 160, 0.2)',
+    backgroundColor: 'rgba(219, 39, 119, 0.1)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
     gap: 3,
   },
   girlsOnlyText: {
-    color: '#EF6FA0',
+    color: colors.lrPrimary,
     fontSize: 10,
     fontWeight: '800',
   },
   catTag: {
-    backgroundColor: '#14161F',
+    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
@@ -416,7 +418,7 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -426,6 +428,7 @@ const styles = StyleSheet.create({
     maxWidth: 440,
     padding: 20,
     borderRadius: 24,
+    backgroundColor: colors.cardSolid,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -436,7 +439,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   modalInput: {
-    backgroundColor: '#14161F',
+    backgroundColor: colors.cardSecondary,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
@@ -453,7 +456,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   modalCatBtn: {
-    backgroundColor: '#14161F',
+    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
@@ -500,10 +503,12 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     flex: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: colors.cardSecondary,
     paddingVertical: 12,
     borderRadius: 999,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   cancelBtnText: {
     color: colors.textSecondary,

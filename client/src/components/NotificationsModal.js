@@ -10,12 +10,14 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { colors } from '../theme/colors';
 import GlassCard from './GlassCard';
-import { API_BASE_URL } from '../services/api';
+import api from '../services/api';
 
 export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
   const { user } = useAuth();
+  const { colors, isDarkMode } = useTheme();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -23,46 +25,18 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
   const fetchNotifications = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${API_BASE_URL}/notifications`, {
-        headers: {
-          Authorization: `Bearer ${user?.token || ''}`,
-        },
-      });
-      const data = await res.json();
-      if (data.success) {
-        setNotifications(data.notifications || []);
-        setUnreadCount(data.unreadCount || 0);
+      const res = await api.get('/notifications');
+      if (res.data && res.data.success) {
+        setNotifications(res.data.notifications || []);
+        setUnreadCount(res.data.unreadCount || (res.data.notifications || []).filter(n => !n.isRead).length);
+      } else {
+        setNotifications([]);
+        setUnreadCount(0);
       }
     } catch (err) {
       console.warn('Could not fetch notifications:', err.message);
-      // Fallback demo notifications for offline / immediate view
-      setNotifications([
-        {
-          _id: '1',
-          title: '🚨 EMERGENCY: Room 402 Relocation',
-          message: 'DSA Lab relocated to CS-Lab 2 due to server maintenance.',
-          type: 'emergency',
-          isRead: false,
-          createdAt: new Date().toISOString(),
-        },
-        {
-          _id: '2',
-          title: '📝 New Assignment: CN Subnetting',
-          message: 'Assignment 2 due on Friday, 11:59 PM.',
-          type: 'assignment',
-          isRead: false,
-          createdAt: new Date(Date.now() - 3600000).toISOString(),
-        },
-        {
-          _id: '3',
-          title: '📚 Unit 3 Study Notes Published',
-          message: 'CR Rohan uploaded Unit 3 Cloud & Distributed Systems notes.',
-          type: 'note',
-          isRead: true,
-          createdAt: new Date(Date.now() - 86400000).toISOString(),
-        },
-      ]);
-      setUnreadCount(2);
+      setNotifications([]);
+      setUnreadCount(0);
     } finally {
       setLoading(false);
     }
@@ -76,12 +50,7 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
 
   const markAllRead = async () => {
     try {
-      await fetch(`${API_BASE_URL}/notifications/read-all`, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${user?.token || ''}`,
-        },
-      });
+      await api.put('/notifications/read-all');
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
       setUnreadCount(0);
     } catch (err) {
@@ -92,12 +61,7 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
 
   const markSingleRead = async (id, type) => {
     try {
-      await fetch(`${API_BASE_URL}/notifications/${id}/read`, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${user?.token || ''}`,
-        },
-      });
+      await api.put(`/notifications/${id}/read`);
     } catch (e) {}
 
     setNotifications((prev) =>
@@ -121,13 +85,13 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
       case 'emergency':
         return { icon: 'warning', color: colors.danger, bg: 'rgba(239, 68, 68, 0.15)' };
       case 'announcement':
-        return { icon: 'megaphone', color: colors.primary, bg: 'rgba(99, 102, 241, 0.15)' };
+        return { icon: 'megaphone', color: colors.primary, bg: isDarkMode ? 'rgba(123, 111, 240, 0.2)' : 'rgba(90, 75, 218, 0.15)' };
       case 'assignment':
-        return { icon: 'create', color: colors.warning, bg: 'rgba(245, 158, 11, 0.15)' };
+        return { icon: 'create', color: colors.warning, bg: 'rgba(231, 162, 58, 0.15)' };
       case 'note':
-        return { icon: 'document-text', color: colors.success, bg: 'rgba(16, 185, 129, 0.15)' };
+        return { icon: 'document-text', color: colors.success, bg: 'rgba(46, 196, 143, 0.15)' };
       case 'poll':
-        return { icon: 'bar-chart', color: colors.lrPrimary, bg: 'rgba(236, 72, 153, 0.15)' };
+        return { icon: 'bar-chart', color: colors.lrPrimary, bg: 'rgba(239, 111, 160, 0.15)' };
       case 'query':
         return { icon: 'chatbubbles', color: '#06B6D4', bg: 'rgba(6, 182, 212, 0.15)' };
       default:
@@ -137,23 +101,26 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <GlassCard style={styles.modalCard}>
+      <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
+        <GlassCard style={[styles.modalCard, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
           {/* Header */}
-          <View style={styles.headerRow}>
+          <View style={[styles.headerRow, { borderBottomColor: colors.border }]}>
             <View style={styles.headerLeft}>
               <Ionicons name="notifications" size={20} color={colors.primary} style={{ marginRight: 8 }} />
-              <Text style={styles.title}>Notifications</Text>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>Notifications</Text>
               {unreadCount > 0 && (
-                <View style={styles.unreadBadge}>
+                <View style={[styles.unreadBadge, { backgroundColor: colors.primary }]}>
                   <Text style={styles.unreadBadgeText}>{unreadCount} new</Text>
                 </View>
               )}
             </View>
             <View style={styles.headerRight}>
               {unreadCount > 0 && (
-                <TouchableOpacity style={styles.markAllBtn} onPress={markAllRead}>
-                  <Text style={styles.markAllText}>Mark all read</Text>
+                <TouchableOpacity
+                  style={[styles.markAllBtn, { backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.2)' : 'rgba(90, 75, 218, 0.12)' }]}
+                  onPress={markAllRead}
+                >
+                  <Text style={[styles.markAllText, { color: colors.primary }]}>Mark all read</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
@@ -168,7 +135,7 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
           ) : notifications.length === 0 ? (
             <View style={styles.emptyContainer}>
               <Ionicons name="notifications-off-outline" size={42} color={colors.textMuted} />
-              <Text style={styles.emptyText}>All caught up! No notifications.</Text>
+              <Text style={[styles.emptyText, { color: colors.textMuted }]}>All caught up! No notifications.</Text>
             </View>
           ) : (
             <ScrollView style={styles.scrollList} showsVerticalScrollIndicator={false}>
@@ -177,7 +144,17 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
                 return (
                   <TouchableOpacity
                     key={item._id}
-                    style={[styles.notifItem, !item.isRead && styles.unreadItem]}
+                    style={[
+                      styles.notifItem,
+                      { backgroundColor: colors.cardSecondary, borderColor: colors.border },
+                      !item.isRead && [
+                        styles.unreadItem,
+                        {
+                          backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.15)' : 'rgba(90, 75, 218, 0.08)',
+                          borderColor: colors.primary,
+                        },
+                      ],
+                    ]}
                     onPress={() => markSingleRead(item._id, item.type)}
                   >
                     <View style={[styles.typeIconBox, { backgroundColor: typeInfo.bg }]}>
@@ -185,15 +162,15 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
                     </View>
                     <View style={styles.notifContent}>
                       <View style={styles.itemHeader}>
-                        <Text style={[styles.itemTitle, !item.isRead && styles.unreadTitle]} numberOfLines={1}>
+                        <Text style={[styles.itemTitle, { color: colors.textPrimary }, !item.isRead && styles.unreadTitle]} numberOfLines={1}>
                           {item.title}
                         </Text>
-                        {!item.isRead && <View style={styles.unreadDot} />}
+                        {!item.isRead && <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} />}
                       </View>
-                      <Text style={styles.itemMessage} numberOfLines={2}>
+                      <Text style={[styles.itemMessage, { color: colors.textSecondary }]} numberOfLines={2}>
                         {item.message}
                       </Text>
-                      <Text style={styles.itemTime}>
+                      <Text style={[styles.itemTime, { color: colors.textMuted }]}>
                         {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • Tap to view
                       </Text>
                     </View>
@@ -211,11 +188,9 @@ export const NotificationsModal = ({ visible, onClose, onNavigate }) => {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: '#0B0F19',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderBottomLeftRadius: 0,
@@ -223,7 +198,6 @@ const styles = StyleSheet.create({
     maxHeight: '80%',
     padding: 20,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   headerRow: {
     flexDirection: 'row',
@@ -231,7 +205,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
     marginBottom: 12,
   },
   headerLeft: {
@@ -241,10 +214,8 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.textPrimary,
   },
   unreadBadge: {
-    backgroundColor: colors.primary,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -264,12 +235,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: 'rgba(99, 102, 241, 0.15)',
   },
   markAllText: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.primary,
   },
   closeBtn: {
     padding: 4,
@@ -283,7 +252,6 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
   },
   emptyText: {
-    color: colors.textMuted,
     fontSize: 14,
     marginTop: 10,
   },
@@ -292,13 +260,10 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 14,
     marginBottom: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
     borderWidth: 1,
-    borderColor: 'transparent',
   },
   unreadItem: {
-    backgroundColor: 'rgba(99, 102, 241, 0.06)',
-    borderColor: 'rgba(99, 102, 241, 0.2)',
+    borderWidth: 1,
   },
   typeIconBox: {
     width: 38,
@@ -319,29 +284,24 @@ const styles = StyleSheet.create({
   itemTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.textPrimary,
     flex: 1,
   },
   unreadTitle: {
     fontWeight: '700',
-    color: '#FFF',
   },
   unreadDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.primary,
     marginLeft: 6,
   },
   itemMessage: {
     fontSize: 12,
-    color: colors.textSecondary,
     marginTop: 3,
     lineHeight: 17,
   },
   itemTime: {
     fontSize: 10,
-    color: colors.textMuted,
     marginTop: 6,
     fontWeight: '500',
   },

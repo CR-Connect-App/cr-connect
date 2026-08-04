@@ -8,14 +8,16 @@ import {
   ScrollView,
   ActivityIndicator,
   SafeAreaView,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import GlassCard from '../../components/GlassCard';
 
 export const LoginScreen = () => {
   const { login, adminLogin } = useAuth();
+  const { colors } = useTheme();
   const [isAdminTab, setIsAdminTab] = useState(false);
 
   // Student / CR / LR fields
@@ -59,21 +61,35 @@ export const LoginScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Branding Header */}
         <View style={styles.brandSection}>
-          <View style={styles.logoCircle}>
+          <View
+            style={[
+              styles.logoCircle,
+              {
+                backgroundColor: 'rgba(90, 75, 218, 0.15)',
+                borderColor: 'rgba(90, 75, 218, 0.3)',
+              },
+            ]}
+          >
             <Ionicons name="school" size={40} color={colors.primary} />
           </View>
-          <Text style={styles.appTitle}>CR CONNECT</Text>
-          <Text style={styles.appSubtitle}>Connecting Every Class. One Platform. Zero Confusion.</Text>
+          <Text style={[styles.appTitle, { color: colors.textPrimary }]}>CR CONNECT</Text>
+          <Text style={[styles.appSubtitle, { color: colors.textSecondary }]}>
+            Connecting Every Class. One Platform. Zero Confusion.
+          </Text>
         </View>
 
         {/* Role Selector Pill Switcher */}
-        <View style={styles.tabContainer}>
+        <View style={[styles.tabContainer, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
           <TouchableOpacity
-            style={[styles.tab, !isAdminTab && styles.activeTab]}
+            style={[styles.tab, !isAdminTab && { backgroundColor: colors.primary }]}
             onPress={() => {
               setIsAdminTab(false);
               setErrorMessage('');
@@ -86,11 +102,13 @@ export const LoginScreen = () => {
               color={!isAdminTab ? '#FFF' : colors.textSecondary}
               style={{ marginRight: 6 }}
             />
-            <Text style={[styles.tabText, !isAdminTab && styles.activeTabText]}>Student / CR / LR</Text>
+            <Text style={[styles.tabText, { color: !isAdminTab ? '#FFF' : colors.textSecondary }]}>
+              Student / CR / LR
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.tab, isAdminTab && styles.activeTab]}
+            style={[styles.tab, isAdminTab && { backgroundColor: colors.primary }]}
             onPress={() => {
               setIsAdminTab(true);
               setErrorMessage('');
@@ -103,36 +121,38 @@ export const LoginScreen = () => {
               color={isAdminTab ? '#FFF' : colors.textSecondary}
               style={{ marginRight: 6 }}
             />
-            <Text style={[styles.tabText, isAdminTab && styles.activeTabText]}>Super Admin</Text>
+            <Text style={[styles.tabText, { color: isAdminTab ? '#FFF' : colors.textSecondary }]}>
+              Super Admin
+            </Text>
           </TouchableOpacity>
         </View>
 
         {/* Rounded Glass Login Card */}
         <GlassCard style={styles.card}>
-          <Text style={styles.cardHeader}>
+          <Text style={[styles.cardHeader, { color: colors.textPrimary }]}>
             {isAdminTab ? '🛡️ Super Admin Portal' : '🎓 Student Portal'}
           </Text>
-          <Text style={styles.cardSub}>
+          <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
             {isAdminTab
               ? 'Institutional access for college administrators and setup'
               : 'Sign in with your Roll Number. Initial password is your Roll Number.'}
           </Text>
 
           {errorMessage ? (
-            <View style={styles.errorBox}>
+            <View style={[styles.errorBox, { backgroundColor: colors.dangerTint, borderColor: 'rgba(229, 72, 77, 0.25)' }]}>
               <Ionicons name="alert-circle" size={16} color={colors.danger} style={{ marginRight: 6 }} />
-              <Text style={styles.errorText}>{errorMessage}</Text>
+              <Text style={[styles.errorText, { color: colors.danger }]}>{errorMessage}</Text>
             </View>
           ) : null}
 
           {!isAdminTab ? (
             <>
               {/* Roll Number Input */}
-              <Text style={styles.label}>ROLL NUMBER / ID *</Text>
-              <View style={styles.inputWrapper}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>ROLL NUMBER / ID *</Text>
+              <View style={[styles.inputWrapper, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
                 <Ionicons name="card-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.textPrimary }]}
                   placeholder="e.g. 22COMP101"
                   placeholderTextColor={colors.textMuted}
                   value={rollNo}
@@ -142,11 +162,11 @@ export const LoginScreen = () => {
               </View>
 
               {/* Password Input */}
-              <Text style={styles.label}>PASSWORD *</Text>
-              <View style={styles.inputWrapper}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>PASSWORD *</Text>
+              <View style={[styles.inputWrapper, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
                 <Ionicons name="lock-closed-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.textPrimary }]}
                   placeholder="Password (default is Roll Number)"
                   placeholderTextColor={colors.textMuted}
                   secureTextEntry={!showPassword}
@@ -165,11 +185,11 @@ export const LoginScreen = () => {
           ) : (
             <>
               {/* Admin Email or Username */}
-              <Text style={styles.label}>ADMIN EMAIL / USERNAME *</Text>
-              <View style={styles.inputWrapper}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>ADMIN EMAIL / USERNAME *</Text>
+              <View style={[styles.inputWrapper, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
                 <Ionicons name="person-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.textPrimary }]}
                   placeholder="e.g. admin@college.edu or admin"
                   placeholderTextColor={colors.textMuted}
                   value={adminUsername}
@@ -181,11 +201,11 @@ export const LoginScreen = () => {
               </View>
 
               {/* Admin Password */}
-              <Text style={styles.label}>ADMIN PASSWORD *</Text>
-              <View style={styles.inputWrapper}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>ADMIN PASSWORD *</Text>
+              <View style={[styles.inputWrapper, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
                 <Ionicons name="key-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.textPrimary }]}
                   placeholder="Enter administrator password"
                   placeholderTextColor={colors.textMuted}
                   secureTextEntry={!showPassword}
@@ -205,7 +225,11 @@ export const LoginScreen = () => {
 
           {/* Full-Rounded Primary Submit Button */}
           <TouchableOpacity
-            style={[styles.submitButton, submitting && styles.submitButtonDisabled]}
+            style={[
+              styles.submitButton,
+              { backgroundColor: colors.primary, shadowColor: colors.primary },
+              submitting && styles.submitButtonDisabled,
+            ]}
             onPress={handleLogin}
             disabled={submitting}
             activeOpacity={0.85}
@@ -228,12 +252,16 @@ export const LoginScreen = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
+    height: '100%',
+    width: '100%',
+    ...(Platform.OS === 'web' ? { minHeight: '100vh' } : {}),
   },
   container: {
+    flexGrow: 1,
     padding: 20,
     paddingBottom: 40,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   brandSection: {
     alignItems: 'center',
@@ -243,9 +271,7 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: 'rgba(90, 75, 218, 0.15)',
     borderWidth: 1,
-    borderColor: 'rgba(90, 75, 218, 0.3)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
@@ -253,25 +279,21 @@ const styles = StyleSheet.create({
   appTitle: {
     fontSize: 28,
     fontWeight: '900',
-    color: colors.textPrimary,
     letterSpacing: 1.5,
   },
   appSubtitle: {
     fontSize: 12,
-    color: colors.textSecondary,
     marginTop: 4,
     textAlign: 'center',
   },
   tabContainer: {
     flexDirection: 'row',
-    backgroundColor: '#14161F',
     borderRadius: 999,
     padding: 4,
     marginBottom: 18,
     width: '100%',
     maxWidth: 440,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   tab: {
     flex: 1,
@@ -281,17 +303,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 999,
   },
-  activeTab: {
-    backgroundColor: colors.primary,
-  },
   tabText: {
-    color: colors.textSecondary,
-    fontWeight: '600',
-    fontSize: 13,
-  },
-  activeTabText: {
-    color: '#FFF',
     fontWeight: '700',
+    fontSize: 13,
   },
   card: {
     width: '100%',
@@ -299,49 +313,40 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   cardHeader: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.textPrimary,
     marginBottom: 4,
   },
   cardSub: {
     fontSize: 12,
-    color: colors.textSecondary,
     marginBottom: 18,
     lineHeight: 18,
   },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(229, 72, 77, 0.15)',
     padding: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(229, 72, 77, 0.3)',
     marginBottom: 14,
   },
   errorText: {
-    color: '#F87171',
     fontSize: 12,
     flex: 1,
   },
   label: {
     fontSize: 10,
     fontWeight: '800',
-    color: colors.textSecondary,
     marginBottom: 6,
     letterSpacing: 0.6,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#14161F',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
     marginBottom: 14,
     paddingHorizontal: 14,
   },
@@ -350,7 +355,6 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    color: colors.textPrimary,
     paddingVertical: 12,
     fontSize: 14,
   },
@@ -358,13 +362,11 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   submitButton: {
-    backgroundColor: colors.primary,
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
-    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

@@ -14,7 +14,7 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
-import { colors } from './src/theme/colors';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 
 // Screens
 import LoginScreen from './src/screens/auth/LoginScreen';
@@ -32,6 +32,7 @@ import NotificationsModal from './src/components/NotificationsModal';
 
 const MainNavigator = () => {
   const { user, role, loading, isAuthenticated, isSuperAdmin, isAdmin, isCR, isLR } = useAuth();
+  const { colors, isDarkMode } = useTheme();
   const isSuper = isSuperAdmin || isAdmin || role === 'superadmin';
   const [currentScreen, setCurrentScreen] = useState(isSuper ? 'admin' : 'dashboard');
   const [showPasswordChangeModal, setShowPasswordChangeModal] = useState(false);
@@ -47,7 +48,7 @@ const MainNavigator = () => {
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={colors.crSecondary} />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -118,8 +119,11 @@ const MainNavigator = () => {
       ];
 
   return (
-    <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.background} />
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <StatusBar
+        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+        backgroundColor={colors.backgroundSecondary}
+      />
 
       {/* Top Main App Header */}
       <Header
@@ -130,7 +134,16 @@ const MainNavigator = () => {
       <View style={styles.mainContent}>{renderScreenContent()}</View>
 
       {/* Persistent Centered Bottom Nav Bar */}
-      <View style={styles.bottomNavContainer}>
+      <View
+        style={[
+          styles.bottomNavContainer,
+          {
+            backgroundColor: colors.backgroundSecondary,
+            borderColor: colors.border,
+            shadowColor: colors.shadowColor || '#0F172A',
+          },
+        ]}
+      >
         <View style={styles.bottomNavRow}>
           {tabs.map((tab) => {
             const isActive = currentScreen === tab.id;
@@ -141,15 +154,26 @@ const MainNavigator = () => {
                 onPress={() => setCurrentScreen(tab.id)}
                 activeOpacity={0.7}
               >
-                <View style={[styles.iconContainer, isActive && styles.iconContainerActive]}>
+                <View
+                  style={[
+                    styles.iconContainer,
+                    isActive && {
+                      backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.2)' : 'rgba(90, 75, 218, 0.12)',
+                    },
+                  ]}
+                >
                   <Ionicons
                     name={isActive ? tab.iconActive : tab.icon}
                     size={22}
-                    color={isActive ? colors.crSecondary : colors.textSecondary}
+                    color={isActive ? colors.primary : colors.textSecondary}
                   />
                 </View>
                 <Text
-                  style={[styles.bottomTabLabel, isActive && styles.bottomTabLabelActive]}
+                  style={[
+                    styles.bottomTabLabel,
+                    { color: isActive ? colors.primary : colors.textSecondary },
+                    isActive && styles.bottomTabLabelActive,
+                  ]}
                   numberOfLines={1}
                 >
                   {tab.label}
@@ -173,38 +197,49 @@ const MainNavigator = () => {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.safeArea}>
+      <ThemeProvider>
         <AuthProvider>
-          <MainNavigator />
+          <AppSafeAreaWrapper />
         </AuthProvider>
-      </SafeAreaView>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
+const AppSafeAreaWrapper = () => {
+  const { colors } = useTheme();
+  return (
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <MainNavigator />
+    </SafeAreaView>
+  );
+};
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
+    height: '100%',
+    width: '100%',
+    ...(Platform.OS === 'web' ? { minHeight: '100vh' } : {}),
   },
   root: {
     flex: 1,
-    backgroundColor: colors.background,
+    height: '100%',
+    width: '100%',
+    ...(Platform.OS === 'web' ? { minHeight: '100vh' } : {}),
   },
   mainContent: {
     flex: 1,
+    height: '100%',
   },
   bottomNavContainer: {
-    backgroundColor: '#14161F',
     borderTopWidth: 1,
-    borderColor: '#2A2B3A',
     paddingTop: 6,
     paddingBottom: Platform.OS === 'ios' ? 18 : 8,
     paddingHorizontal: 8,
-    elevation: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.35,
+    elevation: 8,
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.05,
     shadowRadius: 8,
   },
   bottomNavRow: {
@@ -231,46 +266,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 999,
   },
-  iconContainerActive: {
-    backgroundColor: 'rgba(90, 75, 218, 0.25)',
-  },
   bottomTabLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#9AA3AF',
     marginTop: 2,
     textAlign: 'center',
   },
   bottomTabLabelActive: {
-    color: colors.primary,
     fontWeight: '800',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.85)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  roleModalContent: {
-    width: '100%',
-    maxWidth: 440,
-    backgroundColor: colors.cardSolid,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  roleModalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-    paddingHorizontal: 4,
-  },
-  roleModalTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.textPrimary,
   },
 });

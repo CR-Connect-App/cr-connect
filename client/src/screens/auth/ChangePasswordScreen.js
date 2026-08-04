@@ -10,11 +10,13 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 
 export const ChangePasswordScreen = ({ onComplete }) => {
   const { changePassword, user, logout } = useAuth();
+  const { colors, isDarkMode } = useTheme();
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -255,16 +257,16 @@ const styles = StyleSheet.create({
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(229, 72, 77, 0.15)',
+    backgroundColor: colors.dangerTint,
     padding: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(229, 72, 77, 0.3)',
+    borderColor: 'rgba(229, 72, 77, 0.25)',
     marginBottom: 16,
     width: '100%',
   },
   errorText: {
-    color: '#F87171',
+    color: colors.danger,
     fontSize: 12,
     flex: 1,
   },
@@ -280,7 +282,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    backgroundColor: '#14161F',
+    backgroundColor: colors.cardSecondary,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
@@ -304,7 +306,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     width: '100%',
     marginVertical: 10,
-    backgroundColor: '#14161F',
+    backgroundColor: colors.cardSecondary,
     padding: 10,
     borderRadius: 14,
     borderWidth: 1,

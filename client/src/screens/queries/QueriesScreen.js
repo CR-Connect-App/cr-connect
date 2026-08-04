@@ -12,11 +12,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 
 export const QueriesScreen = () => {
   const { user, isCR, isLR } = useAuth();
+  const { colors, isDarkMode } = useTheme();
   const [activeTab, setActiveTab] = useState('private'); // 'private' or 'discussions'
   const [privateQueries, setPrivateQueries] = useState([]);
   const [discussions, setDiscussions] = useState([]);
@@ -129,7 +131,7 @@ export const QueriesScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Top Tab Bar */}
       <View style={styles.tabBar}>
         <TouchableOpacity

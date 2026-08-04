@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import api, { SERVER_URL } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 
@@ -29,6 +30,7 @@ const CATEGORIES = [
 
 export const NotesListScreen = () => {
   const { user, isCRorLR } = useAuth();
+  const { colors, isDarkMode } = useTheme();
   const [notes, setNotes] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -237,13 +239,13 @@ export const NotesListScreen = () => {
   });
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Search & Upload Action Bar */}
       <View style={styles.searchBarRow}>
-        <View style={styles.searchBox}>
+        <View style={[styles.searchBox, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
           <Ionicons name="search-outline" size={18} color={colors.textSecondary} style={{ marginRight: 8 }} />
           <TextInput
-            style={styles.searchInput}
+            style={[styles.searchInput, { color: colors.textPrimary }]}
             placeholder="Search notes, PYQs, topics, tags..."
             placeholderTextColor={colors.textMuted}
             value={searchQuery}
@@ -654,7 +656,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#14161F',
+    backgroundColor: colors.cardSecondary,
     borderRadius: 16,
     paddingHorizontal: 14,
     borderWidth: 1,
@@ -695,7 +697,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   filterPill: {
-    backgroundColor: '#14161F',
+    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 999,
@@ -703,7 +705,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   filterPillActive: {
-    backgroundColor: 'rgba(90, 75, 218, 0.25)',
+    backgroundColor: 'rgba(90, 75, 218, 0.12)',
     borderColor: colors.primary,
   },
   filterPillText: {
@@ -730,7 +732,7 @@ const styles = StyleSheet.create({
   },
   unitBtn: {
     flex: 1,
-    backgroundColor: '#14161F',
+    backgroundColor: colors.cardSecondary,
     paddingVertical: 6,
     borderRadius: 999,
     alignItems: 'center',
@@ -762,16 +764,16 @@ const styles = StyleSheet.create({
   catChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: colors.border,
   },
   catChipActive: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
-    borderColor: '#10B981',
+    backgroundColor: 'rgba(22, 163, 74, 0.12)',
+    borderColor: colors.success,
   },
   catChipText: {
     color: colors.textSecondary,
@@ -779,7 +781,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   catChipTextActive: {
-    color: '#34D399',
+    color: colors.success,
     fontWeight: '700',
   },
   listContent: {
@@ -798,52 +800,52 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   unitTag: {
-    backgroundColor: 'rgba(99, 102, 241, 0.15)',
+    backgroundColor: 'rgba(90, 75, 218, 0.1)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
   },
   unitTagText: {
-    color: '#818CF8',
+    color: colors.primary,
     fontSize: 10,
     fontWeight: '700',
   },
   subjectTag: {
-    backgroundColor: 'rgba(6, 182, 212, 0.15)',
+    backgroundColor: 'rgba(37, 99, 235, 0.1)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
   },
   subjectTagText: {
-    color: '#22D3EE',
+    color: colors.info,
     fontSize: 10,
     fontWeight: '700',
   },
   approvedTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    backgroundColor: 'rgba(22, 163, 74, 0.1)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
     gap: 3,
   },
   approvedTagText: {
-    color: '#34D399',
+    color: colors.success,
     fontSize: 10,
     fontWeight: '700',
   },
   pinnedTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    backgroundColor: 'rgba(217, 119, 6, 0.1)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
     gap: 3,
   },
   pinnedTagText: {
-    color: '#FBBF24',
+    color: colors.warning,
     fontSize: 9,
     fontWeight: '800',
   },
@@ -857,13 +859,13 @@ const styles = StyleSheet.create({
   fileTypeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    backgroundColor: 'rgba(220, 38, 38, 0.1)',
     paddingHorizontal: 6,
     paddingVertical: 3,
     borderRadius: 6,
   },
   fileTypeText: {
-    color: '#F87171',
+    color: colors.danger,
     fontSize: 10,
     fontWeight: '800',
   },
@@ -880,14 +882,16 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   tagBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   tagText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: colors.textSecondary,
     fontWeight: '500',
   },
   noteFooter: {
@@ -897,7 +901,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: colors.border,
   },
   metaText: {
     fontSize: 11,
@@ -909,16 +913,16 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   actionIconBtn: {
-    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    backgroundColor: 'rgba(220, 38, 38, 0.08)',
     padding: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.2)',
+    borderColor: 'rgba(220, 38, 38, 0.2)',
   },
   downloadBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.crSecondary,
+    backgroundColor: colors.primary,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
@@ -938,12 +942,12 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.cardSecondary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: colors.border,
   },
   emptyTitle: {
     fontSize: 16,
@@ -961,7 +965,7 @@ const styles = StyleSheet.create({
   emptyUploadBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.crPrimary,
+    backgroundColor: colors.primary,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,
@@ -984,7 +988,7 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.85)',
+    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 16,
@@ -994,6 +998,9 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     padding: 18,
     borderRadius: 20,
+    backgroundColor: colors.cardSolid,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -1002,13 +1009,13 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: colors.border,
   },
   modalHeaderIcon: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(99, 102, 241, 0.15)',
+    backgroundColor: 'rgba(90, 75, 218, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1029,20 +1036,20 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   dropzone: {
-    backgroundColor: '#0B0F19',
+    backgroundColor: colors.cardSecondary,
     borderRadius: 12,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#4338CA',
+    borderColor: colors.primary,
     padding: 16,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
   },
   dropzoneActive: {
-    borderColor: '#10B981',
+    borderColor: colors.success,
     borderStyle: 'solid',
-    backgroundColor: 'rgba(16, 185, 129, 0.05)',
+    backgroundColor: 'rgba(22, 163, 74, 0.08)',
   },
   dropzoneEmpty: {
     alignItems: 'center',
@@ -1068,7 +1075,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 10,
-    backgroundColor: 'rgba(99, 102, 241, 0.15)',
+    backgroundColor: 'rgba(90, 75, 218, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1079,14 +1086,16 @@ const styles = StyleSheet.create({
   },
   fileSizeText: {
     fontSize: 11,
-    color: '#34D399',
+    color: colors.success,
     marginTop: 2,
   },
   changeFileBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   changeFileBtnText: {
     color: colors.textSecondary,
@@ -1094,10 +1103,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   modalInput: {
-    backgroundColor: '#0B0F19',
+    backgroundColor: colors.cardSecondary,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: colors.border,
     color: colors.textPrimary,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -1105,16 +1114,16 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   formChip: {
-    backgroundColor: '#0B0F19',
+    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: colors.border,
   },
   formChipActive: {
-    backgroundColor: 'rgba(99, 102, 241, 0.2)',
-    borderColor: '#818CF8',
+    backgroundColor: 'rgba(90, 75, 218, 0.12)',
+    borderColor: colors.primary,
   },
   formChipText: {
     color: colors.textSecondary,
@@ -1122,7 +1131,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   formChipTextActive: {
-    color: '#818CF8',
+    color: colors.primary,
     fontWeight: '800',
   },
   formUnitRow: {
@@ -1132,16 +1141,16 @@ const styles = StyleSheet.create({
   },
   formUnitBtn: {
     flex: 1,
-    backgroundColor: '#0B0F19',
+    backgroundColor: colors.cardSecondary,
     paddingVertical: 8,
     borderRadius: 8,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: colors.border,
   },
   formUnitBtnActive: {
-    backgroundColor: colors.crPrimary,
-    borderColor: colors.crPrimary,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   formUnitBtnText: {
     color: colors.textSecondary,
@@ -1159,16 +1168,16 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   formCatBtn: {
-    backgroundColor: '#0B0F19',
+    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: colors.border,
   },
   formCatBtnActive: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
-    borderColor: '#10B981',
+    backgroundColor: 'rgba(22, 163, 74, 0.12)',
+    borderColor: colors.success,
   },
   formCatBtnText: {
     color: colors.textSecondary,
@@ -1176,7 +1185,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   formCatBtnTextActive: {
-    color: '#34D399',
+    color: colors.success,
     fontWeight: '800',
   },
   modalButtons: {
@@ -1185,11 +1194,11 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: colors.border,
   },
   saveBtn: {
     flex: 2,
-    backgroundColor: colors.crPrimary,
+    backgroundColor: colors.primary,
     paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
@@ -1202,11 +1211,13 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     flex: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: colors.cardSecondary,
     paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   cancelBtnText: {
     color: colors.textSecondary,
