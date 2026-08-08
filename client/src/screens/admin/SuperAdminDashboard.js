@@ -9,11 +9,12 @@ import {
   ActivityIndicator,
   Modal,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
-import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 import RoleBadge from '../../components/RoleBadge';
 
@@ -78,82 +79,75 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
   }, []);
 
   const fetchAdminData = async () => {
-    setLoading(true);
     try {
-      const [statsRes, collegesRes, branchesRes, divisionsRes, subjectsRes, studentsRes, annRes] = await Promise.all([
-        api.get('/admin/stats').catch(() => ({ data: { success: false } })),
-        api.get('/admin/colleges').catch(() => ({ data: { success: false } })),
-        api.get('/admin/branches').catch(() => ({ data: { success: false } })),
-        api.get('/admin/divisions').catch(() => ({ data: { success: false } })),
-        api.get('/admin/subjects').catch(() => ({ data: { success: false } })),
-        api.get('/admin/students').catch(() => ({ data: { success: false } })),
-        api.get('/announcements').catch(() => ({ data: { success: false } })),
-      ]);
+      setLoading(true);
+      const [statsRes, collegesRes, branchesRes, divsRes, subsRes, studentsRes, annRes] =
+        await Promise.all([
+          api.get('/admin/stats').catch(() => ({ data: { data: null } })),
+          api.get('/colleges').catch(() => ({ data: { data: [] } })),
+          api.get('/admin/branches').catch(() => ({ data: { data: [] } })),
+          api.get('/admin/divisions').catch(() => ({ data: { data: [] } })),
+          api.get('/admin/subjects').catch(() => ({ data: { data: [] } })),
+          api.get('/admin/students').catch(() => ({ data: { data: [] } })),
+          api.get('/announcements').catch(() => ({ data: { data: [] } })),
+        ]);
 
-      if (statsRes.data?.success) setStats(statsRes.data.stats);
+      setStats(statsRes.data.data);
+      const cList = collegesRes.data.data || [];
+      const bList = branchesRes.data.data || [];
+      const dList = divsRes.data.data || [];
 
-      let fetchedColleges = [];
-      let fetchedBranches = [];
-      let fetchedDivisions = [];
+      setColleges(cList);
+      setBranches(bList);
+      setDivisions(dList);
+      setSubjects(subsRes.data.data || []);
+      setStudents(studentsRes.data.data || []);
+      setAnnouncements(annRes.data.data || []);
 
-      if (collegesRes.data?.success && collegesRes.data.colleges) {
-        fetchedColleges = collegesRes.data.colleges;
-        setColleges(fetchedColleges);
-      }
-      if (branchesRes.data?.success && branchesRes.data.branches) {
-        fetchedBranches = branchesRes.data.branches;
-        setBranches(fetchedBranches);
-      }
-      if (divisionsRes.data?.success && divisionsRes.data.divisions) {
-        fetchedDivisions = divisionsRes.data.divisions;
-        setDivisions(fetchedDivisions);
-      }
-      if (subjectsRes.data?.success && subjectsRes.data.subjects) {
-        setSubjects(subjectsRes.data.subjects);
-      }
-      if (studentsRes.data?.success && studentsRes.data.students) {
-        setStudents(studentsRes.data.students);
-      }
-      if (annRes.data?.success && annRes.data.announcements) {
-        setAnnouncements(annRes.data.announcements);
-      }
+      // Auto-select first college if available and not selected
+      if (cList.length > 0 && !selectedCollegeId) {
+        const firstCId = cList[0]._id;
+        setSelectedCollegeId(firstCId);
 
-      // Automatically maintain selection if not yet selected
-      if (fetchedColleges.length > 0) {
-        setSelectedCollegeId((prev) => prev || fetchedColleges[0]._id);
-        const colId = selectedCollegeId || fetchedColleges[0]._id;
-        const validBranches = fetchedBranches.filter((b) => (b.collegeId?._id || b.collegeId) === colId);
-        if (validBranches.length > 0) {
-          setSelectedBranchId((prev) => prev || validBranches[0]._id);
-          const brId = selectedBranchId || validBranches[0]._id;
-          const validDivs = fetchedDivisions.filter((d) => (d.branchId?._id || d.branchId) === brId);
-          if (validDivs.length > 0) {
-            setSelectedDivisionId((prev) => prev || validDivs[0]._id);
+        const vBranches = bList.filter((b) => (b.collegeId?._id || b.collegeId) === firstCId);
+        if (vBranches.length > 0) {
+          const firstBId = vBranches[0]._id;
+          setSelectedBranchId(firstBId);
+
+          const vDivs = dList.filter((d) => (d.branchId?._id || d.branchId) === firstBId);
+          if (vDivs.length > 0) {
+            setSelectedDivisionId(vDivs[0]._id);
           }
         }
       }
-    } catch (err) {
-      console.error('Failed to load admin data:', err);
+    } catch (e) {
+      console.error('Super Admin Fetch Error:', e);
     } finally {
       setLoading(false);
     }
   };
 
-  // Filtered lists for hierarchical flow
-  const filteredBranches = branches.filter((b) => (b.collegeId?._id || b.collegeId) === selectedCollegeId);
-  const filteredDivisions = divisions.filter((d) => (d.branchId?._id || d.branchId) === selectedBranchId);
+  // Filtered lists based on hierarchy selection
+  const filteredBranches = branches.filter(
+    (b) => (b.collegeId?._id || b.collegeId) === selectedCollegeId
+  );
+  const filteredDivisions = divisions.filter(
+    (d) => (d.branchId?._id || d.branchId) === selectedBranchId
+  );
   const currentDivision = divisions.find((d) => d._id === selectedDivisionId);
-  const divisionStudents = students.filter((s) => (s.divisionId?._id || s.divisionId) === selectedDivisionId);
+  const divisionStudents = students.filter(
+    (s) => (s.divisionId?._id || s.divisionId) === selectedDivisionId
+  );
   const semesterSubjects = subjects.filter(
-    (subj) =>
-      (subj.branchId?._id || subj.branchId) === selectedBranchId &&
-      Number(subj.semester) === Number(currentDivision?.semester || 4)
+    (sub) =>
+      (sub.branchId?._id || sub.branchId) === selectedBranchId &&
+      Number(sub.semester) === Number(currentDivision?.semester || 4)
   );
 
-  // College Creation
+  // College Handlers
   const handleCreateCollege = async () => {
     if (!newCollege.name || !newCollege.code) {
-      Alert.alert('Required', 'Please provide College Name and Code');
+      Alert.alert('Required', 'Please enter College Name and Code');
       return;
     }
     try {
@@ -161,42 +155,49 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
       if (res.data.success) {
         setShowCollegeModal(false);
         setNewCollege({ name: '', code: '', city: '', state: '' });
-        setSelectedCollegeId(res.data.college._id);
         fetchAdminData();
+        Alert.alert('Success', 'College created successfully');
       }
     } catch (e) {
       Alert.alert('Error', e.response?.data?.message || 'Failed to create college');
     }
   };
 
-  // Delete College
   const handleDeleteCollege = async (collegeId) => {
-    Alert.alert('Delete College', 'Are you sure you want to delete this college and its associated branches?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.delete(`/admin/colleges/${collegeId}`);
-            setSelectedCollegeId(null);
-            fetchAdminData();
-          } catch (e) {
-            Alert.alert('Error', e.response?.data?.message || 'Failed to delete college');
-          }
+    Alert.alert(
+      'Confirm Delete',
+      'Deleting this college will delete all branches, divisions, subjects, and students within it.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Permanently',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.delete(`/admin/colleges/${collegeId}`);
+              if (selectedCollegeId === collegeId) {
+                setSelectedCollegeId(null);
+                setSelectedBranchId(null);
+                setSelectedDivisionId(null);
+              }
+              fetchAdminData();
+            } catch (e) {
+              Alert.alert('Error', e.response?.data?.message || 'Failed to delete college');
+            }
+          },
         },
-      },
-    ]);
+      ]
+    );
   };
 
-  // Branch Creation
+  // Branch Handlers
   const handleCreateBranch = async () => {
     if (!selectedCollegeId) {
-      Alert.alert('Selection Error', 'Please select a college first');
+      Alert.alert('Selection Missing', 'Please select a College first');
       return;
     }
     if (!newBranch.name || !newBranch.code) {
-      Alert.alert('Required', 'Please provide Branch Name and Code');
+      Alert.alert('Required', 'Please enter Branch Name and Code');
       return;
     }
     try {
@@ -206,43 +207,49 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
       });
       if (res.data.success) {
         setShowBranchModal(false);
-        setNewBranch({ collegeId: selectedCollegeId, name: '', code: '', durationYears: 4 });
-        setSelectedBranchId(res.data.branch._id);
+        setNewBranch({ collegeId: '', name: '', code: '', durationYears: 4 });
         fetchAdminData();
+        Alert.alert('Success', 'Branch created successfully');
       }
     } catch (e) {
       Alert.alert('Error', e.response?.data?.message || 'Failed to create branch');
     }
   };
 
-  // Delete Branch
   const handleDeleteBranch = async (branchId) => {
-    Alert.alert('Delete Branch', 'Are you sure you want to delete this branch?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.delete(`/admin/branches/${branchId}`);
-            setSelectedBranchId(null);
-            fetchAdminData();
-          } catch (e) {
-            Alert.alert('Error', e.response?.data?.message || 'Failed to delete branch');
-          }
+    Alert.alert(
+      'Confirm Delete',
+      'Deleting this branch will delete all divisions, subjects, and students within it.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.delete(`/admin/branches/${branchId}`);
+              if (selectedBranchId === branchId) {
+                setSelectedBranchId(null);
+                setSelectedDivisionId(null);
+              }
+              fetchAdminData();
+            } catch (e) {
+              Alert.alert('Error', e.response?.data?.message || 'Failed to delete branch');
+            }
+          },
         },
-      },
-    ]);
+      ]
+    );
   };
 
-  // Division Creation
+  // Division Handlers
   const handleCreateDivision = async () => {
     if (!selectedCollegeId || !selectedBranchId) {
-      Alert.alert('Selection Error', 'Please select a College and Branch first');
+      Alert.alert('Selection Missing', 'Please select College and Branch first');
       return;
     }
     if (!newDivision.name) {
-      Alert.alert('Required', 'Please provide Division Name (e.g. A, B, C)');
+      Alert.alert('Required', 'Please enter Division Name (e.g. A, B, C)');
       return;
     }
     try {
@@ -254,75 +261,75 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
       if (res.data.success) {
         setShowDivisionModal(false);
         setNewDivision({
-          collegeId: selectedCollegeId,
-          branchId: selectedBranchId,
+          collegeId: '',
+          branchId: '',
           name: '',
           semester: 4,
           academicYear: '2025-2026',
         });
-        setSelectedDivisionId(res.data.division._id);
         fetchAdminData();
+        Alert.alert('Success', 'Division created successfully');
       }
     } catch (e) {
       Alert.alert('Error', e.response?.data?.message || 'Failed to create division');
     }
   };
 
-  // Delete Division
   const handleDeleteDivision = async (divisionId) => {
-    Alert.alert('Delete Division', 'Are you sure you want to delete this division?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.delete(`/admin/divisions/${divisionId}`);
-            setSelectedDivisionId(null);
-            fetchAdminData();
-          } catch (e) {
-            Alert.alert('Error', e.response?.data?.message || 'Failed to delete division');
-          }
+    Alert.alert(
+      'Confirm Delete',
+      'Deleting this division will delete all student records and data within it.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.delete(`/admin/divisions/${divisionId}`);
+              if (selectedDivisionId === divisionId) {
+                setSelectedDivisionId(null);
+              }
+              fetchAdminData();
+            } catch (e) {
+              Alert.alert('Error', e.response?.data?.message || 'Failed to delete division');
+            }
+          },
         },
-      },
-    ]);
+      ]
+    );
   };
 
-  // Subject Creation
+  // Subject Handlers
   const handleCreateSubject = async () => {
-    if (!selectedBranchId) {
-      Alert.alert('Selection Error', 'Please select a Branch first');
+    if (!selectedCollegeId || !selectedBranchId || !currentDivision) {
+      Alert.alert('Selection Missing', 'Please select Division first');
       return;
     }
     if (!newSubject.name || !newSubject.code) {
-      Alert.alert('Required', 'Subject Name and Subject Code (e.g. DBMS, ADS) are required');
+      Alert.alert('Required', 'Please enter Subject Name and Code');
       return;
     }
     try {
       const res = await api.post('/admin/subjects', {
         ...newSubject,
+        collegeId: selectedCollegeId,
         branchId: selectedBranchId,
-        semester: currentDivision?.semester || newSubject.semester || 4,
+        semester: currentDivision.semester,
       });
       if (res.data.success) {
         setShowSubjectModal(false);
-        setNewSubject({
-          name: '',
-          code: '',
-          semester: currentDivision?.semester || 4,
-          facultyName: '',
-          totalUnits: 5,
-        });
+        setNewSubject({ name: '', code: '', semester: 4, facultyName: '', totalUnits: 5 });
         fetchAdminData();
+        Alert.alert('Success', 'Subject created successfully');
       }
     } catch (e) {
-      Alert.alert('Error', e.response?.data?.message || 'Failed to add subject');
+      Alert.alert('Error', e.response?.data?.message || 'Failed to create subject');
     }
   };
 
-  // Delete Subject
   const handleDeleteSubject = async (subjectId) => {
-    Alert.alert('Delete Subject', 'Are you sure you want to delete this subject?', [
+    Alert.alert('Confirm Delete', 'Are you sure you want to delete this subject?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -339,14 +346,14 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
     ]);
   };
 
-  // Student Creation inside current division
+  // Student Handlers
   const handleCreateStudent = async () => {
     if (!selectedCollegeId || !selectedBranchId || !selectedDivisionId) {
-      Alert.alert('Selection Error', 'Please select College, Branch, and Division first');
+      Alert.alert('Selection Missing', 'Please select College, Branch, and Division');
       return;
     }
     if (!newStudent.name || !newStudent.rollNo) {
-      Alert.alert('Required', 'Student Name and Roll Number are required');
+      Alert.alert('Required', 'Please enter Student Full Name and Roll Number');
       return;
     }
     try {
@@ -355,7 +362,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
         collegeId: selectedCollegeId,
         branchId: selectedBranchId,
         divisionId: selectedDivisionId,
-        semester: currentDivision?.semester || newStudent.semester || 4,
+        semester: currentDivision?.semester || 4,
       });
       if (res.data.success) {
         setShowStudentModal(false);
@@ -367,36 +374,37 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
           semester: currentDivision?.semester || 4,
         });
         fetchAdminData();
-        Alert.alert('Success', `Student added successfully! Default password is ${res.data.student?.rollNo || 'Roll Number'}`);
+        Alert.alert(
+          'Student Created',
+          `Student ${newStudent.name} added!\nDefault Password: ${newStudent.rollNo}`
+        );
       }
     } catch (e) {
-      Alert.alert('Error', e.response?.data?.message || 'Failed to add student');
+      Alert.alert('Error', e.response?.data?.message || 'Failed to create student');
     }
   };
 
-  // Representative Assignment (CR or LR)
-  const handleAssignRep = async (divisionId, userId, roleType) => {
+  // Assign CR or LR
+  const handleAssignRep = async (divisionId, studentId, roleType) => {
     try {
-      const res = await api.post('/admin/assign-rep', {
-        divisionId,
-        userId,
+      const res = await api.post(`/admin/divisions/${divisionId}/assign-rep`, {
+        studentId,
         roleType,
       });
       if (res.data.success) {
         setAssigningRep(null);
         fetchAdminData();
-        Alert.alert('Success', res.data.message || `${roleType.toUpperCase()} assigned successfully`);
+        Alert.alert('Success', `${roleType.toUpperCase()} assigned successfully!`);
       }
     } catch (e) {
       Alert.alert('Error', e.response?.data?.message || 'Failed to assign representative');
     }
   };
 
-  // Representative Removal
+  // Remove CR or LR
   const handleRemoveRep = async (divisionId, roleType) => {
     try {
-      const res = await api.post('/admin/remove-rep', {
-        divisionId,
+      const res = await api.post(`/admin/divisions/${divisionId}/remove-rep`, {
         roleType,
       });
       if (res.data.success) {
@@ -517,9 +525,9 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={colors.adminPrimary} />
-        <Text style={styles.loadingText}>Loading Super Admin Console...</Text>
+      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading Super Admin Console...</Text>
       </View>
     );
   }
@@ -529,52 +537,55 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
       {/* Header Banner */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>⚡ Super Admin Console</Text>
-          <Text style={styles.headerSub}>Platform Hierarchy, Classes, CR/LR & Announcements</Text>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>⚡ Super Admin Console</Text>
+          <Text style={[styles.headerSub, { color: colors.textSecondary }]}>Platform Hierarchy, Classes, CR/LR & Announcements</Text>
         </View>
         <RoleBadge role="superadmin" />
       </View>
 
       {/* Main Mode Switcher */}
-      <View style={styles.mainTabs}>
+      <View style={[styles.mainTabs, { backgroundColor: colors.cardSecondary, borderColor: colors.border, borderWidth: 1 }]}>
         <TouchableOpacity
-          style={[styles.mainTabBtn, mainTab === 'hierarchy' && styles.mainTabBtnActive]}
+          style={[styles.mainTabBtn, mainTab === 'hierarchy' && [styles.mainTabBtnActive, { backgroundColor: colors.primary }]]}
           onPress={() => setMainTab('hierarchy')}
+          activeOpacity={0.8}
         >
           <Ionicons
             name="git-network-outline"
             size={18}
             color={mainTab === 'hierarchy' ? '#FFF' : colors.textSecondary}
           />
-          <Text style={[styles.mainTabBtnText, mainTab === 'hierarchy' && styles.mainTabBtnTextActive]}>
+          <Text style={[styles.mainTabBtnText, { color: colors.textSecondary }, mainTab === 'hierarchy' && styles.mainTabBtnTextActive]}>
             Classes & Hierarchy
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.mainTabBtn, mainTab === 'announcements' && styles.mainTabBtnActive]}
+          style={[styles.mainTabBtn, mainTab === 'announcements' && [styles.mainTabBtnActive, { backgroundColor: colors.primary }]]}
           onPress={() => setMainTab('announcements')}
+          activeOpacity={0.8}
         >
           <Ionicons
             name="megaphone-outline"
             size={18}
             color={mainTab === 'announcements' ? '#FFF' : colors.textSecondary}
           />
-          <Text style={[styles.mainTabBtnText, mainTab === 'announcements' && styles.mainTabBtnTextActive]}>
+          <Text style={[styles.mainTabBtnText, { color: colors.textSecondary }, mainTab === 'announcements' && styles.mainTabBtnTextActive]}>
             Announcements
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.mainTabBtn, mainTab === 'overview' && styles.mainTabBtnActive]}
+          style={[styles.mainTabBtn, mainTab === 'overview' && [styles.mainTabBtnActive, { backgroundColor: colors.primary }]]}
           onPress={() => setMainTab('overview')}
+          activeOpacity={0.8}
         >
           <Ionicons
             name="bar-chart-outline"
             size={18}
             color={mainTab === 'overview' ? '#FFF' : colors.textSecondary}
           />
-          <Text style={[styles.mainTabBtnText, mainTab === 'overview' && styles.mainTabBtnTextActive]}>
+          <Text style={[styles.mainTabBtnText, { color: colors.textSecondary }, mainTab === 'overview' && styles.mainTabBtnTextActive]}>
             Stats & Analytics
           </Text>
         </TouchableOpacity>
@@ -592,9 +603,9 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                 <View style={[styles.stepNumberBadge, { backgroundColor: '#10B981' }]}>
                   <Text style={styles.stepNumberText}>1</Text>
                 </View>
-                <Text style={styles.sectionTitle}>SELECT COLLEGE ({colleges.length})</Text>
+                <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SELECT COLLEGE ({colleges.length})</Text>
               </View>
-              <TouchableOpacity style={styles.addSmallBtn} onPress={() => setShowCollegeModal(true)}>
+              <TouchableOpacity style={[styles.addSmallBtn, { backgroundColor: '#10B981' }]} onPress={() => setShowCollegeModal(true)} activeOpacity={0.8}>
                 <Ionicons name="add" size={16} color="#FFF" />
                 <Text style={styles.addSmallBtnText}>+ College</Text>
               </TouchableOpacity>
@@ -602,7 +613,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
             {colleges.length === 0 ? (
               <GlassCard style={styles.emptyCard}>
-                <Text style={styles.emptyText}>No colleges registered yet. Tap "+ College" above.</Text>
+                <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No colleges registered yet. Tap "+ College" above.</Text>
               </GlassCard>
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll}>
@@ -611,7 +622,11 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                   return (
                     <TouchableOpacity
                       key={c._id}
-                      style={[styles.hierarchyChip, isSelected && styles.hierarchyChipActiveEmerald]}
+                      style={[
+                        styles.hierarchyChip,
+                        { backgroundColor: colors.cardSolid, borderColor: colors.border },
+                        isSelected && [styles.hierarchyChipActiveEmerald, { backgroundColor: isDarkMode ? 'rgba(16, 185, 129, 0.2)' : '#EAFBF1' }],
+                      ]}
                       onPress={() => {
                         setSelectedCollegeId(c._id);
                         const vBranches = branches.filter((b) => (b.collegeId?._id || b.collegeId) === c._id);
@@ -624,18 +639,19 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                           setSelectedDivisionId(null);
                         }
                       }}
+                      activeOpacity={0.7}
                     >
                       <Ionicons
                         name="school"
                         size={18}
-                        color={isSelected ? '#FFF' : '#10B981'}
+                        color={isSelected ? '#10B981' : '#10B981'}
                         style={{ marginRight: 6 }}
                       />
                       <View>
-                        <Text style={[styles.hierarchyChipTitle, isSelected && styles.hierarchyChipTitleActive]}>
+                        <Text style={[styles.hierarchyChipTitle, { color: colors.textPrimary }, isSelected && { color: isDarkMode ? '#FFF' : '#065F46', fontWeight: '800' }]}>
                           {c.name}
                         </Text>
-                        <Text style={styles.hierarchyChipSub}>
+                        <Text style={[styles.hierarchyChipSub, { color: colors.textMuted }]}>
                           {c.code} {c.city ? `• ${c.city}` : ''}
                         </Text>
                       </View>
@@ -662,9 +678,9 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                   <View style={[styles.stepNumberBadge, { backgroundColor: '#3B82F6' }]}>
                     <Text style={styles.stepNumberText}>2</Text>
                   </View>
-                  <Text style={styles.sectionTitle}>SELECT BRANCH / DEPT ({filteredBranches.length})</Text>
+                  <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SELECT BRANCH / DEPT ({filteredBranches.length})</Text>
                 </View>
-                <TouchableOpacity style={styles.addSmallBtn} onPress={() => setShowBranchModal(true)}>
+                <TouchableOpacity style={[styles.addSmallBtn, { backgroundColor: '#3B82F6' }]} onPress={() => setShowBranchModal(true)} activeOpacity={0.8}>
                   <Ionicons name="add" size={16} color="#FFF" />
                   <Text style={styles.addSmallBtnText}>+ Branch</Text>
                 </TouchableOpacity>
@@ -672,7 +688,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
               {filteredBranches.length === 0 ? (
                 <GlassCard style={styles.emptyCard}>
-                  <Text style={styles.emptyText}>No branches in this college yet. Tap "+ Branch" to create one.</Text>
+                  <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No branches in this college yet. Tap "+ Branch" to create one.</Text>
                 </GlassCard>
               ) : (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll}>
@@ -681,24 +697,29 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                     return (
                       <TouchableOpacity
                         key={b._id}
-                        style={[styles.hierarchyChip, isSelected && styles.hierarchyChipActiveBlue]}
+                        style={[
+                          styles.hierarchyChip,
+                          { backgroundColor: colors.cardSolid, borderColor: colors.border },
+                          isSelected && [styles.hierarchyChipActiveBlue, { backgroundColor: isDarkMode ? 'rgba(59, 130, 246, 0.2)' : '#EFF6FF' }],
+                        ]}
                         onPress={() => {
                           setSelectedBranchId(b._id);
                           const vDivs = divisions.filter((d) => (d.branchId?._id || d.branchId) === b._id);
                           setSelectedDivisionId(vDivs.length > 0 ? vDivs[0]._id : null);
                         }}
+                        activeOpacity={0.7}
                       >
                         <Ionicons
                           name="git-network"
                           size={18}
-                          color={isSelected ? '#FFF' : '#3B82F6'}
+                          color={isSelected ? '#3B82F6' : '#3B82F6'}
                           style={{ marginRight: 6 }}
                         />
                         <View>
-                          <Text style={[styles.hierarchyChipTitle, isSelected && styles.hierarchyChipTitleActive]}>
+                          <Text style={[styles.hierarchyChipTitle, { color: colors.textPrimary }, isSelected && { color: isDarkMode ? '#FFF' : '#1E40AF', fontWeight: '800' }]}>
                             {b.name}
                           </Text>
-                          <Text style={styles.hierarchyChipSub}>
+                          <Text style={[styles.hierarchyChipSub, { color: colors.textMuted }]}>
                             {b.code} • {b.durationYears || 4} Yrs
                           </Text>
                         </View>
@@ -726,9 +747,9 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                   <View style={[styles.stepNumberBadge, { backgroundColor: '#8B5CF6' }]}>
                     <Text style={styles.stepNumberText}>3</Text>
                   </View>
-                  <Text style={styles.sectionTitle}>SELECT DIVISION / CLASS ({filteredDivisions.length})</Text>
+                  <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SELECT DIVISION / CLASS ({filteredDivisions.length})</Text>
                 </View>
-                <TouchableOpacity style={styles.addSmallBtn} onPress={() => setShowDivisionModal(true)}>
+                <TouchableOpacity style={[styles.addSmallBtn, { backgroundColor: '#8B5CF6' }]} onPress={() => setShowDivisionModal(true)} activeOpacity={0.8}>
                   <Ionicons name="add" size={16} color="#FFF" />
                   <Text style={styles.addSmallBtnText}>+ Division</Text>
                 </TouchableOpacity>
@@ -736,7 +757,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
               {filteredDivisions.length === 0 ? (
                 <GlassCard style={styles.emptyCard}>
-                  <Text style={styles.emptyText}>No divisions created in this branch yet. Tap "+ Division" to create one.</Text>
+                  <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No divisions created in this branch yet. Tap "+ Division" to create one.</Text>
                 </GlassCard>
               ) : (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll}>
@@ -745,20 +766,25 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                     return (
                       <TouchableOpacity
                         key={d._id}
-                        style={[styles.hierarchyChip, isSelected && styles.hierarchyChipActivePurple]}
+                        style={[
+                          styles.hierarchyChip,
+                          { backgroundColor: colors.cardSolid, borderColor: colors.border },
+                          isSelected && [styles.hierarchyChipActivePurple, { backgroundColor: isDarkMode ? 'rgba(139, 92, 246, 0.2)' : '#F5F3FF' }],
+                        ]}
                         onPress={() => setSelectedDivisionId(d._id)}
+                        activeOpacity={0.7}
                       >
                         <Ionicons
                           name="grid"
                           size={18}
-                          color={isSelected ? '#FFF' : '#8B5CF6'}
+                          color={isSelected ? '#8B5CF6' : '#8B5CF6'}
                           style={{ marginRight: 6 }}
                         />
                         <View>
-                          <Text style={[styles.hierarchyChipTitle, isSelected && styles.hierarchyChipTitleActive]}>
+                          <Text style={[styles.hierarchyChipTitle, { color: colors.textPrimary }, isSelected && { color: isDarkMode ? '#FFF' : '#5B21B6', fontWeight: '800' }]}>
                             Division {d.name}
                           </Text>
-                          <Text style={styles.hierarchyChipSub}>
+                          <Text style={[styles.hierarchyChipSub, { color: colors.textMuted }]}>
                             Sem {d.semester} • {d.academicYear}
                           </Text>
                         </View>
@@ -784,10 +810,10 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
               {/* Active Class Header */}
               <GlassCard style={styles.divisionConsoleHeader}>
                 <View style={styles.divisionHeaderInfo}>
-                  <Text style={styles.divisionConsoleTitle}>
+                  <Text style={[styles.divisionConsoleTitle, { color: colors.textPrimary }]}>
                     {currentDivision.branchId?.name || 'Branch'} — Division {currentDivision.name}
                   </Text>
-                  <Text style={styles.divisionConsoleSubtitle}>
+                  <Text style={[styles.divisionConsoleSubtitle, { color: colors.textSecondary }]}>
                     Semester {currentDivision.semester} • Academic Year {currentDivision.academicYear}
                   </Text>
                 </View>
@@ -797,6 +823,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                     setTargetPromoteSemester(Number(currentDivision.semester) + 1);
                     setShowPromoteModal(true);
                   }}
+                  activeOpacity={0.8}
                 >
                   <Ionicons name="trending-up" size={14} color="#10B981" />
                   <Text style={styles.promotePillText}>Promote Sem</Text>
@@ -804,7 +831,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
               </GlassCard>
 
               {/* 👑 CR & LR LEADERSHIP SECTION */}
-              <Text style={styles.subSectionTitle}>👑 CLASS & LADIES REPRESENTATIVES (CR & LR)</Text>
+              <Text style={[styles.subSectionTitle, { color: colors.textSecondary }]}>👑 CLASS & LADIES REPRESENTATIVES (CR & LR)</Text>
               <View style={styles.repsContainer}>
                 {/* CR Card */}
                 <GlassCard style={[styles.repCard, { borderColor: 'rgba(245, 158, 11, 0.4)' }]}>
@@ -828,12 +855,13 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                         </Text>
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.repAssignedName}>{currentDivision.crId.name}</Text>
-                        <Text style={styles.repAssignedMeta}>Roll: {currentDivision.crId.rollNo}</Text>
+                        <Text style={[styles.repAssignedName, { color: colors.textPrimary }]}>{currentDivision.crId.name}</Text>
+                        <Text style={[styles.repAssignedMeta, { color: colors.textSecondary }]}>Roll: {currentDivision.crId.rollNo}</Text>
                       </View>
                       <TouchableOpacity
                         style={styles.changeRepBtn}
                         onPress={() => setAssigningRep({ divisionId: currentDivision._id, role: 'cr' })}
+                        activeOpacity={0.8}
                       >
                         <Text style={styles.changeRepBtnText}>Change</Text>
                       </TouchableOpacity>
@@ -842,6 +870,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                     <TouchableOpacity
                       style={styles.assignRepEmptyBtn}
                       onPress={() => setAssigningRep({ divisionId: currentDivision._id, role: 'cr' })}
+                      activeOpacity={0.8}
                     >
                       <Ionicons name="person-add" size={16} color="#F59E0B" />
                       <Text style={styles.assignRepEmptyBtnText}>+ Assign Class Representative (CR)</Text>
@@ -873,12 +902,13 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                         </Text>
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.repAssignedName}>{currentDivision.lrId.name}</Text>
-                        <Text style={styles.repAssignedMeta}>Roll: {currentDivision.lrId.rollNo}</Text>
+                        <Text style={[styles.repAssignedName, { color: colors.textPrimary }]}>{currentDivision.lrId.name}</Text>
+                        <Text style={[styles.repAssignedMeta, { color: colors.textSecondary }]}>Roll: {currentDivision.lrId.rollNo}</Text>
                       </View>
                       <TouchableOpacity
                         style={[styles.changeRepBtn, { backgroundColor: 'rgba(236, 72, 153, 0.2)' }]}
                         onPress={() => setAssigningRep({ divisionId: currentDivision._id, role: 'lr' })}
+                        activeOpacity={0.8}
                       >
                         <Text style={[styles.changeRepBtnText, { color: '#F472B6' }]}>Change</Text>
                       </TouchableOpacity>
@@ -887,6 +917,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                     <TouchableOpacity
                       style={[styles.assignRepEmptyBtn, { borderColor: 'rgba(236, 72, 153, 0.4)' }]}
                       onPress={() => setAssigningRep({ divisionId: currentDivision._id, role: 'lr' })}
+                      activeOpacity={0.8}
                     >
                       <Ionicons name="person-add" size={16} color="#EC4899" />
                       <Text style={[styles.assignRepEmptyBtnText, { color: '#F472B6' }]}>
@@ -899,10 +930,10 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
               {/* 📚 SUBJECTS MANAGEMENT FOR THIS SEMESTER */}
               <View style={styles.sectionHeaderRow}>
-                <Text style={styles.subSectionTitle}>
+                <Text style={[styles.subSectionTitle, { color: colors.textSecondary }]}>
                   📚 SUBJECTS FOR SEMESTER {currentDivision.semester} ({semesterSubjects.length})
                 </Text>
-                <TouchableOpacity style={styles.addSmallBtn} onPress={() => setShowSubjectModal(true)}>
+                <TouchableOpacity style={[styles.addSmallBtn, { backgroundColor: '#EC4899' }]} onPress={() => setShowSubjectModal(true)} activeOpacity={0.8}>
                   <Ionicons name="add" size={16} color="#FFF" />
                   <Text style={styles.addSmallBtnText}>+ Subject</Text>
                 </TouchableOpacity>
@@ -910,7 +941,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
               {semesterSubjects.length === 0 ? (
                 <GlassCard style={styles.emptyCard}>
-                  <Text style={styles.emptyText}>
+                  <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                     No subjects added for Sem {currentDivision.semester} yet. (e.g. DBMS, ADS, Software Eng, Java). Tap "+ Subject" above.
                   </Text>
                 </GlassCard>
@@ -920,9 +951,9 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                     <GlassCard key={subj._id} style={styles.subjectCard}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.subjectCode}>{subj.code}</Text>
-                        <Text style={styles.subjectName}>{subj.name}</Text>
+                        <Text style={[styles.subjectName, { color: colors.textPrimary }]}>{subj.name}</Text>
                         {subj.facultyName ? (
-                          <Text style={styles.subjectFaculty}>Prof. {subj.facultyName}</Text>
+                          <Text style={[styles.subjectFaculty, { color: colors.textMuted }]}>Prof. {subj.facultyName}</Text>
                         ) : null}
                       </View>
                       <TouchableOpacity onPress={() => handleDeleteSubject(subj._id)}>
@@ -935,10 +966,10 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
               {/* 👥 STUDENTS IN THIS CLASS */}
               <View style={styles.sectionHeaderRow}>
-                <Text style={styles.subSectionTitle}>
+                <Text style={[styles.subSectionTitle, { color: colors.textSecondary }]}>
                   👥 STUDENT ROSTER ({divisionStudents.length})
                 </Text>
-                <TouchableOpacity style={styles.addSmallBtn} onPress={() => setShowStudentModal(true)}>
+                <TouchableOpacity style={[styles.addSmallBtn, { backgroundColor: colors.primary }]} onPress={() => setShowStudentModal(true)} activeOpacity={0.8}>
                   <Ionicons name="person-add" size={16} color="#FFF" />
                   <Text style={styles.addSmallBtnText}>+ Add Student</Text>
                 </TouchableOpacity>
@@ -946,7 +977,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
               {divisionStudents.length === 0 ? (
                 <GlassCard style={styles.emptyCard}>
-                  <Text style={styles.emptyText}>
+                  <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                     No students added in this division yet. Tap "+ Add Student" to create student logins.
                   </Text>
                 </GlassCard>
@@ -956,10 +987,10 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                     <View style={styles.studentCardHeader}>
                       <View style={{ flex: 1 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <Text style={styles.studentName}>{student.name}</Text>
-                          <Text style={styles.rollBadge}>{student.rollNo}</Text>
+                          <Text style={[styles.studentName, { color: colors.textPrimary }]}>{student.name}</Text>
+                          <Text style={[styles.rollBadge, { backgroundColor: colors.cardSecondary, color: colors.textSecondary }]}>{student.rollNo}</Text>
                         </View>
-                        <Text style={styles.studentMeta}>
+                        <Text style={[styles.studentMeta, { color: colors.textMuted }]}>
                           Default Pass: {student.rollNo} • Gender: {student.gender} • Sem {student.semester}
                         </Text>
                       </View>
@@ -967,11 +998,12 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                     </View>
 
                     {/* Student Quick Action Buttons */}
-                    <View style={styles.studentActionsRow}>
+                    <View style={[styles.studentActionsRow, { borderTopColor: colors.border }]}>
                       {student.role !== 'cr' && (
                         <TouchableOpacity
-                          style={styles.studentActionPill}
+                          style={[styles.studentActionPill, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
                           onPress={() => handleAssignRep(currentDivision._id, student._id, 'cr')}
+                          activeOpacity={0.8}
                         >
                           <Ionicons name="ribbon" size={14} color="#F59E0B" />
                           <Text style={[styles.studentActionPillText, { color: '#F59E0B' }]}>Set CR</Text>
@@ -980,8 +1012,9 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
                       {student.role !== 'lr' && student.gender === 'female' && (
                         <TouchableOpacity
-                          style={styles.studentActionPill}
+                          style={[styles.studentActionPill, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
                           onPress={() => handleAssignRep(currentDivision._id, student._id, 'lr')}
+                          activeOpacity={0.8}
                         >
                           <Ionicons name="heart" size={14} color="#EC4899" />
                           <Text style={[styles.studentActionPillText, { color: '#EC4899' }]}>Set LR</Text>
@@ -989,16 +1022,18 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                       )}
 
                       <TouchableOpacity
-                        style={styles.studentActionPill}
+                        style={[styles.studentActionPill, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
                         onPress={() => handleResetPassword(student._id)}
+                        activeOpacity={0.8}
                       >
                         <Ionicons name="key-outline" size={14} color="#3B82F6" />
                         <Text style={[styles.studentActionPillText, { color: '#3B82F6' }]}>Reset Pass</Text>
                       </TouchableOpacity>
 
                       <TouchableOpacity
-                        style={[styles.studentActionPill, { borderColor: 'rgba(239, 68, 68, 0.3)' }]}
+                        style={[styles.studentActionPill, { backgroundColor: colors.cardSecondary, borderColor: 'rgba(239, 68, 68, 0.3)' }]}
                         onPress={() => handleDeleteStudent(student._id)}
+                        activeOpacity={0.8}
                       >
                         <Ionicons name="trash-outline" size={14} color="#EF4444" />
                         <Text style={[styles.studentActionPillText, { color: '#EF4444' }]}>Delete</Text>
@@ -1010,7 +1045,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
             </View>
           ) : (
             <GlassCard style={styles.emptyCard}>
-              <Text style={styles.emptyText}>
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                 Please select a Division above to manage its CR, LR, Subjects, and Student Roster.
               </Text>
             </GlassCard>
@@ -1024,8 +1059,8 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
       {mainTab === 'announcements' && (
         <View>
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>OFFICIAL ANNOUNCEMENTS ({announcements.length})</Text>
-            <TouchableOpacity style={styles.addSmallBtn} onPress={() => setShowAnnouncementModal(true)}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>OFFICIAL ANNOUNCEMENTS ({announcements.length})</Text>
+            <TouchableOpacity style={[styles.addSmallBtn, { backgroundColor: colors.primary }]} onPress={() => setShowAnnouncementModal(true)} activeOpacity={0.8}>
               <Ionicons name="add" size={16} color="#FFF" />
               <Text style={styles.addSmallBtnText}>+ Post Notice</Text>
             </TouchableOpacity>
@@ -1033,14 +1068,14 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
           {announcements.length === 0 ? (
             <GlassCard style={styles.emptyCard}>
-              <Text style={styles.emptyText}>No announcements posted yet. Tap "+ Post Notice" to broadcast one.</Text>
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No announcements posted yet. Tap "+ Post Notice" to broadcast one.</Text>
             </GlassCard>
           ) : (
             announcements.map((ann) => (
               <GlassCard key={ann._id} style={styles.announcementCard}>
                 <View style={styles.announcementHeader}>
                   <View style={{ flex: 1 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                       {ann.isEmergency && (
                         <View style={styles.emergencyTag}>
                           <Text style={styles.emergencyTagText}>EMERGENCY</Text>
@@ -1054,14 +1089,14 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                       )}
                       <Text style={styles.annCategoryPill}>{ann.category.toUpperCase()}</Text>
                     </View>
-                    <Text style={styles.annTitle}>{ann.title}</Text>
+                    <Text style={[styles.annTitle, { color: colors.textPrimary }]}>{ann.title}</Text>
                   </View>
                 </View>
 
-                <Text style={styles.annContent}>{ann.content}</Text>
+                <Text style={[styles.annContent, { color: colors.textSecondary }]}>{ann.content}</Text>
 
-                <View style={styles.annFooter}>
-                  <Text style={styles.annDate}>
+                <View style={[styles.annFooter, { borderTopColor: colors.border }]}>
+                  <Text style={[styles.annDate, { color: colors.textMuted }]}>
                     🕒 {new Date(ann.createdAt).toLocaleDateString()} • {ann.divisionId?.name ? `Div ${ann.divisionId.name}` : 'All Divisions'}
                   </Text>
                   <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -1088,54 +1123,54 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
       {/* ============================================================ */}
       {mainTab === 'overview' && (
         <View>
-          <Text style={styles.sectionTitle}>SYSTEM OVERVIEW & ANALYTICS</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SYSTEM OVERVIEW & ANALYTICS</Text>
           <View style={styles.statsGrid}>
             <GlassCard style={styles.statCard}>
               <Ionicons name="school" size={24} color="#10B981" />
-              <Text style={styles.statNumber}>{stats?.colleges || colleges.length}</Text>
-              <Text style={styles.statLabel}>Colleges</Text>
+              <Text style={[styles.statNumber, { color: colors.textPrimary }]}>{stats?.colleges || colleges.length}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Colleges</Text>
             </GlassCard>
 
             <GlassCard style={styles.statCard}>
               <Ionicons name="git-network" size={24} color="#3B82F6" />
-              <Text style={styles.statNumber}>{stats?.branches || branches.length}</Text>
-              <Text style={styles.statLabel}>Branches</Text>
+              <Text style={[styles.statNumber, { color: colors.textPrimary }]}>{stats?.branches || branches.length}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Branches</Text>
             </GlassCard>
 
             <GlassCard style={styles.statCard}>
               <Ionicons name="grid" size={24} color="#8B5CF6" />
-              <Text style={styles.statNumber}>{stats?.divisions || divisions.length}</Text>
-              <Text style={styles.statLabel}>Divisions</Text>
+              <Text style={[styles.statNumber, { color: colors.textPrimary }]}>{stats?.divisions || divisions.length}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Divisions</Text>
             </GlassCard>
 
             <GlassCard style={styles.statCard}>
               <Ionicons name="book" size={24} color="#EC4899" />
-              <Text style={styles.statNumber}>{subjects.length}</Text>
-              <Text style={styles.statLabel}>Subjects</Text>
+              <Text style={[styles.statNumber, { color: colors.textPrimary }]}>{subjects.length}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Subjects</Text>
             </GlassCard>
 
             <GlassCard style={styles.statCard}>
               <Ionicons name="people" size={24} color="#06B6D4" />
-              <Text style={styles.statNumber}>{stats?.students || students.length}</Text>
-              <Text style={styles.statLabel}>Students</Text>
+              <Text style={[styles.statNumber, { color: colors.textPrimary }]}>{stats?.students || students.length}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Students</Text>
             </GlassCard>
 
             <GlassCard style={styles.statCard}>
               <Ionicons name="ribbon" size={24} color="#F59E0B" />
-              <Text style={styles.statNumber}>{stats?.crs || 0}</Text>
-              <Text style={styles.statLabel}>CRs</Text>
+              <Text style={[styles.statNumber, { color: colors.textPrimary }]}>{stats?.crs || 0}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>CRs</Text>
             </GlassCard>
 
             <GlassCard style={styles.statCard}>
               <Ionicons name="heart" size={24} color="#F472B6" />
-              <Text style={styles.statNumber}>{stats?.lrs || 0}</Text>
-              <Text style={styles.statLabel}>LRs</Text>
+              <Text style={[styles.statNumber, { color: colors.textPrimary }]}>{stats?.lrs || 0}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>LRs</Text>
             </GlassCard>
 
             <GlassCard style={styles.statCard}>
               <Ionicons name="document-text" size={24} color="#10B981" />
-              <Text style={styles.statNumber}>{stats?.notes || 0}</Text>
-              <Text style={styles.statLabel}>Notes Uploaded</Text>
+              <Text style={[styles.statNumber, { color: colors.textPrimary }]}>{stats?.notes || 0}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Notes Uploaded</Text>
             </GlassCard>
           </View>
         </View>
@@ -1147,35 +1182,50 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
       {/* MODAL: ASSIGN CR / LR */}
       <Modal visible={!!assigningRep} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <GlassCard style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
-              Assign {assigningRep?.role === 'cr' ? 'Class Representative (CR)' : 'Ladies Representative (LR)'}
-            </Text>
-            <Text style={styles.modalSub}>
-              Select a student from Division {currentDivision?.name}:
-            </Text>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.modalOverlay, { backgroundColor: isDarkMode ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.5)' }]}
+        >
+          <View style={[styles.modalCard, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={[styles.modalIconBadge, { backgroundColor: assigningRep?.role === 'cr' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(236, 72, 153, 0.15)' }]}>
+                <Ionicons
+                  name={assigningRep?.role === 'cr' ? 'ribbon' : 'heart'}
+                  size={20}
+                  color={assigningRep?.role === 'cr' ? '#F59E0B' : '#EC4899'}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+                  Assign {assigningRep?.role === 'cr' ? 'Class Representative (CR)' : 'Ladies Representative (LR)'}
+                </Text>
+                <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
+                  Select a student from Division {currentDivision?.name}:
+                </Text>
+              </View>
+            </View>
 
-            <ScrollView style={{ maxHeight: 300, marginVertical: 12 }}>
+            <ScrollView style={{ maxHeight: 320, marginVertical: 10 }}>
               {divisionStudents
                 .filter((s) => assigningRep?.role !== 'lr' || s.gender === 'female')
                 .map((student) => (
                   <TouchableOpacity
                     key={student._id}
-                    style={styles.studentSelectRow}
+                    style={[styles.studentSelectRow, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
                     onPress={() => handleAssignRep(assigningRep.divisionId, student._id, assigningRep.role)}
+                    activeOpacity={0.7}
                   >
-                    <View>
-                      <Text style={styles.studentSelectName}>{student.name}</Text>
-                      <Text style={styles.studentSelectMeta}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.studentSelectName, { color: colors.textPrimary }]}>{student.name}</Text>
+                      <Text style={[styles.studentSelectMeta, { color: colors.textSecondary }]}>
                         Roll: {student.rollNo} • Gender: {student.gender}
                       </Text>
                     </View>
-                    <Ionicons name="checkmark-circle-outline" size={24} color={colors.adminPrimary} />
+                    <Ionicons name="checkmark-circle-outline" size={24} color={colors.primary} />
                   </TouchableOpacity>
                 ))}
               {divisionStudents.filter((s) => assigningRep?.role !== 'lr' || s.gender === 'female').length === 0 && (
-                <Text style={[styles.emptyText, { marginVertical: 20 }]}>
+                <Text style={[styles.emptyText, { color: colors.textSecondary, marginVertical: 20 }]}>
                   {assigningRep?.role === 'lr'
                     ? 'No female students found in this division to assign as LR. Please add female students first.'
                     : 'No students found in this division. Please add students first.'}
@@ -1183,96 +1233,157 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
               )}
             </ScrollView>
 
-            <TouchableOpacity style={styles.cancelModalBtn} onPress={() => setAssigningRep(null)}>
-              <Text style={styles.cancelModalText}>Cancel</Text>
+            <TouchableOpacity
+              style={[styles.cancelModalBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+              onPress={() => setAssigningRep(null)}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.cancelModalText, { color: colors.textSecondary }]}>Cancel</Text>
             </TouchableOpacity>
-          </GlassCard>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* MODAL: ADD COLLEGE */}
-      <Modal visible={showCollegeModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <GlassCard style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Add New College</Text>
+      <Modal visible={showCollegeModal} transparent animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.modalOverlay, { backgroundColor: isDarkMode ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.5)' }]}
+        >
+          <View style={[styles.modalCard, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={[styles.modalIconBadge, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
+                <Ionicons name="school" size={20} color="#10B981" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Add New College</Text>
+                <Text style={[styles.modalSub, { color: colors.textSecondary }]}>Register an institution on CR Connect</Text>
+              </View>
+            </View>
+
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="College Name (e.g. DY Patil, PCCOE, MIT-WPU)"
               placeholderTextColor={colors.textMuted}
               value={newCollege.name}
               onChangeText={(t) => setNewCollege({ ...newCollege, name: t })}
             />
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Code (e.g. DYPCOE, PCCOE)"
               placeholderTextColor={colors.textMuted}
               value={newCollege.code}
               onChangeText={(t) => setNewCollege({ ...newCollege, code: t })}
+              autoCapitalize="characters"
             />
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="City (e.g. Pune, Mumbai)"
               placeholderTextColor={colors.textMuted}
               value={newCollege.city}
               onChangeText={(t) => setNewCollege({ ...newCollege, city: t })}
             />
+
             <View style={styles.modalButtons}>
-              <TouchableOpacity style={styles.saveBtn} onPress={handleCreateCollege}>
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: '#10B981' }]}
+                onPress={handleCreateCollege}
+                activeOpacity={0.8}
+              >
                 <Text style={styles.saveBtnText}>Save College</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowCollegeModal(false)}>
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+              <TouchableOpacity
+                style={[styles.cancelBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+                onPress={() => setShowCollegeModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
               </TouchableOpacity>
             </View>
-          </GlassCard>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* MODAL: ADD BRANCH */}
-      <Modal visible={showBranchModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <GlassCard style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Add Branch / Department</Text>
+      <Modal visible={showBranchModal} transparent animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.modalOverlay, { backgroundColor: isDarkMode ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.5)' }]}
+        >
+          <View style={[styles.modalCard, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={[styles.modalIconBadge, { backgroundColor: 'rgba(59, 130, 246, 0.15)' }]}>
+                <Ionicons name="git-network" size={20} color="#3B82F6" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Add Branch / Department</Text>
+                <Text style={[styles.modalSub, { color: colors.textSecondary }]}>Add academic department under selected college</Text>
+              </View>
+            </View>
+
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Branch Name (e.g. Computer Engineering)"
               placeholderTextColor={colors.textMuted}
               value={newBranch.name}
               onChangeText={(t) => setNewBranch({ ...newBranch, name: t })}
             />
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Code (e.g. COMP, IT, MECH, ENTC)"
               placeholderTextColor={colors.textMuted}
               value={newBranch.code}
               onChangeText={(t) => setNewBranch({ ...newBranch, code: t })}
+              autoCapitalize="characters"
             />
+
             <View style={styles.modalButtons}>
-              <TouchableOpacity style={styles.saveBtn} onPress={handleCreateBranch}>
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: '#3B82F6' }]}
+                onPress={handleCreateBranch}
+                activeOpacity={0.8}
+              >
                 <Text style={styles.saveBtnText}>Save Branch</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowBranchModal(false)}>
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+              <TouchableOpacity
+                style={[styles.cancelBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+                onPress={() => setShowBranchModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
               </TouchableOpacity>
             </View>
-          </GlassCard>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* MODAL: ADD DIVISION */}
-      <Modal visible={showDivisionModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <GlassCard style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Add Class Division</Text>
+      <Modal visible={showDivisionModal} transparent animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.modalOverlay, { backgroundColor: isDarkMode ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.5)' }]}
+        >
+          <View style={[styles.modalCard, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={[styles.modalIconBadge, { backgroundColor: 'rgba(139, 92, 246, 0.15)' }]}>
+                <Ionicons name="grid" size={20} color="#8B5CF6" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Add Class Division</Text>
+                <Text style={[styles.modalSub, { color: colors.textSecondary }]}>Create class section for students and CR/LR</Text>
+              </View>
+            </View>
+
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Division Name (e.g. A, B, C, D)"
               placeholderTextColor={colors.textMuted}
               value={newDivision.name}
               onChangeText={(t) => setNewDivision({ ...newDivision, name: t })}
+              autoCapitalize="characters"
             />
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Semester (e.g. 4)"
               placeholderTextColor={colors.textMuted}
               keyboardType="numeric"
@@ -1280,122 +1391,191 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
               onChangeText={(t) => setNewDivision({ ...newDivision, semester: Number(t) || 1 })}
             />
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Academic Year (e.g. 2025-2026)"
               placeholderTextColor={colors.textMuted}
               value={newDivision.academicYear}
               onChangeText={(t) => setNewDivision({ ...newDivision, academicYear: t })}
             />
+
             <View style={styles.modalButtons}>
-              <TouchableOpacity style={styles.saveBtn} onPress={handleCreateDivision}>
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: '#8B5CF6' }]}
+                onPress={handleCreateDivision}
+                activeOpacity={0.8}
+              >
                 <Text style={styles.saveBtnText}>Save Division</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowDivisionModal(false)}>
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+              <TouchableOpacity
+                style={[styles.cancelBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+                onPress={() => setShowDivisionModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
               </TouchableOpacity>
             </View>
-          </GlassCard>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* MODAL: ADD SUBJECT */}
-      <Modal visible={showSubjectModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <GlassCard style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Add Subject to Semester {currentDivision?.semester}</Text>
+      <Modal visible={showSubjectModal} transparent animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.modalOverlay, { backgroundColor: isDarkMode ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.5)' }]}
+        >
+          <View style={[styles.modalCard, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={[styles.modalIconBadge, { backgroundColor: 'rgba(236, 72, 153, 0.15)' }]}>
+                <Ionicons name="book" size={20} color="#EC4899" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Add Subject</Text>
+                <Text style={[styles.modalSub, { color: colors.textSecondary }]}>Semester {currentDivision?.semester} curriculum</Text>
+              </View>
+            </View>
+
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Subject Name (e.g. Database Management Systems)"
               placeholderTextColor={colors.textMuted}
               value={newSubject.name}
               onChangeText={(t) => setNewSubject({ ...newSubject, name: t })}
             />
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Subject Code (e.g. DBMS, ADS, SE, JAVA)"
               placeholderTextColor={colors.textMuted}
               value={newSubject.code}
               onChangeText={(t) => setNewSubject({ ...newSubject, code: t })}
+              autoCapitalize="characters"
             />
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Faculty / Professor Name"
               placeholderTextColor={colors.textMuted}
               value={newSubject.facultyName}
               onChangeText={(t) => setNewSubject({ ...newSubject, facultyName: t })}
             />
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Total Units / Modules (Default: 5)"
               placeholderTextColor={colors.textMuted}
               keyboardType="numeric"
               value={String(newSubject.totalUnits)}
               onChangeText={(t) => setNewSubject({ ...newSubject, totalUnits: Number(t) || 5 })}
             />
+
             <View style={styles.modalButtons}>
-              <TouchableOpacity style={styles.saveBtn} onPress={handleCreateSubject}>
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: '#EC4899' }]}
+                onPress={handleCreateSubject}
+                activeOpacity={0.8}
+              >
                 <Text style={styles.saveBtnText}>Save Subject</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowSubjectModal(false)}>
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+              <TouchableOpacity
+                style={[styles.cancelBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+                onPress={() => setShowSubjectModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
               </TouchableOpacity>
             </View>
-          </GlassCard>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* MODAL: PROMOTE SEMESTER */}
       <Modal visible={showPromoteModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <GlassCard style={styles.modalCard}>
-            <Text style={styles.modalTitle}>🚀 Promote Division Semester</Text>
-            <Text style={styles.modalSub}>
-              This will update Division {currentDivision?.name} and all its students to the new semester:
-            </Text>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.modalOverlay, { backgroundColor: isDarkMode ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.5)' }]}
+        >
+          <View style={[styles.modalCard, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={[styles.modalIconBadge, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
+                <Ionicons name="trending-up" size={20} color="#10B981" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Promote Semester</Text>
+                <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
+                  Division {currentDivision?.name} (Current: Sem {currentDivision?.semester})
+                </Text>
+              </View>
+            </View>
+
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Target Semester (e.g. 5)"
               placeholderTextColor={colors.textMuted}
               keyboardType="numeric"
               value={String(targetPromoteSemester)}
               onChangeText={(t) => setTargetPromoteSemester(Number(t) || 1)}
             />
+
             <View style={styles.modalButtons}>
-              <TouchableOpacity style={styles.saveBtn} onPress={handlePromoteSemester}>
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: '#10B981' }]}
+                onPress={handlePromoteSemester}
+                activeOpacity={0.8}
+              >
                 <Text style={styles.saveBtnText}>Confirm Promotion</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowPromoteModal(false)}>
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+              <TouchableOpacity
+                style={[styles.cancelBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+                onPress={() => setShowPromoteModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
               </TouchableOpacity>
             </View>
-          </GlassCard>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* MODAL: ADD STUDENT */}
-      <Modal visible={showStudentModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <GlassCard style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Add Student to Class</Text>
-            <Text style={styles.modalSub}>
-              Adding to Division {currentDivision?.name} (Sem {currentDivision?.semester})
-            </Text>
+      <Modal visible={showStudentModal} transparent animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.modalOverlay, { backgroundColor: isDarkMode ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.5)' }]}
+        >
+          <View style={[styles.modalCard, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={[styles.modalIconBadge, { backgroundColor: 'rgba(90, 75, 218, 0.15)' }]}>
+                <Ionicons name="person-add" size={20} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Add Student to Class</Text>
+                <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
+                  Division {currentDivision?.name} • Semester {currentDivision?.semester}
+                </Text>
+              </View>
+            </View>
 
-            <View style={{ backgroundColor: 'rgba(59, 130, 246, 0.15)', borderWidth: 1, borderColor: 'rgba(59, 130, 246, 0.3)', borderRadius: 8, padding: 10, marginBottom: 14 }}>
-              <Text style={{ color: '#93C5FD', fontSize: 12, lineHeight: 17 }}>
+            <View
+              style={[
+                styles.studentInfoBanner,
+                {
+                  backgroundColor: isDarkMode ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.08)',
+                  borderColor: isDarkMode ? 'rgba(59, 130, 246, 0.3)' : 'rgba(59, 130, 246, 0.2)',
+                },
+              ]}
+            >
+              <Text style={{ color: isDarkMode ? '#93C5FD' : '#1D4ED8', fontSize: 12, lineHeight: 17 }}>
                 ℹ️ <Text style={{ fontWeight: '700' }}>Default Password</Text> will be automatically set to the student's <Text style={{ fontWeight: '700' }}>Roll Number</Text>. On first login, the student must change it.
               </Text>
             </View>
 
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Student Full Name (e.g. Rahul Patil)"
               placeholderTextColor={colors.textMuted}
               value={newStudent.name}
               onChangeText={(t) => setNewStudent({ ...newStudent, name: t })}
             />
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Roll Number (e.g. SY25CPE050)"
               placeholderTextColor={colors.textMuted}
               value={newStudent.rollNo}
@@ -1403,60 +1583,110 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
               autoCapitalize="characters"
             />
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Date of Birth DD/MM/YYYY (Optional)"
               placeholderTextColor={colors.textMuted}
               value={newStudent.dob}
               onChangeText={(t) => setNewStudent({ ...newStudent, dob: t })}
             />
 
-            <View style={{ flexDirection: 'row', gap: 10, marginVertical: 8 }}>
+            {/* Gender Selector */}
+            <View style={styles.genderContainer}>
               <TouchableOpacity
                 style={[
                   styles.genderBtn,
-                  newStudent.gender === 'male' && styles.genderBtnActive,
+                  { backgroundColor: colors.cardSecondary, borderColor: colors.border },
+                  newStudent.gender === 'male' && styles.genderBtnActiveMale,
                 ]}
                 onPress={() => setNewStudent({ ...newStudent, gender: 'male' })}
+                activeOpacity={0.8}
               >
-                <Text style={{ color: '#FFF', fontWeight: '600' }}>👦 Male</Text>
+                <Text
+                  style={[
+                    styles.genderBtnText,
+                    { color: colors.textPrimary },
+                    newStudent.gender === 'male' && styles.genderBtnTextActive,
+                  ]}
+                >
+                  👦 Male
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[
                   styles.genderBtn,
-                  newStudent.gender === 'female' && [styles.genderBtnActive, { backgroundColor: '#EC4899' }],
+                  { backgroundColor: colors.cardSecondary, borderColor: colors.border },
+                  newStudent.gender === 'female' && styles.genderBtnActiveFemale,
                 ]}
                 onPress={() => setNewStudent({ ...newStudent, gender: 'female' })}
+                activeOpacity={0.8}
               >
-                <Text style={{ color: '#FFF', fontWeight: '600' }}>👧 Female</Text>
+                <Text
+                  style={[
+                    styles.genderBtnText,
+                    { color: colors.textPrimary },
+                    newStudent.gender === 'female' && styles.genderBtnTextActive,
+                  ]}
+                >
+                  👧 Female
+                </Text>
               </TouchableOpacity>
             </View>
 
             <View style={styles.modalButtons}>
-              <TouchableOpacity style={styles.saveBtn} onPress={handleCreateStudent}>
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: colors.primary }]}
+                onPress={handleCreateStudent}
+                activeOpacity={0.8}
+              >
                 <Text style={styles.saveBtnText}>Add Student</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowStudentModal(false)}>
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+              <TouchableOpacity
+                style={[styles.cancelBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+                onPress={() => setShowStudentModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
               </TouchableOpacity>
             </View>
-          </GlassCard>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* MODAL: POST OFFICIAL ANNOUNCEMENT */}
-      <Modal visible={showAnnouncementModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <GlassCard style={styles.modalCard}>
-            <Text style={styles.modalTitle}>📢 Post Official Notice</Text>
+      <Modal visible={showAnnouncementModal} transparent animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.modalOverlay, { backgroundColor: isDarkMode ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.5)' }]}
+        >
+          <View style={[styles.modalCard, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={[styles.modalIconBadge, { backgroundColor: 'rgba(245, 158, 11, 0.15)' }]}>
+                <Ionicons name="megaphone" size={20} color="#F59E0B" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Post Official Notice</Text>
+                <Text style={[styles.modalSub, { color: colors.textSecondary }]}>Broadcast announcements to students</Text>
+              </View>
+            </View>
+
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
               placeholder="Announcement Title"
               placeholderTextColor={colors.textMuted}
               value={newAnnouncement.title}
               onChangeText={(t) => setNewAnnouncement({ ...newAnnouncement, title: t })}
             />
             <TextInput
-              style={[styles.modalInput, { height: 90, textAlignVertical: 'top' }]}
+              style={[
+                styles.modalInput,
+                {
+                  height: 90,
+                  textAlignVertical: 'top',
+                  backgroundColor: colors.cardSecondary,
+                  borderColor: colors.border,
+                  color: colors.textPrimary,
+                },
+              ]}
               placeholder="Notice Content / Details..."
               placeholderTextColor={colors.textMuted}
               multiline
@@ -1465,18 +1695,25 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
             />
 
             {/* Category selection */}
-            <Text style={styles.inputLabel}>Category:</Text>
+            <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Category:</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
               {['general', 'exam', 'holiday', 'submission', 'workshop', 'placement'].map((cat) => (
                 <TouchableOpacity
                   key={cat}
                   style={[
                     styles.catChip,
-                    newAnnouncement.category === cat && styles.catChipActive,
+                    { backgroundColor: colors.cardSecondary, borderColor: colors.border },
+                    newAnnouncement.category === cat && [styles.catChipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
                   ]}
                   onPress={() => setNewAnnouncement({ ...newAnnouncement, category: cat })}
                 >
-                  <Text style={[styles.catChipText, newAnnouncement.category === cat && { color: '#FFF' }]}>
+                  <Text
+                    style={[
+                      styles.catChipText,
+                      { color: colors.textSecondary },
+                      newAnnouncement.category === cat && { color: '#FFF', fontWeight: '800' },
+                    ]}
+                  >
                     {cat.toUpperCase()}
                   </Text>
                 </TouchableOpacity>
@@ -1488,12 +1725,13 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
               <TouchableOpacity
                 style={[
                   styles.toggleBtn,
-                  newAnnouncement.isPinned && styles.toggleBtnActive,
+                  { backgroundColor: colors.cardSecondary, borderColor: colors.border },
+                  newAnnouncement.isPinned && [styles.toggleBtnActive, { backgroundColor: '#F59E0B', borderColor: '#F59E0B' }],
                 ]}
                 onPress={() => setNewAnnouncement({ ...newAnnouncement, isPinned: !newAnnouncement.isPinned })}
               >
                 <Ionicons name="pin" size={16} color={newAnnouncement.isPinned ? '#FFF' : colors.textSecondary} />
-                <Text style={{ color: newAnnouncement.isPinned ? '#FFF' : colors.textSecondary, marginLeft: 4 }}>
+                <Text style={{ color: newAnnouncement.isPinned ? '#FFF' : colors.textSecondary, marginLeft: 4, fontWeight: '700', fontSize: 12 }}>
                   Pin Notice
                 </Text>
               </TouchableOpacity>
@@ -1501,27 +1739,36 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
               <TouchableOpacity
                 style={[
                   styles.toggleBtn,
-                  newAnnouncement.isEmergency && [styles.toggleBtnActive, { backgroundColor: '#EF4444' }],
+                  { backgroundColor: colors.cardSecondary, borderColor: colors.border },
+                  newAnnouncement.isEmergency && [styles.toggleBtnActive, { backgroundColor: '#EF4444', borderColor: '#EF4444' }],
                 ]}
                 onPress={() => setNewAnnouncement({ ...newAnnouncement, isEmergency: !newAnnouncement.isEmergency })}
               >
                 <Ionicons name="alert-circle" size={16} color={newAnnouncement.isEmergency ? '#FFF' : colors.textSecondary} />
-                <Text style={{ color: newAnnouncement.isEmergency ? '#FFF' : colors.textSecondary, marginLeft: 4 }}>
+                <Text style={{ color: newAnnouncement.isEmergency ? '#FFF' : colors.textSecondary, marginLeft: 4, fontWeight: '700', fontSize: 12 }}>
                   Emergency Alert
                 </Text>
               </TouchableOpacity>
             </View>
 
             <View style={styles.modalButtons}>
-              <TouchableOpacity style={styles.saveBtn} onPress={handleCreateAnnouncement}>
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: colors.primary }]}
+                onPress={handleCreateAnnouncement}
+                activeOpacity={0.8}
+              >
                 <Text style={styles.saveBtnText}>Broadcast Notice</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowAnnouncementModal(false)}>
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+              <TouchableOpacity
+                style={[styles.cancelBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+                onPress={() => setShowAnnouncementModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
               </TouchableOpacity>
             </View>
-          </GlassCard>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </ScrollView>
   );
@@ -1530,7 +1777,6 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   content: {
     padding: 16,
@@ -1538,14 +1784,13 @@ const styles = StyleSheet.create({
   },
   centerContainer: {
     flex: 1,
-    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
   loadingText: {
     marginTop: 12,
-    color: colors.textSecondary,
     fontSize: 14,
+    fontWeight: '500',
   },
   header: {
     flexDirection: 'row',
@@ -1556,16 +1801,13 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: colors.textPrimary,
   },
   headerSub: {
     fontSize: 12,
-    color: colors.textSecondary,
     marginTop: 2,
   },
   mainTabs: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255,255,255,0.05)',
     borderRadius: 12,
     padding: 4,
     marginBottom: 16,
@@ -1580,15 +1822,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   mainTabBtnActive: {
-    backgroundColor: colors.adminPrimary,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
   },
   mainTabBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.textSecondary,
   },
   mainTabBtnTextActive: {
     color: '#FFF',
+    fontWeight: '800',
   },
   hierarchySection: {
     marginBottom: 16,
@@ -1619,21 +1865,18 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: colors.textSecondary,
     letterSpacing: 0.5,
   },
   subSectionTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: colors.textSecondary,
     letterSpacing: 0.5,
     marginVertical: 10,
   },
   addSmallBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.adminPrimary,
-    paddingVertical: 4,
+    paddingVertical: 5,
     paddingHorizontal: 10,
     borderRadius: 8,
     gap: 4,
@@ -1650,37 +1893,30 @@ const styles = StyleSheet.create({
   hierarchyChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
     marginRight: 10,
   },
   hierarchyChipActiveEmerald: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
     borderColor: '#10B981',
+    borderWidth: 1.5,
   },
   hierarchyChipActiveBlue: {
-    backgroundColor: 'rgba(59, 130, 246, 0.2)',
     borderColor: '#3B82F6',
+    borderWidth: 1.5,
   },
   hierarchyChipActivePurple: {
-    backgroundColor: 'rgba(139, 92, 246, 0.2)',
     borderColor: '#8B5CF6',
+    borderWidth: 1.5,
   },
   hierarchyChipTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  hierarchyChipTitleActive: {
-    color: '#FFF',
   },
   hierarchyChipSub: {
     fontSize: 11,
-    color: colors.textMuted,
     marginTop: 2,
   },
   divisionConsoleContainer: {
@@ -1701,11 +1937,9 @@ const styles = StyleSheet.create({
   divisionConsoleTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: colors.textPrimary,
   },
   divisionConsoleSubtitle: {
     fontSize: 12,
-    color: colors.textSecondary,
     marginTop: 2,
   },
   promotePill: {
@@ -1774,11 +2008,9 @@ const styles = StyleSheet.create({
   repAssignedName: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   repAssignedMeta: {
     fontSize: 12,
-    color: colors.textSecondary,
   },
   changeRepBtn: {
     backgroundColor: 'rgba(245, 158, 11, 0.2)',
@@ -1803,7 +2035,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   assignRepEmptyBtnText: {
-    color: colors.warning,
+    color: '#F59E0B',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -1813,24 +2045,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.cardSecondary,
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: 12,
   },
   subjectCode: {
     fontSize: 13,
     fontWeight: '800',
-    color: colors.info,
+    color: '#3B82F6',
   },
   subjectName: {
     fontSize: 11,
-    color: colors.textPrimary,
     marginTop: 2,
+    fontWeight: '600',
   },
   subjectFaculty: {
     fontSize: 10,
-    color: colors.textMuted,
     marginTop: 2,
   },
   studentCard: {
@@ -1845,12 +2074,9 @@ const styles = StyleSheet.create({
   studentName: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   rollBadge: {
     fontSize: 11,
-    color: colors.textSecondary,
-    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1858,7 +2084,6 @@ const styles = StyleSheet.create({
   },
   studentMeta: {
     fontSize: 12,
-    color: colors.textMuted,
     marginTop: 4,
   },
   studentActionsRow: {
@@ -1866,15 +2091,13 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 10,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
     paddingTop: 8,
+    flexWrap: 'wrap',
   },
   studentActionPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.cardSecondary,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
@@ -1894,7 +2117,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   emergencyTag: {
-    backgroundColor: colors.danger,
+    backgroundColor: '#EF4444',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1907,22 +2130,22 @@ const styles = StyleSheet.create({
   pinnedTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.warningTint,
+    backgroundColor: 'rgba(245, 158, 11, 0.15)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
     gap: 2,
   },
   pinnedTagText: {
-    color: colors.warning,
+    color: '#F59E0B',
     fontSize: 10,
     fontWeight: '800',
   },
   annCategoryPill: {
-    color: colors.info,
+    color: '#3B82F6',
     fontSize: 10,
     fontWeight: '800',
-    backgroundColor: 'rgba(46, 144, 250, 0.1)',
+    backgroundColor: 'rgba(59, 130, 246, 0.1)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1930,12 +2153,10 @@ const styles = StyleSheet.create({
   annTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: colors.textPrimary,
     marginTop: 4,
   },
   annContent: {
     fontSize: 13,
-    color: colors.textSecondary,
     lineHeight: 18,
     marginBottom: 10,
   },
@@ -1944,12 +2165,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: colors.border,
     paddingTop: 8,
   },
   annDate: {
     fontSize: 11,
-    color: colors.textMuted,
   },
   statsGrid: {
     flexDirection: 'row',
@@ -1965,12 +2184,10 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 22,
     fontWeight: '800',
-    color: colors.textPrimary,
     marginTop: 6,
   },
   statLabel: {
     fontSize: 12,
-    color: colors.textSecondary,
     marginTop: 2,
   },
   emptyCard: {
@@ -1979,203 +2196,187 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginVertical: 8,
   },
-  mainTabContainer: {
-    flexDirection: 'row',
-    backgroundColor: colors.cardSecondary,
-    borderRadius: 999,
-    padding: 4,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  mainTabBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 999,
-    gap: 6,
-  },
-  mainTabBtnActive: {
-    backgroundColor: colors.primary,
-  },
-  mainTabBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  mainTabBtnTextActive: {
-    color: '#FFF',
-    fontWeight: '800',
-  },
-  hierarchySection: {
-    marginBottom: 18,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  stepTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepNumberBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 999,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  stepNumberText: {
-    color: '#FFF',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    letterSpacing: 0.5,
-  },
-  addSmallBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  addSmallBtnText: {
-    color: '#FFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  chipsScroll: {
-    maxHeight: 56,
-  },
-  hierarchyChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.cardSolid,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 16,
-    marginRight: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  hierarchyChipActiveEmerald: {
-    backgroundColor: colors.primaryTint,
-    borderColor: colors.primary,
-  },
-  hierarchyChipTitle: {
+  emptyText: {
     fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    textAlign: 'center',
+    lineHeight: 18,
   },
-  hierarchyChipTitleActive: {
-    color: colors.primary,
-  },
-  hierarchyChipSub: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
+  // Modals Styling
   modalOverlay: {
     flex: 1,
-    backgroundColor: colors.overlay,
     justifyContent: 'center',
-    padding: 16,
+    alignItems: 'center',
+    padding: 20,
   },
   modalCard: {
-    padding: 20,
-    borderRadius: 24,
-    backgroundColor: colors.cardSolid,
+    width: '100%',
+    maxWidth: 480,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.border,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 14,
+  },
+  modalIconBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.textPrimary,
-    marginBottom: 4,
   },
   modalSub: {
     fontSize: 12,
-    color: colors.textSecondary,
-    marginBottom: 12,
+    marginTop: 2,
   },
   modalInput: {
-    backgroundColor: colors.cardSecondary,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    color: colors.textPrimary,
+    paddingVertical: 12,
     fontSize: 14,
     marginBottom: 10,
   },
+  studentInfoBanner: {
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 12,
+  },
+  genderContainer: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
+  },
+  genderBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  genderBtnActiveMale: {
+    backgroundColor: '#3B82F6',
+    borderColor: '#3B82F6',
+  },
+  genderBtnActiveFemale: {
+    backgroundColor: '#EC4899',
+    borderColor: '#EC4899',
+  },
+  genderBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  genderBtnTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+  },
+  inputLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 4,
+    marginBottom: 4,
+  },
+  catChip: {
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    marginRight: 6,
+  },
+  catChipActive: {
+    borderWidth: 1,
+  },
+  catChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  toggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  toggleBtnActive: {
+    borderWidth: 1,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 6,
+  },
   saveBtn: {
     flex: 1,
-    backgroundColor: colors.primary,
-    paddingVertical: 12,
-    borderRadius: 999,
+    paddingVertical: 13,
+    borderRadius: 12,
     alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 3,
   },
   saveBtnText: {
     color: '#FFF',
-    fontWeight: '700',
     fontSize: 14,
+    fontWeight: '800',
   },
   cancelBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 999,
-    alignItems: 'center',
-    backgroundColor: colors.cardSecondary,
+    paddingHorizontal: 18,
+    paddingVertical: 13,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cancelBtnText: {
-    color: colors.textSecondary,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '700',
   },
   studentSelectRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    backgroundColor: colors.cardSecondary,
-    borderRadius: 8,
-    marginBottom: 6,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 8,
   },
   studentSelectName: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   studentSelectMeta: {
-    fontSize: 11,
-    color: colors.textMuted,
+    fontSize: 12,
+    marginTop: 2,
   },
   cancelModalBtn: {
-    alignItems: 'center',
-    paddingVertical: 10,
-    backgroundColor: colors.cardSecondary,
+    width: '100%',
+    paddingVertical: 12,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 6,
   },
   cancelModalText: {
-    color: colors.textSecondary,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
-
-export default SuperAdminDashboard;

@@ -411,9 +411,13 @@ export default function App() {
 }
 
 const AppSafeAreaWrapper = () => {
-  const { colors } = useTheme();
+  const { colors, isDarkMode } = useTheme();
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <StatusBar
+        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+        backgroundColor={colors.backgroundSecondary}
+      />
       <MainNavigator />
     </SafeAreaView>
   );
