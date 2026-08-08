@@ -46,6 +46,8 @@ export const HierarchyTab = ({
   handleAssignRep,
   handleResetPassword,
   handleDeleteStudent,
+  onRefresh,
+  loading,
 }) => {
   const { colors, isDarkMode } = useTheme();
 
@@ -369,6 +371,8 @@ export const HierarchyTab = ({
           handleAssignRep={handleAssignRep}
           handleResetPassword={handleResetPassword}
           handleDeleteStudent={handleDeleteStudent}
+          onRefresh={onRefresh}
+          loading={loading}
         />
       ) : (
         <GlassCard style={styles.emptyCard}>

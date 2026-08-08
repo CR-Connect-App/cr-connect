@@ -606,7 +606,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
         setBulkStudentsList([]);
         setRawCSVText('');
         setUploadedFileName('');
-        fetchAdminData();
+        await fetchAdminData();
       } else {
         Alert.alert('Import Failed', res.data.message || 'Could not import students');
       }
@@ -984,6 +984,8 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
           handleAssignRep={handleAssignRep}
           handleResetPassword={handleResetPassword}
           handleDeleteStudent={handleDeleteStudent}
+          onRefresh={fetchAdminData}
+          loading={loading}
         />
       )}
 
@@ -1093,7 +1095,10 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
 
       <CredentialsModal
         visible={showCredentialsModal}
-        onClose={() => setShowCredentialsModal(false)}
+        onClose={() => {
+          setShowCredentialsModal(false);
+          fetchAdminData();
+        }}
         importResult={importResult}
         handleCopyCredentials={handleCopyCredentials}
       />
