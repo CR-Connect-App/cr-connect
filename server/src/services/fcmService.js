@@ -3,6 +3,7 @@ import { getMessaging } from 'firebase-admin/messaging';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
+import User from '../models/User.js';
 
 dotenv.config();
 
@@ -122,6 +123,37 @@ export const sendPushToTokens = async (tokens = [], { title, body, data = {}, ty
 
     const response = await messaging.sendEachForMulticast(message);
     console.log(`🔥 FCM Push sent: ${response.successCount} succeeded, ${response.failureCount} failed.`);
+
+    // Cleanup stale tokens if Firebase reports them as invalid / unregistered
+    if (response.failureCount > 0 && response.responses) {
+      const failedTokens = [];
+      response.responses.forEach((resp, idx) => {
+        if (!resp.success) {
+          const errCode = resp.error?.code || '';
+          console.log(`⚠️ Failed token: ${cleanTokens[idx]} - Reason: ${errCode || resp.error?.message}`);
+          if (
+            errCode.includes('registration-token-not-registered') ||
+            errCode.includes('invalid-registration-token') ||
+            errCode.includes('invalid-argument')
+          ) {
+            failedTokens.push(cleanTokens[idx]);
+          }
+        }
+      });
+
+      if (failedTokens.length > 0) {
+        try {
+          await User.updateMany(
+            { fcmTokens: { $in: failedTokens } },
+            { $pull: { fcmTokens: { $in: failedTokens } } }
+          );
+          console.log(`🧹 Cleaned up ${failedTokens.length} stale FCM device token(s) from database`);
+        } catch (cleanupErr) {
+          console.warn('Could not clean up stale tokens:', cleanupErr.message);
+        }
+      }
+    }
+
     return {
       success: true,
       successCount: response.successCount,

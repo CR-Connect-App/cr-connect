@@ -1,6 +1,11 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../services/api';
+import {
+  registerForPushNotifications,
+  unregisterPushNotifications,
+  initPushTokenRefreshListener,
+} from '../services/notifications';
 
 const AuthContext = createContext();
 
@@ -12,6 +17,12 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     loadUserFromStorage();
+    const tokenSub = initPushTokenRefreshListener();
+    return () => {
+      if (tokenSub && typeof tokenSub.remove === 'function') {
+        tokenSub.remove();
+      }
+    };
   }, []);
 
   const loadUserFromStorage = async () => {
@@ -24,6 +35,10 @@ export const AuthProvider = ({ children }) => {
         const parsed = JSON.parse(storedUser);
         setUser(parsed);
         setRole(parsed.role);
+        // Prompt for push notification permissions & sync device token on app launch
+        registerForPushNotifications(false).catch((err) =>
+          console.warn('Push registration on startup:', err.message)
+        );
       }
     } catch (e) {
       console.error('Failed to load auth from storage:', e);
@@ -43,6 +58,12 @@ export const AuthProvider = ({ children }) => {
         setToken(newToken);
         setUser(newUser);
         setRole(newUser.role);
+
+        // Prompt user for notification permission immediately after login
+        registerForPushNotifications(true).catch((err) =>
+          console.warn('Push registration on login:', err.message)
+        );
+
         return { success: true, user: newUser };
       }
       return { success: false, message: res.data.message };
@@ -66,6 +87,11 @@ export const AuthProvider = ({ children }) => {
         setToken(newToken);
         setUser(adminData);
         setRole('superadmin');
+
+        registerForPushNotifications(false).catch((err) =>
+          console.warn('Push registration on admin login:', err.message)
+        );
+
         return { success: true, admin: adminData };
       }
       return { success: false, message: res.data.message };
@@ -99,8 +125,11 @@ export const AuthProvider = ({ children }) => {
   // Logout
   const logout = async () => {
     try {
+      const currentUserId = user?._id || user?.id;
+      await unregisterPushNotifications(currentUserId);
       await AsyncStorage.removeItem('cr_connect_token');
       await AsyncStorage.removeItem('cr_connect_user');
+      await AsyncStorage.removeItem('cr_connect_fcm_token');
       setToken(null);
       setUser(null);
       setRole(null);

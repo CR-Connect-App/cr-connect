@@ -132,6 +132,36 @@ export const dispatchAutomatedNotification = async ({
   }
 };
 
+/**
+ * Dispatch an announcement or alert to all students in a division (matching branch/division)
+ */
+export const sendAnnouncementToDivision = async (branch, division, title, body) => {
+  try {
+    const query = { isActive: true };
+    if (branch) query.branchId = branch;
+    if (division) query.divisionId = division;
+
+    const students = await User.find(query).select('fcmTokens name');
+    const tokens = students.flatMap((student) => student.fcmTokens || []);
+
+    if (tokens.length === 0) {
+      console.log('No active device tokens found for this division.');
+      return { success: true, count: 0 };
+    }
+
+    return await sendPushToTokens(tokens, {
+      title,
+      body,
+      type: 'announcement',
+      data: { branch: String(branch || ''), division: String(division || '') },
+    });
+  } catch (error) {
+    console.error('Error sending announcement to division:', error);
+    return { success: false, error: error.message };
+  }
+};
+
 export default {
   dispatchAutomatedNotification,
+  sendAnnouncementToDivision,
 };

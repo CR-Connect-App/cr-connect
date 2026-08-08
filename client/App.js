@@ -26,12 +26,20 @@ import CommunicationScreen from './src/screens/chat/CommunicationScreen';
 import NotesListScreen from './src/screens/notes/NotesListScreen';
 import AnnouncementsScreen from './src/screens/announcements/AnnouncementsScreen';
 import ProfileScreen from './src/screens/profile/ProfileScreen';
+import { AssignmentsScreen } from './src/screens/assignments/AssignmentsScreen';
+import { PollsScreen } from './src/screens/polls/PollsScreen';
+import { EventsScreen } from './src/screens/events/EventsScreen';
+import { QueriesScreen } from './src/screens/queries/QueriesScreen';
+import { ComplaintsScreen } from './src/screens/complaints/ComplaintsScreen';
+import { LostFoundScreen } from './src/screens/lostfound/LostFoundScreen';
+import { ResourcesScreen } from './src/screens/resources/ResourcesScreen';
 
-// Components
+import * as Notifications from 'expo-notifications';
 import Header from './src/components/Header';
 import NotificationsModal from './src/components/NotificationsModal';
 import api from './src/services/api';
 import { triggerHaptic } from './src/services/haptics';
+import { setupNotificationChannel } from './src/services/notifications';
 
 const MainNavigator = () => {
   const { user, role, loading, isAuthenticated, isSuperAdmin, isAdmin, isCR, isLR } = useAuth();
@@ -53,6 +61,38 @@ const MainNavigator = () => {
       // Non-blocking background unread count fetch
     }
   };
+
+  useEffect(() => {
+    setupNotificationChannel();
+
+    // Listen for incoming notifications when app is in foreground
+    const notifSubscription = Notifications.addNotificationReceivedListener(() => {
+      fetchUnreadCount();
+    });
+
+    // Listen for user tapping a push notification from system tray
+    const responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response?.notification?.request?.content?.data;
+      if (data?.type === 'chat' || data?.channelType) {
+        setCurrentScreen('chat');
+      } else if (data?.type === 'note' || data?.noteId) {
+        setCurrentScreen('notes');
+      } else if (data?.type === 'announcement' || data?.type === 'emergency') {
+        setCurrentScreen('announcements');
+      } else if (data?.type === 'query' || data?.queryId) {
+        setCurrentScreen('queries');
+      } else if (data?.type === 'poll') {
+        setCurrentScreen('polls');
+      } else if (data?.type === 'assignment') {
+        setCurrentScreen('assignments');
+      }
+    });
+
+    return () => {
+      notifSubscription.remove();
+      responseSubscription.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (isSuper) {
@@ -94,6 +134,24 @@ const MainNavigator = () => {
     );
   }
 
+  // Back Header for Sub-screens (Assignments, Polls, Events, Queries, Complaints, LostFound, Resources)
+  const renderSubScreenHeader = (title) => (
+    <View style={[styles.subHeader, { borderBottomColor: colors.border, backgroundColor: colors.backgroundSecondary }]}>
+      <TouchableOpacity
+        style={styles.backBtn}
+        onPress={() => {
+          triggerHaptic('light');
+          setCurrentScreen('dashboard');
+        }}
+      >
+        <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
+        <Text style={[styles.backText, { color: colors.textPrimary }]}>Back</Text>
+      </TouchableOpacity>
+      <Text style={[styles.subHeaderTitle, { color: colors.textPrimary }]}>{title}</Text>
+      <View style={{ width: 60 }} />
+    </View>
+  );
+
   // Render current screen content
   const renderScreenContent = () => {
     if (isSuper) {
@@ -122,6 +180,55 @@ const MainNavigator = () => {
         return <AnnouncementsScreen />;
       case 'profile':
         return <ProfileScreen onChangePassword={() => setShowPasswordChangeModal(true)} />;
+      case 'assignments':
+        return (
+          <View style={{ flex: 1 }}>
+            {renderSubScreenHeader('Assignments & Tasks')}
+            <AssignmentsScreen />
+          </View>
+        );
+      case 'polls':
+        return (
+          <View style={{ flex: 1 }}>
+            {renderSubScreenHeader('Class Polls')}
+            <PollsScreen />
+          </View>
+        );
+      case 'events':
+        return (
+          <View style={{ flex: 1 }}>
+            {renderSubScreenHeader('Events & Workshops')}
+            <EventsScreen />
+          </View>
+        );
+      case 'queries':
+        return (
+          <View style={{ flex: 1 }}>
+            {renderSubScreenHeader('Representative Desk')}
+            <QueriesScreen />
+          </View>
+        );
+      case 'complaints':
+        return (
+          <View style={{ flex: 1 }}>
+            {renderSubScreenHeader('Confidential Grievances')}
+            <ComplaintsScreen />
+          </View>
+        );
+      case 'lostfound':
+        return (
+          <View style={{ flex: 1 }}>
+            {renderSubScreenHeader('Lost & Found Hub')}
+            <LostFoundScreen />
+          </View>
+        );
+      case 'resources':
+        return (
+          <View style={{ flex: 1 }}>
+            {renderSubScreenHeader('Academic Resources')}
+            <ResourcesScreen />
+          </View>
+        );
       default:
         return <DashboardScreen onNavigate={(screen) => setCurrentScreen(screen)} />;
     }
@@ -375,5 +482,30 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     textAlign: 'center',
     letterSpacing: 0.2,
+  },
+  subHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+  },
+  backText: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  subHeaderTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
   },
 });

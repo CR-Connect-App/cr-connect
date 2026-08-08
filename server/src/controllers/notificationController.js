@@ -1,4 +1,5 @@
 import Notification from '../models/Notification.js';
+import User from '../models/User.js';
 
 export const getNotifications = async (req, res) => {
   try {
@@ -39,9 +40,20 @@ export const registerFCMToken = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid or missing FCM token' });
     }
 
-    await req.user.updateOne({
-      $addToSet: { fcmTokens: fcmToken.trim() },
-    });
+    const cleanToken = fcmToken.trim();
+    const user = await User.findById(req.user._id);
+    if (user) {
+      let tokens = Array.isArray(user.fcmTokens) ? user.fcmTokens : [];
+      tokens = tokens.filter((t) => t !== cleanToken);
+      tokens.push(cleanToken);
+
+      if (tokens.length > 3) {
+        tokens = tokens.slice(-3);
+      }
+
+      user.fcmTokens = tokens;
+      await user.save();
+    }
 
     res.json({ success: true, message: 'FCM device push token registered successfully' });
   } catch (err) {

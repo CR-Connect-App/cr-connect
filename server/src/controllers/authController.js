@@ -258,3 +258,71 @@ export const demoLogin = async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+
+// Register FCM Device Push Token (called immediately after login or app startup)
+export const registerFcmToken = async (req, res) => {
+  try {
+    const userId = req.body.userId || req.user?._id;
+    const { fcmToken } = req.body;
+
+    if (!fcmToken || typeof fcmToken !== 'string') {
+      return res.status(400).json({ success: false, message: 'Invalid or missing FCM token' });
+    }
+
+    const cleanToken = fcmToken.trim();
+
+    if (userId) {
+      const user = await User.findById(userId);
+      if (user) {
+        let tokens = Array.isArray(user.fcmTokens) ? user.fcmTokens : [];
+        // Remove token if already present to reposition as most recent
+        tokens = tokens.filter((t) => t !== cleanToken);
+        tokens.push(cleanToken);
+
+        // Cap at 3 most recent active devices per user to prevent bloat
+        if (tokens.length > 3) {
+          tokens = tokens.slice(-3);
+        }
+
+        user.fcmTokens = tokens;
+        await user.save();
+      }
+    }
+
+    res.status(200).json({ success: true, message: 'Token registered successfully' });
+  } catch (error) {
+    console.error('Failed to register FCM token:', error);
+    res.status(500).json({ success: false, error: 'Failed to register token', message: error.message });
+  }
+};
+
+// Remove FCM Device Push Token (called right before logout)
+export const removeFcmToken = async (req, res) => {
+  try {
+    const userId = req.body.userId || req.user?._id;
+    const { fcmToken } = req.body;
+
+    if (!fcmToken) {
+      return res.status(200).json({ success: true, message: 'No token specified' });
+    }
+
+    if (userId) {
+      // $pull removes specifically this device's token
+      await User.findByIdAndUpdate(userId, {
+        $pull: { fcmTokens: fcmToken.trim() },
+      });
+    } else {
+      // If userId wasn't provided, pull this token from whichever user had it
+      await User.updateMany(
+        { fcmTokens: fcmToken.trim() },
+        { $pull: { fcmTokens: fcmToken.trim() } }
+      );
+    }
+
+    res.status(200).json({ success: true, message: 'Token removed successfully' });
+  } catch (error) {
+    console.error('Failed to remove FCM token:', error);
+    res.status(500).json({ success: false, error: 'Failed to remove token', message: error.message });
+  }
+};
+

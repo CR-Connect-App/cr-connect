@@ -1,16 +1,28 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { lightColors, darkColors, typography, spacing } from '../theme/colors';
 import { setHapticsEnabled as setGlobalHaptics, triggerHaptic } from '../services/haptics';
+import { registerForPushNotifications } from '../services/notifications';
 
 const ThemeContext = createContext();
 
-const THEME_STORAGE_KEY = '@cr_connect_theme_mode';
+const THEME_STORAGE_KEY = '@cr_connect_theme_choice';
 const HAPTICS_STORAGE_KEY = '@cr_connect_haptics_pref';
+const PUSH_NOTIFS_KEY = '@cr_connect_push_notifs_pref';
+const IN_APP_NOTIFS_KEY = '@cr_connect_in_app_notifs_pref';
+const TYPING_INDICATOR_KEY = '@cr_connect_typing_indicator_pref';
+const READ_RECEIPTS_KEY = '@cr_connect_read_receipts_pref';
+const FONT_SIZE_KEY = '@cr_connect_font_size_pref';
 
 export const ThemeProvider = ({ children }) => {
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const systemColorScheme = useColorScheme();
+  const [themeMode, setThemeModeState] = useState('system'); // 'light' | 'dark' | 'system'
+  const [pushNotificationsEnabled, setPushNotificationsEnabled] = useState(true);
+  const [inAppNotificationsEnabled, setInAppNotificationsEnabled] = useState(true);
+  const [typingIndicatorEnabled, setTypingIndicatorEnabled] = useState(true);
+  const [readReceiptsEnabled, setReadReceiptsEnabled] = useState(true);
+  const [fontSize, setFontSizeState] = useState('normal'); // 'normal' | 'large' | 'xlarge'
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [hapticsEnabled, setHapticsState] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -23,11 +35,27 @@ export const ThemeProvider = ({ children }) => {
     try {
       const savedTheme = await AsyncStorage.getItem(THEME_STORAGE_KEY);
       if (savedTheme !== null) {
-        setIsDarkMode(savedTheme === 'dark');
+        setThemeModeState(savedTheme);
       }
-      const savedNotifs = await AsyncStorage.getItem('@cr_connect_notifs_pref');
-      if (savedNotifs !== null) {
-        setNotificationsEnabled(savedNotifs === 'true');
+      const savedPushNotifs = await AsyncStorage.getItem(PUSH_NOTIFS_KEY);
+      if (savedPushNotifs !== null) {
+        setPushNotificationsEnabled(savedPushNotifs === 'true');
+      }
+      const savedInAppNotifs = await AsyncStorage.getItem(IN_APP_NOTIFS_KEY);
+      if (savedInAppNotifs !== null) {
+        setInAppNotificationsEnabled(savedInAppNotifs === 'true');
+      }
+      const savedTyping = await AsyncStorage.getItem(TYPING_INDICATOR_KEY);
+      if (savedTyping !== null) {
+        setTypingIndicatorEnabled(savedTyping === 'true');
+      }
+      const savedReceipts = await AsyncStorage.getItem(READ_RECEIPTS_KEY);
+      if (savedReceipts !== null) {
+        setReadReceiptsEnabled(savedReceipts === 'true');
+      }
+      const savedFontSize = await AsyncStorage.getItem(FONT_SIZE_KEY);
+      if (savedFontSize !== null) {
+        setFontSizeState(savedFontSize);
       }
       const savedHaptics = await AsyncStorage.getItem(HAPTICS_STORAGE_KEY);
       if (savedHaptics !== null) {
@@ -42,34 +70,80 @@ export const ThemeProvider = ({ children }) => {
     }
   };
 
-  const toggleDarkMode = async () => {
+  const isDarkMode =
+    themeMode === 'system' ? systemColorScheme === 'dark' : themeMode === 'dark';
+
+  const setThemeMode = async (mode) => {
     try {
-      const nextMode = !isDarkMode;
-      setIsDarkMode(nextMode);
+      setThemeModeState(mode);
       triggerHaptic('medium');
-      await AsyncStorage.setItem(THEME_STORAGE_KEY, nextMode ? 'dark' : 'light');
+      await AsyncStorage.setItem(THEME_STORAGE_KEY, mode);
     } catch (err) {
       console.warn('Error saving theme preference', err);
     }
   };
 
-  const setDarkMode = async (value) => {
+  const toggleDarkMode = async () => {
+    const nextMode = isDarkMode ? 'light' : 'dark';
+    await setThemeMode(nextMode);
+  };
+
+  const togglePushNotifications = async () => {
     try {
-      setIsDarkMode(value);
-      await AsyncStorage.setItem(THEME_STORAGE_KEY, value ? 'dark' : 'light');
+      const next = !pushNotificationsEnabled;
+      setPushNotificationsEnabled(next);
+      triggerHaptic('light');
+      await AsyncStorage.setItem(PUSH_NOTIFS_KEY, next ? 'true' : 'false');
+      if (next) {
+        registerForPushNotifications(true).catch((err) =>
+          console.warn('Push registration on toggle:', err.message)
+        );
+      }
     } catch (err) {
-      console.warn('Error setting theme', err);
+      console.warn('Error saving push notifs preference', err);
     }
   };
 
-  const toggleNotifications = async () => {
+  const toggleInAppNotifications = async () => {
     try {
-      const next = !notificationsEnabled;
-      setNotificationsEnabled(next);
+      const next = !inAppNotificationsEnabled;
+      setInAppNotificationsEnabled(next);
       triggerHaptic('light');
-      await AsyncStorage.setItem('@cr_connect_notifs_pref', next ? 'true' : 'false');
+      await AsyncStorage.setItem(IN_APP_NOTIFS_KEY, next ? 'true' : 'false');
     } catch (err) {
-      console.warn('Error saving notif preference', err);
+      console.warn('Error saving in-app notifs preference', err);
+    }
+  };
+
+  const toggleTypingIndicator = async () => {
+    try {
+      const next = !typingIndicatorEnabled;
+      setTypingIndicatorEnabled(next);
+      triggerHaptic('light');
+      await AsyncStorage.setItem(TYPING_INDICATOR_KEY, next ? 'true' : 'false');
+    } catch (err) {
+      console.warn('Error saving typing indicator preference', err);
+    }
+  };
+
+  const toggleReadReceipts = async () => {
+    try {
+      const next = !readReceiptsEnabled;
+      setReadReceiptsEnabled(next);
+      triggerHaptic('light');
+      await AsyncStorage.setItem(READ_RECEIPTS_KEY, next ? 'true' : 'false');
+    } catch (err) {
+      console.warn('Error saving read receipts preference', err);
+    }
+  };
+
+  const setFontSize = async (size) => {
+    try {
+      setFontSizeState(size);
+      triggerHaptic('light');
+      await AsyncStorage.setItem(FONT_SIZE_KEY, size);
+    } catch (err) {
+      console.warn('Error saving font size preference', err);
     }
   };
 
@@ -97,18 +171,29 @@ export const ThemeProvider = ({ children }) => {
     <ThemeContext.Provider
       value={{
         isDarkMode,
+        themeMode,
+        setThemeMode,
         theme: isDarkMode ? 'dark' : 'light',
         colors: currentColors,
         typography,
         spacing,
         toggleDarkMode,
-        setDarkMode,
-        notificationsEnabled,
-        toggleNotifications,
+        pushNotificationsEnabled,
+        togglePushNotifications,
+        inAppNotificationsEnabled,
+        toggleInAppNotifications,
+        typingIndicatorEnabled,
+        toggleTypingIndicator,
+        readReceiptsEnabled,
+        toggleReadReceipts,
+        fontSize,
+        setFontSize,
         soundEnabled,
         toggleSound,
         hapticsEnabled,
         toggleHaptics,
+        notificationsEnabled: pushNotificationsEnabled,
+        toggleNotifications: togglePushNotifications,
         loading,
       }}
     >
@@ -120,21 +205,31 @@ export const ThemeProvider = ({ children }) => {
 export const useTheme = () => {
   const context = useContext(ThemeContext);
   if (!context) {
-    // Fallback if rendered outside ThemeProvider
     return {
       isDarkMode: false,
+      themeMode: 'system',
+      setThemeMode: () => {},
       theme: 'light',
       colors: lightColors,
       typography,
       spacing,
       toggleDarkMode: () => {},
-      setDarkMode: () => {},
-      notificationsEnabled: true,
-      toggleNotifications: () => {},
+      pushNotificationsEnabled: true,
+      togglePushNotifications: () => {},
+      inAppNotificationsEnabled: true,
+      toggleInAppNotifications: () => {},
+      typingIndicatorEnabled: true,
+      toggleTypingIndicator: () => {},
+      readReceiptsEnabled: true,
+      toggleReadReceipts: () => {},
+      fontSize: 'normal',
+      setFontSize: () => {},
       soundEnabled: true,
       toggleSound: () => {},
       hapticsEnabled: true,
       toggleHaptics: () => {},
+      notificationsEnabled: true,
+      toggleNotifications: () => {},
     };
   }
   return context;

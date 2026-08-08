@@ -7,11 +7,14 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Notifications from 'expo-notifications';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import api from '../../services/api';
+import { registerForPushNotifications } from '../../services/notifications';
 import GlassCard from '../../components/GlassCard';
 import RoleBadge from '../../components/RoleBadge';
 
@@ -26,6 +29,24 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
   const [events, setEvents] = useState([]);
   const [notesCount, setNotesCount] = useState(0);
   const [queriesCount, setQueriesCount] = useState(0);
+  const [notifsGranted, setNotifsGranted] = useState(true);
+
+  const checkNotificationPermission = async () => {
+    if (Platform.OS === 'web') return;
+    try {
+      const { status } = await Notifications.getPermissionsAsync();
+      setNotifsGranted(status === 'granted');
+    } catch (e) {
+      // Non-blocking
+    }
+  };
+
+  const handleEnableNotifications = async () => {
+    const res = await registerForPushNotifications(true);
+    if (res.granted) {
+      setNotifsGranted(true);
+    }
+  };
 
   const fetchData = async () => {
     try {
@@ -54,11 +75,13 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
 
   useEffect(() => {
     fetchData();
+    checkNotificationPermission();
   }, []);
 
   const onRefresh = () => {
     setRefreshing(true);
     fetchData();
+    checkNotificationPermission();
   };
 
   const nav = (screen) => {
@@ -82,6 +105,36 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       showsVerticalScrollIndicator={false}
     >
+      {/* Push Notification Enable Banner (if not allowed) */}
+      {!notifsGranted && Platform.OS !== 'web' && (
+        <TouchableOpacity
+          style={[
+            styles.notifPromptBanner,
+            {
+              backgroundColor: isDarkMode ? 'rgba(90, 75, 218, 0.16)' : 'rgba(90, 75, 218, 0.1)',
+              borderColor: colors.primary,
+            },
+          ]}
+          activeOpacity={0.85}
+          onPress={handleEnableNotifications}
+        >
+          <View style={[styles.notifPromptIcon, { backgroundColor: colors.primary }]}>
+            <Ionicons name="notifications" size={20} color="#FFFFFF" />
+          </View>
+          <View style={{ flex: 1, marginHorizontal: 10 }}>
+            <Text style={[styles.notifPromptTitle, { color: colors.textPrimary }]}>
+              Enable Push Notifications
+            </Text>
+            <Text style={[styles.notifPromptSub, { color: colors.textSecondary }]}>
+              Allow notifications to receive class alerts, notes & messages.
+            </Text>
+          </View>
+          <View style={[styles.notifPromptBtn, { backgroundColor: colors.primary }]}>
+            <Text style={styles.notifPromptBtnText}>Allow</Text>
+          </View>
+        </TouchableOpacity>
+      )}
+
       {/* Welcome Hero Card */}
       <GlassCard style={styles.heroCard}>
         <View style={styles.heroTop}>
@@ -653,6 +706,40 @@ const styles = StyleSheet.create({
   deadlineSub: {
     fontSize: 12,
     marginTop: 4,
+  },
+  notifPromptBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 14,
+  },
+  notifPromptIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifPromptTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  notifPromptSub: {
+    fontSize: 11,
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  notifPromptBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  notifPromptBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });
 

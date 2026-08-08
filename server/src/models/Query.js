@@ -63,6 +63,10 @@ const querySchema = new mongoose.Schema(
       enum: ['open', 'in_progress', 'resolved'],
       default: 'open',
     },
+    isAnonymous: {
+      type: Boolean,
+      default: false,
+    },
     messages: [messageSchema],
     lastActivity: {
       type: Date,

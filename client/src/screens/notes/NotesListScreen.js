@@ -332,7 +332,7 @@ export const NotesListScreen = () => {
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.crSecondary} />
-          <Text style={styles.loadingText}>Loading verified academic resources...</Text>
+          <Text style={styles.loadingText}>Loading verified academic resources from CR/LR...</Text>
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.listContent}>
@@ -371,8 +371,8 @@ export const NotesListScreen = () => {
                         </View>
                         {note.status === 'approved' && (
                           <View style={styles.approvedTag}>
-                            <Ionicons name="checkmark-circle" size={12} color="#10B981" />
-                            <Text style={styles.approvedTagText}>Verified</Text>
+                            <Ionicons name="shield-checkmark" size={12} color="#10B981" />
+                            <Text style={styles.approvedTagText}>Verified by CR/LR</Text>
                           </View>
                         )}
                         {note.isPinned && (

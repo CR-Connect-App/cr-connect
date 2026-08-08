@@ -38,7 +38,28 @@ export const getPrivateQueries = async (req, res) => {
       .populate('messages.senderId', 'name rollNo role avatar')
       .sort({ lastActivity: -1 });
 
-    res.json({ success: true, count: queries.length, queries });
+    // Mask student identity if query is anonymous and viewer is not the student author / superadmin
+    const sanitized = queries.map((q) => {
+      const obj = q.toObject();
+      if (
+        obj.isAnonymous &&
+        req.role !== 'superadmin' &&
+        req.user._id.toString() !== obj.studentId?._id?.toString()
+      ) {
+        obj.studentId = { name: 'Anonymous Student', rollNo: '******', avatar: null };
+        if (Array.isArray(obj.messages)) {
+          obj.messages = obj.messages.map((m) => {
+            if (m.senderRole === 'student') {
+              m.senderId = { name: 'Anonymous Student', rollNo: '******', avatar: null };
+            }
+            return m;
+          });
+        }
+      }
+      return obj;
+    });
+
+    res.json({ success: true, count: sanitized.length, queries: sanitized });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -47,7 +68,7 @@ export const getPrivateQueries = async (req, res) => {
 // Create a new Private Query (Student -> CR or Student -> LR)
 export const createPrivateQuery = async (req, res) => {
   try {
-    const { subject, message, targetRole } = req.body; // targetRole: 'cr' or 'lr'
+    const { subject, message, targetRole, isAnonymous } = req.body; // targetRole: 'cr' or 'lr'
     if (!subject || !message || !targetRole) {
       return res.status(400).json({ success: false, message: 'Subject, initial message, and target role are required' });
     }
@@ -71,6 +92,8 @@ export const createPrivateQuery = async (req, res) => {
       });
     }
 
+    const isAnon = isAnonymous === true || isAnonymous === 'true';
+
     const query = await Query.create({
       subject: subject.trim(),
       studentId: req.user._id,
@@ -78,6 +101,7 @@ export const createPrivateQuery = async (req, res) => {
       assignedRepId: repId,
       divisionId: division._id,
       status: 'open',
+      isAnonymous: isAnon,
       lastActivity: new Date(),
       messages: [
         {
@@ -89,10 +113,11 @@ export const createPrivateQuery = async (req, res) => {
     });
 
     // Automatically notify representative via DB and Push
+    const senderDisplayName = isAnon ? 'Anonymous Student' : req.user.name;
     dispatchAutomatedNotification({
       targetUserIds: [repId],
       title: `📩 New Private Query (${targetRole.toUpperCase()})`,
-      message: `${req.user.name}: "${subject}"`,
+      message: `${senderDisplayName}: "${subject}"`,
       type: 'query',
       relatedId: query._id,
       dataPayload: { queryId: String(query._id) },
@@ -147,7 +172,24 @@ export const sendMessageToQuery = async (req, res) => {
       .populate('assignedRepId', 'name rollNo role avatar')
       .populate('messages.senderId', 'name rollNo role avatar');
 
-    res.json({ success: true, query: populated });
+    const obj = populated.toObject();
+    if (
+      obj.isAnonymous &&
+      req.role !== 'superadmin' &&
+      req.user._id.toString() !== obj.studentId?._id?.toString()
+    ) {
+      obj.studentId = { name: 'Anonymous Student', rollNo: '******', avatar: null };
+      if (Array.isArray(obj.messages)) {
+        obj.messages = obj.messages.map((m) => {
+          if (m.senderRole === 'student') {
+            m.senderId = { name: 'Anonymous Student', rollNo: '******', avatar: null };
+          }
+          return m;
+        });
+      }
+    }
+
+    res.json({ success: true, query: obj });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
