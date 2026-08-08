@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,18 +11,25 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 
 export const ChangePasswordScreen = ({ onComplete }) => {
   const { changePassword, user, logout } = useAuth();
   const { colors, isDarkMode } = useTheme();
-  const [oldPassword, setOldPassword] = useState('');
+
+  // If first login, pre-fill default roll number password
+  const [oldPassword, setOldPassword] = useState(user?.isFirstLogin ? (user?.rollNo || '') : '');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (user?.isFirstLogin && user?.rollNo && !oldPassword) {
+      setOldPassword(user.rollNo);
+    }
+  }, [user]);
 
   // Live password checklist validation
   const hasMinLength = newPassword.length >= 6;
@@ -31,7 +38,8 @@ export const ChangePasswordScreen = ({ onComplete }) => {
 
   const handleSubmit = async () => {
     setErrorMessage('');
-    if (!oldPassword || !newPassword || !confirmPassword) {
+    const currentPass = (oldPassword || '').trim() || (user?.isFirstLogin ? (user?.rollNo || '').trim() : '');
+    if (!currentPass || !newPassword || !confirmPassword) {
       setErrorMessage('Please fill in all required password fields');
       return;
     }
@@ -49,7 +57,7 @@ export const ChangePasswordScreen = ({ onComplete }) => {
     }
 
     setSubmitting(true);
-    const res = await changePassword(oldPassword.trim(), newPassword.trim());
+    const res = await changePassword(currentPass, newPassword.trim());
     setSubmitting(false);
 
     if (res.success) {
@@ -60,47 +68,76 @@ export const ChangePasswordScreen = ({ onComplete }) => {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-      <GlassCard style={styles.card}>
+    <ScrollView
+      contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}
+      showsVerticalScrollIndicator={false}
+    >
+      <GlassCard style={[styles.card, { borderColor: colors.border }]}>
         {/* Shield Icon Badge */}
-        <View style={styles.iconCircle}>
+        <View
+          style={[
+            styles.iconCircle,
+            {
+              backgroundColor: isDarkMode ? 'rgba(90, 75, 218, 0.25)' : 'rgba(90, 75, 218, 0.12)',
+              borderColor: isDarkMode ? 'rgba(90, 75, 218, 0.5)' : 'rgba(90, 75, 218, 0.3)',
+            },
+          ]}
+        >
           <Ionicons name="shield-checkmark" size={32} color={colors.primary} />
         </View>
 
-        <Text style={styles.title}>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>
           {user?.isFirstLogin ? 'First Login Security Setup' : 'Change Account Password'}
         </Text>
 
-        <Text style={styles.subtitle}>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           {user?.isFirstLogin
             ? `Welcome ${user?.name || 'Student'}! For account protection, please change your default Roll Number password before continuing.`
             : 'Enter your current password followed by your new password.'}
         </Text>
 
         {user?.isFirstLogin && (
-          <View style={styles.infoBanner}>
-            <Ionicons name="information-circle-outline" size={18} color={colors.info} style={{ marginRight: 8 }} />
-            <Text style={styles.infoBannerText}>
-              Default Password: <Text style={{ fontWeight: '800', color: colors.textPrimary }}>{user?.rollNo}</Text>
+          <View
+            style={[
+              styles.infoBanner,
+              {
+                backgroundColor: isDarkMode ? 'rgba(46, 144, 250, 0.16)' : 'rgba(46, 144, 250, 0.1)',
+                borderColor: isDarkMode ? 'rgba(46, 144, 250, 0.4)' : 'rgba(46, 144, 250, 0.25)',
+              },
+            ]}
+          >
+            <Ionicons name="information-circle" size={20} color={colors.info} style={{ marginRight: 8 }} />
+            <Text style={[styles.infoBannerText, { color: colors.textPrimary }]}>
+              Default Password:{' '}
+              <Text style={{ fontWeight: '800', color: colors.info }}>{user?.rollNo}</Text>{' '}
+              <Text style={{ fontSize: 11, color: colors.textSecondary }}>(Auto-filled)</Text>
             </Text>
           </View>
         )}
 
         {errorMessage ? (
-          <View style={styles.errorBox}>
+          <View style={[styles.errorBox, { backgroundColor: colors.dangerTint }]}>
             <Ionicons name="alert-circle" size={18} color={colors.danger} style={{ marginRight: 6 }} />
-            <Text style={styles.errorText}>{errorMessage}</Text>
+            <Text style={[styles.errorText, { color: colors.danger }]}>{errorMessage}</Text>
           </View>
         ) : null}
 
         {/* 1. CURRENT PASSWORD */}
-        <Text style={styles.label}>
-          {user?.isFirstLogin ? 'CURRENT PASSWORD (ROLL NUMBER) *' : 'CURRENT PASSWORD *'}
+        <Text style={[styles.label, { color: colors.textSecondary }]}>
+          {user?.isFirstLogin ? 'CURRENT PASSWORD (DEFAULT: ROLL NUMBER) *' : 'CURRENT PASSWORD *'}
         </Text>
-        <View style={styles.inputWrapper}>
+        <View
+          style={[
+            styles.inputWrapper,
+            {
+              backgroundColor: isDarkMode ? colors.cardSecondary : '#F8FAFC',
+              borderColor: colors.border,
+            },
+          ]}
+        >
           <Ionicons name="lock-closed-outline" size={18} color={colors.textSecondary} style={styles.inputIcon} />
           <TextInput
-            style={styles.input}
+            style={[styles.input, { color: colors.textPrimary }]}
             placeholder={user?.isFirstLogin ? `Default (${user?.rollNo || 'Roll No'})` : 'Enter current password'}
             placeholderTextColor={colors.textMuted}
             secureTextEntry={!showPassword}
@@ -113,11 +150,19 @@ export const ChangePasswordScreen = ({ onComplete }) => {
         </View>
 
         {/* 2. NEW PASSWORD */}
-        <Text style={styles.label}>NEW PASSWORD *</Text>
-        <View style={styles.inputWrapper}>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>NEW PASSWORD *</Text>
+        <View
+          style={[
+            styles.inputWrapper,
+            {
+              backgroundColor: isDarkMode ? colors.cardSecondary : '#F8FAFC',
+              borderColor: colors.border,
+            },
+          ]}
+        >
           <Ionicons name="key-outline" size={18} color={colors.textSecondary} style={styles.inputIcon} />
           <TextInput
-            style={styles.input}
+            style={[styles.input, { color: colors.textPrimary }]}
             placeholder="At least 6 characters"
             placeholderTextColor={colors.textMuted}
             secureTextEntry={!showPassword}
@@ -127,11 +172,19 @@ export const ChangePasswordScreen = ({ onComplete }) => {
         </View>
 
         {/* 3. CONFIRM PASSWORD */}
-        <Text style={styles.label}>CONFIRM NEW PASSWORD *</Text>
-        <View style={styles.inputWrapper}>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>CONFIRM NEW PASSWORD *</Text>
+        <View
+          style={[
+            styles.inputWrapper,
+            {
+              backgroundColor: isDarkMode ? colors.cardSecondary : '#F8FAFC',
+              borderColor: colors.border,
+            },
+          ]}
+        >
           <Ionicons name="checkmark-circle-outline" size={18} color={colors.textSecondary} style={styles.inputIcon} />
           <TextInput
-            style={styles.input}
+            style={[styles.input, { color: colors.textPrimary }]}
             placeholder="Re-enter new password"
             placeholderTextColor={colors.textMuted}
             secureTextEntry={!showPassword}
@@ -141,14 +194,30 @@ export const ChangePasswordScreen = ({ onComplete }) => {
         </View>
 
         {/* Password Strength Checklist (Material You Spec) */}
-        <View style={styles.checklistRow}>
+        <View
+          style={[
+            styles.checklistRow,
+            {
+              backgroundColor: isDarkMode ? colors.cardSecondary : '#F8FAFC',
+              borderColor: colors.border,
+            },
+          ]}
+        >
           <View style={styles.checkItem}>
             <Ionicons
               name={hasMinLength ? 'checkmark-circle' : 'ellipse-outline'}
               size={14}
               color={hasMinLength ? colors.success : colors.textMuted}
             />
-            <Text style={[styles.checkText, hasMinLength && styles.checkTextActive]}>6+ characters</Text>
+            <Text
+              style={[
+                styles.checkText,
+                { color: hasMinLength ? colors.success : colors.textMuted },
+                hasMinLength && styles.checkTextActive,
+              ]}
+            >
+              6+ characters
+            </Text>
           </View>
           <View style={styles.checkItem}>
             <Ionicons
@@ -156,7 +225,15 @@ export const ChangePasswordScreen = ({ onComplete }) => {
               size={14}
               color={hasNumber ? colors.success : colors.textMuted}
             />
-            <Text style={[styles.checkText, hasNumber && styles.checkTextActive]}>Contains number</Text>
+            <Text
+              style={[
+                styles.checkText,
+                { color: hasNumber ? colors.success : colors.textMuted },
+                hasNumber && styles.checkTextActive,
+              ]}
+            >
+              Contains number
+            </Text>
           </View>
           <View style={styles.checkItem}>
             <Ionicons
@@ -164,13 +241,25 @@ export const ChangePasswordScreen = ({ onComplete }) => {
               size={14}
               color={isMatch ? colors.success : colors.textMuted}
             />
-            <Text style={[styles.checkText, isMatch && styles.checkTextActive]}>Passwords match</Text>
+            <Text
+              style={[
+                styles.checkText,
+                { color: isMatch ? colors.success : colors.textMuted },
+                isMatch && styles.checkTextActive,
+              ]}
+            >
+              Passwords match
+            </Text>
           </View>
         </View>
 
         {/* Full Rounded Android Primary Button */}
         <TouchableOpacity
-          style={[styles.submitButton, submitting && { opacity: 0.6 }]}
+          style={[
+            styles.submitButton,
+            { backgroundColor: colors.primary, shadowColor: colors.primary },
+            submitting && { opacity: 0.6 },
+          ]}
           onPress={handleSubmit}
           disabled={submitting}
           activeOpacity={0.8}
@@ -189,7 +278,7 @@ export const ChangePasswordScreen = ({ onComplete }) => {
 
         {/* Cancel / Logout option */}
         <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-          <Text style={styles.logoutText}>Cancel & Sign Out</Text>
+          <Text style={[styles.logoutText, { color: colors.textMuted }]}>Cancel & Sign Out</Text>
         </TouchableOpacity>
       </GlassCard>
     </ScrollView>
@@ -199,7 +288,6 @@ export const ChangePasswordScreen = ({ onComplete }) => {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -212,29 +300,24 @@ const styles = StyleSheet.create({
     padding: 24,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   iconCircle: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: 'rgba(90, 75, 218, 0.15)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(90, 75, 218, 0.3)',
   },
   title: {
     fontSize: 20,
     fontWeight: '800',
-    color: colors.textPrimary,
     marginBottom: 6,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 13,
-    color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 19,
     marginBottom: 18,
@@ -242,22 +325,19 @@ const styles = StyleSheet.create({
   infoBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(46, 144, 250, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(46, 144, 250, 0.3)',
     borderRadius: 14,
     padding: 12,
     marginBottom: 16,
     width: '100%',
   },
   infoBannerText: {
-    color: colors.textPrimary,
     fontSize: 12,
+    flex: 1,
   },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.dangerTint,
     padding: 10,
     borderRadius: 12,
     borderWidth: 1,
@@ -266,14 +346,12 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   errorText: {
-    color: colors.danger,
     fontSize: 12,
     flex: 1,
   },
   label: {
     fontSize: 10,
     fontWeight: '800',
-    color: colors.textSecondary,
     alignSelf: 'flex-start',
     marginBottom: 6,
     letterSpacing: 0.6,
@@ -282,10 +360,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    backgroundColor: colors.cardSecondary,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
     marginBottom: 14,
     paddingHorizontal: 14,
   },
@@ -294,7 +370,6 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    color: colors.textPrimary,
     paddingVertical: 12,
     fontSize: 14,
   },
@@ -306,11 +381,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     width: '100%',
     marginVertical: 10,
-    backgroundColor: colors.cardSecondary,
     padding: 10,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   checkItem: {
     flexDirection: 'row',
@@ -319,22 +392,18 @@ const styles = StyleSheet.create({
   },
   checkText: {
     fontSize: 10,
-    color: colors.textMuted,
     fontWeight: '500',
   },
   checkTextActive: {
-    color: colors.success,
     fontWeight: '700',
   },
   submitButton: {
     width: '100%',
-    backgroundColor: colors.primary,
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 12,
-    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -354,7 +423,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   logoutText: {
-    color: colors.textMuted,
     fontSize: 13,
     fontWeight: '600',
   },

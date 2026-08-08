@@ -39,7 +39,11 @@ import Header from './src/components/Header';
 import NotificationsModal from './src/components/NotificationsModal';
 import api from './src/services/api';
 import { triggerHaptic } from './src/services/haptics';
-import { setupNotificationChannel } from './src/services/notifications';
+import {
+  setupNotificationChannel,
+  setActiveScreen,
+  dismissAllDeliveredNotifications,
+} from './src/services/notifications';
 
 const MainNavigator = () => {
   const { user, role, loading, isAuthenticated, isSuperAdmin, isAdmin, isCR, isLR } = useAuth();
@@ -49,6 +53,11 @@ const MainNavigator = () => {
   const [showPasswordChangeModal, setShowPasswordChangeModal] = useState(false);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+
+  // Sync active screen to notification service
+  useEffect(() => {
+    setActiveScreen(currentScreen);
+  }, [currentScreen]);
 
   const fetchUnreadCount = async () => {
     if (!isAuthenticated || isSuper) return;
@@ -64,6 +73,7 @@ const MainNavigator = () => {
 
   useEffect(() => {
     setupNotificationChannel();
+    dismissAllDeliveredNotifications();
 
     // Listen for incoming notifications when app is in foreground
     const notifSubscription = Notifications.addNotificationReceivedListener(() => {
@@ -72,6 +82,7 @@ const MainNavigator = () => {
 
     // Listen for user tapping a push notification from system tray
     const responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      dismissAllDeliveredNotifications();
       const data = response?.notification?.request?.content?.data;
       if (data?.type === 'chat' || data?.channelType) {
         setCurrentScreen('chat');

@@ -3,13 +3,54 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from './api';
 
-// Set standard foreground presentation behavior
+let currentActiveScreen = null;
+
+/**
+ * Update the currently active screen in the app
+ * @param {string} screenName
+ */
+export const setActiveScreen = (screenName) => {
+  currentActiveScreen = screenName;
+};
+
+export const getActiveScreen = () => currentActiveScreen;
+
+/**
+ * Dismiss all delivered notifications from the status bar / tray
+ */
+export const dismissAllDeliveredNotifications = async () => {
+  try {
+    if (Platform.OS !== 'web') {
+      await Notifications.dismissAllNotificationsAsync();
+      await Notifications.setBadgeCountAsync(0);
+    }
+  } catch (e) {
+    // Non-blocking
+  }
+};
+
+// Set dynamic foreground presentation behavior
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
+  handleNotification: async (notification) => {
+    const data = notification?.request?.content?.data;
+    const isChat = data?.type === 'chat' || !!data?.channelType || data?.screen === 'chat';
+
+    // 1. If currently inside the chat screen, do not show any notification/sound for chat messages
+    if (currentActiveScreen === 'chat' && isChat) {
+      return {
+        shouldShowAlert: false,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+      };
+    }
+
+    // 2. On all other screens, display notification
+    return {
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+    };
+  },
 });
 
 /**
