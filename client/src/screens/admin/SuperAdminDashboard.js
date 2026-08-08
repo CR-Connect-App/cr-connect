@@ -95,26 +95,51 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
       setLoading(true);
       const [statsRes, collegesRes, branchesRes, divsRes, subsRes, studentsRes, annRes] =
         await Promise.all([
-          api.get('/admin/stats').catch(() => ({ data: { data: null } })),
-          api.get('/colleges').catch(() => ({ data: { data: [] } })),
-          api.get('/admin/branches').catch(() => ({ data: { data: [] } })),
-          api.get('/admin/divisions').catch(() => ({ data: { data: [] } })),
-          api.get('/admin/subjects').catch(() => ({ data: { data: [] } })),
-          api.get('/admin/students').catch(() => ({ data: { data: [] } })),
-          api.get('/announcements').catch(() => ({ data: { data: [] } })),
+          api.get('/admin/stats').catch((err) => {
+            console.warn('Failed to fetch /admin/stats:', err.message);
+            return { data: {} };
+          }),
+          api.get('/admin/colleges').catch((err) => {
+            console.warn('Failed to fetch /admin/colleges:', err.message);
+            return { data: {} };
+          }),
+          api.get('/admin/branches').catch((err) => {
+            console.warn('Failed to fetch /admin/branches:', err.message);
+            return { data: {} };
+          }),
+          api.get('/admin/divisions').catch((err) => {
+            console.warn('Failed to fetch /admin/divisions:', err.message);
+            return { data: {} };
+          }),
+          api.get('/admin/subjects').catch((err) => {
+            console.warn('Failed to fetch /admin/subjects:', err.message);
+            return { data: {} };
+          }),
+          api.get('/admin/students').catch((err) => {
+            console.warn('Failed to fetch /admin/students:', err.message);
+            return { data: {} };
+          }),
+          api.get('/announcements').catch((err) => {
+            console.warn('Failed to fetch /announcements:', err.message);
+            return { data: {} };
+          }),
         ]);
 
-      setStats(statsRes.data.data);
-      const cList = collegesRes.data.data || [];
-      const bList = branchesRes.data.data || [];
-      const dList = divsRes.data.data || [];
+      const statsData = statsRes.data?.stats || statsRes.data?.data || null;
+      const cList = collegesRes.data?.colleges || collegesRes.data?.data || [];
+      const bList = branchesRes.data?.branches || branchesRes.data?.data || [];
+      const dList = divsRes.data?.divisions || divsRes.data?.data || [];
+      const sList = subsRes.data?.subjects || subsRes.data?.data || [];
+      const stList = studentsRes.data?.students || studentsRes.data?.data || [];
+      const aList = annRes.data?.announcements || annRes.data?.data || [];
 
+      setStats(statsData);
       setColleges(cList);
       setBranches(bList);
       setDivisions(dList);
-      setSubjects(subsRes.data.data || []);
-      setStudents(studentsRes.data.data || []);
-      setAnnouncements(annRes.data.data || []);
+      setSubjects(sList);
+      setStudents(stList);
+      setAnnouncements(aList);
 
       // Auto-select first college if available and not selected
       if (cList.length > 0 && !selectedCollegeId) {

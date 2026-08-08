@@ -341,8 +341,8 @@ const SlidingBottomNavBar = ({ tabs, currentScreen, onSelectTab, colors, isDarkM
                 transform: [
                   {
                     translateX: slideAnim.interpolate({
-                      inputRange: tabs.map((_, i) => i),
-                      outputRange: tabs.map((_, i) => i * tabWidth),
+                      inputRange: tabs.length > 1 ? tabs.map((_, i) => i) : [0, 1],
+                      outputRange: tabs.length > 1 ? tabs.map((_, i) => i * tabWidth) : [0, tabWidth || 1],
                     }),
                   },
                 ],
