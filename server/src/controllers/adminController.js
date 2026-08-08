@@ -391,19 +391,43 @@ export const bulkImportStudents = async (req, res) => {
     const skipped = [];
     const errors = [];
 
+    const allowedGenders = ['male', 'female', 'other'];
+
     for (const item of students) {
       const rollNo = (item.rollNo || item.roll_no || item['Roll No'] || item['rollNo'] || '').toString().toUpperCase().trim();
       const studentName = (item.studentName || item.name || item['Student Name'] || item['studentName'] || item['Name'] || '').toString().trim();
       const rawSr = item.srNo !== undefined ? item.srNo : item.sr_no !== undefined ? item.sr_no : item['Sr. No.'] !== undefined ? item['Sr. No.'] : item['Sr No'];
       const srNo = rawSr !== undefined && rawSr !== '' ? Number(rawSr) : undefined;
+      const rawGender = (item.gender || item.Sex || item.sex || item['Gender'] || '').toString().trim().toLowerCase();
 
       if (!rollNo || !studentName) {
-        errors.push({ item, reason: 'Missing Roll No or Student Name' });
+        errors.push({ item, srNo, rollNo, studentName, reason: 'Missing Roll No or Student Name' });
+        continue;
+      }
+
+      let normalizedGender = '';
+      if (['male', 'm', 'm.', 'boy', 'man'].includes(rawGender)) {
+        normalizedGender = 'male';
+      } else if (['female', 'f', 'f.', 'girl', 'woman'].includes(rawGender)) {
+        normalizedGender = 'female';
+      } else if (['other', 'others', 'o', 'non-binary', 'transgender'].includes(rawGender)) {
+        normalizedGender = 'other';
+      }
+
+      if (!allowedGenders.includes(normalizedGender)) {
+        errors.push({
+          srNo,
+          rollNo,
+          studentName,
+          reason: rawGender
+            ? `Invalid Gender "${item.gender}" (Must be Male, Female, or Other)`
+            : 'Gender is required (Male, Female, or Other)',
+        });
         continue;
       }
 
       if (existingRollSet.has(rollNo)) {
-        skipped.push({ rollNo, studentName, reason: 'Roll No already exists' });
+        skipped.push({ srNo, rollNo, studentName, reason: 'Roll No already exists in college' });
         continue;
       }
 
@@ -415,12 +439,12 @@ export const bulkImportStudents = async (req, res) => {
         rollNo,
         srNo: !isNaN(srNo) ? srNo : undefined,
         dob: item.dob || item.birthDate || '',
-        gender: item.gender ? item.gender.toLowerCase() : 'unspecified',
+        gender: normalizedGender,
         collegeId,
         branchId,
         divisionId,
         semester: targetSemester,
-        password: rollNo, // Default password = Roll Number
+        password: rollNo, // Default password = Roll Number (hashed on save)
         isFirstLogin: true,
         role: 'student',
       });
@@ -431,6 +455,7 @@ export const bulkImportStudents = async (req, res) => {
         srNo: user.srNo,
         rollNo: user.rollNo,
         name: user.name,
+        gender: user.gender,
         defaultPassword: rollNo,
         divisionId: user.divisionId,
         semester: user.semester,

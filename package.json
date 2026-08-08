@@ -23,5 +23,9 @@
     "firebase"
   ],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "expo": "^57.0.11",
+    "react-dom": "19.2.3"
+  }
 }

@@ -111,7 +111,7 @@ export const registerForPushNotifications = async (showSettingsPrompt = false) =
           const parsed = JSON.parse(storedUser);
           effectiveUserId = parsed._id || parsed.id;
         }
-      } catch (e) {}
+      } catch (e) { }
 
       // Register with CR Connect backend across auth & notification endpoints
       try {
@@ -148,7 +148,7 @@ export const unregisterPushNotifications = async (userId = null) => {
           const parsed = JSON.parse(storedUser);
           effectiveUserId = parsed._id || parsed.id;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     if (token) {
@@ -182,7 +182,7 @@ export const initPushTokenRefreshListener = () => {
             const parsed = JSON.parse(storedUser);
             effectiveUserId = parsed._id || parsed.id;
           }
-        } catch (e) {}
+        } catch (e) { }
 
         try {
           await Promise.allSettled([
