@@ -1,6 +1,5 @@
 import { Platform, Linking, Alert } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import * as Device from 'expo-device';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from './api';
 
@@ -170,7 +169,8 @@ export const unregisterPushNotifications = async (userId = null) => {
  */
 export const initPushTokenRefreshListener = () => {
   try {
-    const subscription = Notifications.addPushTokenListener(async ({ data: newToken }) => {
+    const subscription = Notifications.addPushTokenListener(async (tokenData) => {
+      const newToken = typeof tokenData === 'string' ? tokenData : tokenData?.data;
       if (newToken && typeof newToken === 'string') {
         console.log('🔄 Push token refreshed by system:', newToken);
         await AsyncStorage.setItem('cr_connect_fcm_token', newToken);
@@ -202,9 +202,11 @@ export const initPushTokenRefreshListener = () => {
   }
 };
 
-export default {
+const NotificationService = {
   setupNotificationChannel,
   registerForPushNotifications,
   unregisterPushNotifications,
   initPushTokenRefreshListener,
 };
+
+export default NotificationService;
