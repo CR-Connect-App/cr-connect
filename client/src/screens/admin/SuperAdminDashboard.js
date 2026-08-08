@@ -683,6 +683,8 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
   const handleAssignRep = async (divisionId, studentId, roleType) => {
     try {
       const res = await api.post(`/admin/divisions/${divisionId}/assign-rep`, {
+        divisionId,
+        userId: studentId,
         studentId,
         roleType,
       });

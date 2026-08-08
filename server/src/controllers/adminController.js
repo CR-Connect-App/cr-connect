@@ -244,7 +244,7 @@ export const deleteDivision = async (req, res) => {
 export const assignRepresentative = async (req, res) => {
   try {
     const divisionId = req.body.divisionId || req.params.id;
-    const userId = req.body.userId;
+    const userId = req.body.userId || req.body.studentId;
     const roleType = (req.body.roleType || req.body.role || '').toLowerCase(); // roleType: 'cr' or 'lr'
     if (!divisionId || !userId || !roleType) {
       return res.status(400).json({ success: false, message: 'divisionId, userId, and roleType are required' });
