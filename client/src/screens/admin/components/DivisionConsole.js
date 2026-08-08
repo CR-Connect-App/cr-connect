@@ -213,25 +213,9 @@ export const DivisionConsole = ({
 
       {/* 👥 STUDENTS IN THIS CLASS */}
       <View style={styles.sectionHeaderRow}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={[styles.subSectionTitle, { color: colors.textSecondary }]}>
-            👥 STUDENT ROSTER ({divisionStudents.length})
-          </Text>
-          {onRefresh && (
-            <TouchableOpacity
-              onPress={onRefresh}
-              style={{ padding: 4 }}
-              activeOpacity={0.7}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Ionicons
-                name="refresh"
-                size={16}
-                color={colors.primary}
-              />
-            </TouchableOpacity>
-          )}
-        </View>
+        <Text style={[styles.subSectionTitle, { color: colors.textSecondary }]}>
+          👥 STUDENT ROSTER ({divisionStudents.length})
+        </Text>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <TouchableOpacity
             style={[styles.addSmallBtn, { backgroundColor: '#10B981' }]}

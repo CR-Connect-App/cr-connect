@@ -3,6 +3,7 @@ import {
   View,
   Text,
   ScrollView,
+  RefreshControl,
   TouchableOpacity,
   ActivityIndicator,
   Alert,
@@ -53,6 +54,16 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
   const [students, setStudents] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onPullRefresh = async () => {
+    try {
+      setRefreshing(true);
+      await fetchAdminData();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Top mode: 'hierarchy' | 'announcements' | 'overview'
   const [mainTab, setMainTab] = useState(defaultTab);
@@ -838,6 +849,14 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onPullRefresh}
+          colors={[colors.primary]}
+          tintColor={colors.primary}
+        />
+      }
     >
       {/* Header Banner */}
       <View style={styles.header}>
