@@ -14,15 +14,18 @@ const userSchema = new mongoose.Schema(
       trim: true,
       uppercase: true,
     },
+    srNo: {
+      type: Number,
+    },
     dob: {
-      type: String, // Format: DD/MM/YYYY
-      required: true,
+      type: String, // Optional format: DD/MM/YYYY
       trim: true,
+      default: '',
     },
     gender: {
       type: String,
-      enum: ['male', 'female', 'other'],
-      required: true,
+      enum: ['male', 'female', 'other', 'unspecified'],
+      default: 'unspecified',
       lowercase: true,
     },
     collegeId: {

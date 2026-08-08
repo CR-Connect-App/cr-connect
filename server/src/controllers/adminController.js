@@ -334,24 +334,25 @@ export const getStudents = async (req, res) => {
 
 export const createStudent = async (req, res) => {
   try {
-    const { name, rollNo, dob, gender, collegeId, branchId, divisionId, semester, email, phone } = req.body;
-    if (!name || !rollNo || !gender || !collegeId || !branchId || !divisionId || !semester) {
-      return res.status(400).json({ success: false, message: 'Name, Roll Number, Gender, and Division are required' });
+    const { name, rollNo, dob, gender, collegeId, branchId, divisionId, semester, email, phone, srNo } = req.body;
+    if (!name || !rollNo || !collegeId || !branchId || !divisionId || !semester) {
+      return res.status(400).json({ success: false, message: 'Name, Roll Number, and Division are required' });
     }
 
-    const exists = await User.findOne({ collegeId, rollNo: rollNo.toUpperCase().trim() });
-    if (exists) {
-      return res.status(400).json({ success: false, message: `Student with Roll No ${rollNo} already exists in this college` });
-    }
-
-    // Default password = Roll Number (e.g. SY25CPE050)
     const formattedRollNo = rollNo.toUpperCase().trim();
+    const exists = await User.findOne({ collegeId, rollNo: formattedRollNo });
+    if (exists) {
+      return res.status(400).json({ success: false, message: `Student with Roll No ${formattedRollNo} already exists in this college` });
+    }
+
+    // Default password = Roll Number (e.g. TY2627CPE001)
     const student = await User.create({
       name: name.trim(),
       rollNo: formattedRollNo,
-      dob: dob?.trim() || '01/01/2005',
+      srNo: srNo ? Number(srNo) : undefined,
+      dob: dob?.trim() || '',
       password: formattedRollNo, // Default password = Roll Number, Pre-save hook hashes it
-      gender: gender.toLowerCase(),
+      gender: gender ? gender.toLowerCase() : 'unspecified',
       collegeId,
       branchId,
       divisionId,
@@ -363,6 +364,89 @@ export const createStudent = async (req, res) => {
     });
 
     res.status(201).json({ success: true, student });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const bulkImportStudents = async (req, res) => {
+  try {
+    const { collegeId, branchId, divisionId, semester, students } = req.body;
+    if (!collegeId || !branchId || !divisionId || !students || !Array.isArray(students) || students.length === 0) {
+      return res.status(400).json({ success: false, message: 'College, Branch, Division, and student records are required' });
+    }
+
+    const division = await Division.findById(divisionId);
+    if (!division) {
+      return res.status(404).json({ success: false, message: 'Selected division not found' });
+    }
+
+    const targetSemester = semester ? Number(semester) : division.semester;
+
+    // Fetch existing roll numbers for this college
+    const existingUsers = await User.find({ collegeId }, 'rollNo');
+    const existingRollSet = new Set(existingUsers.map((u) => u.rollNo.toUpperCase().trim()));
+
+    const imported = [];
+    const skipped = [];
+    const errors = [];
+
+    for (const item of students) {
+      const rollNo = (item.rollNo || item.roll_no || item['Roll No'] || item['rollNo'] || '').toString().toUpperCase().trim();
+      const studentName = (item.studentName || item.name || item['Student Name'] || item['studentName'] || item['Name'] || '').toString().trim();
+      const rawSr = item.srNo !== undefined ? item.srNo : item.sr_no !== undefined ? item.sr_no : item['Sr. No.'] !== undefined ? item['Sr. No.'] : item['Sr No'];
+      const srNo = rawSr !== undefined && rawSr !== '' ? Number(rawSr) : undefined;
+
+      if (!rollNo || !studentName) {
+        errors.push({ item, reason: 'Missing Roll No or Student Name' });
+        continue;
+      }
+
+      if (existingRollSet.has(rollNo)) {
+        skipped.push({ rollNo, studentName, reason: 'Roll No already exists' });
+        continue;
+      }
+
+      // Add to set to avoid duplicates within same uploaded file
+      existingRollSet.add(rollNo);
+
+      const user = new User({
+        name: studentName,
+        rollNo,
+        srNo: !isNaN(srNo) ? srNo : undefined,
+        dob: item.dob || item.birthDate || '',
+        gender: item.gender ? item.gender.toLowerCase() : 'unspecified',
+        collegeId,
+        branchId,
+        divisionId,
+        semester: targetSemester,
+        password: rollNo, // Default password = Roll Number
+        isFirstLogin: true,
+        role: 'student',
+      });
+
+      await user.save();
+      imported.push({
+        _id: user._id,
+        srNo: user.srNo,
+        rollNo: user.rollNo,
+        name: user.name,
+        defaultPassword: rollNo,
+        divisionId: user.divisionId,
+        semester: user.semester,
+      });
+    }
+
+    res.status(201).json({
+      success: true,
+      message: `Successfully imported ${imported.length} students. ${skipped.length} skipped. ${errors.length} invalid.`,
+      importedCount: imported.length,
+      skippedCount: skipped.length,
+      errorCount: errors.length,
+      students: imported,
+      skipped,
+      errors,
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

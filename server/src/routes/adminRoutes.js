@@ -17,6 +17,7 @@ import {
   removeRepresentative,
   getStudents,
   createStudent,
+  bulkImportStudents,
   updateStudent,
   deleteStudent,
   resetStudentPassword,
@@ -68,6 +69,7 @@ router.post('/divisions/:id/remove-rep', removeRepresentative);
 // Students
 router.get('/students', getStudents);
 router.post('/students', createStudent);
+router.post('/students/bulk', bulkImportStudents);
 router.put('/students/:id', updateStudent);
 router.delete('/students/:id', deleteStudent);
 router.post('/students/:id/reset-password', resetStudentPassword);

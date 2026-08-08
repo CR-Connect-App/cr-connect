@@ -13,6 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
 import api from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
 import GlassCard from '../../components/GlassCard';
@@ -47,9 +48,19 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
   const [showDivisionModal, setShowDivisionModal] = useState(false);
   const [showSubjectModal, setShowSubjectModal] = useState(false);
   const [showStudentModal, setShowStudentModal] = useState(false);
+  const [showBulkImportModal, setShowBulkImportModal] = useState(false);
+  const [showCredentialsModal, setShowCredentialsModal] = useState(false);
   const [showAnnouncementModal, setShowAnnouncementModal] = useState(false);
   const [showPromoteModal, setShowPromoteModal] = useState(false);
   const [assigningRep, setAssigningRep] = useState(null); // { divisionId, role }
+
+  // Bulk Import State
+  const [bulkStudentsList, setBulkStudentsList] = useState([]);
+  const [rawCSVText, setRawCSVText] = useState('');
+  const [uploadedFileName, setUploadedFileName] = useState('');
+  const [isImporting, setIsImporting] = useState(false);
+  const [importResult, setImportResult] = useState(null);
+  const [bulkInputMode, setBulkInputMode] = useState('file'); // 'file' | 'paste'
 
   // Form states
   const [newCollege, setNewCollege] = useState({ name: '', code: '', city: '', state: '' });
@@ -60,8 +71,9 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
   const [newStudent, setNewStudent] = useState({
     name: '',
     rollNo: '',
+    srNo: '',
     dob: '',
-    gender: 'male',
+    gender: 'unspecified',
     semester: 4,
   });
 
@@ -346,7 +358,213 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
     ]);
   };
 
-  // Student Handlers
+  // Student Handlers & Bulk Import
+  const parseCSVText = (text) => {
+    if (!text || typeof text !== 'string') return [];
+    const lines = text
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+
+    if (lines.length === 0) return [];
+
+    let startIndex = 0;
+    const firstLineLower = lines[0].toLowerCase();
+    if (
+      firstLineLower.includes('roll') ||
+      firstLineLower.includes('name') ||
+      firstLineLower.includes('sr') ||
+      firstLineLower.includes('student')
+    ) {
+      startIndex = 1;
+    }
+
+    const parsedList = [];
+    const seenRolls = new Set();
+
+    for (let i = startIndex; i < lines.length; i++) {
+      const rawLine = lines[i];
+      let cols = [];
+      if (rawLine.includes('\t')) {
+        cols = rawLine.split('\t');
+      } else if (rawLine.includes('|')) {
+        cols = rawLine.split('|');
+      } else if (rawLine.includes(',')) {
+        cols = rawLine.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+      } else {
+        cols = rawLine.split(/\s{2,}/);
+      }
+
+      cols = cols.map((c) => c.replace(/^["']|["']$/g, '').trim()).filter(Boolean);
+
+      if (cols.length === 0) continue;
+
+      let srNo = undefined;
+      let rollNo = '';
+      let studentName = '';
+
+      if (cols.length >= 3) {
+        if (/^\d+$/.test(cols[0])) {
+          srNo = Number(cols[0]);
+          rollNo = cols[1];
+          studentName = cols.slice(2).join(' ');
+        } else {
+          rollNo = cols[0];
+          studentName = cols[1];
+          if (/^\d+$/.test(cols[2])) srNo = Number(cols[2]);
+        }
+      } else if (cols.length === 2) {
+        if (/^\d+$/.test(cols[0]) && !/^\d+$/.test(cols[1])) {
+          if (cols[1].length < 15 && /\d/.test(cols[1])) {
+            srNo = Number(cols[0]);
+            rollNo = cols[1];
+            studentName = `Student ${rollNo}`;
+          } else {
+            srNo = Number(cols[0]);
+            studentName = cols[1];
+          }
+        } else {
+          rollNo = cols[0];
+          studentName = cols[1];
+        }
+      } else if (cols.length === 1) {
+        rollNo = cols[0];
+        studentName = `Student ${rollNo}`;
+      }
+
+      const formattedRoll = rollNo.toUpperCase().trim();
+      const formattedName = studentName.trim();
+
+      if (formattedRoll && formattedName) {
+        const isDuplicate = seenRolls.has(formattedRoll);
+        seenRolls.add(formattedRoll);
+        parsedList.push({
+          srNo: srNo || parsedList.length + 1,
+          rollNo: formattedRoll,
+          studentName: formattedName,
+          isDuplicate,
+        });
+      }
+    }
+    return parsedList;
+  };
+
+  const handlePickCSVFile = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['text/csv', 'text/comma-separated-values', 'text/plain', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '*/*'],
+        copyToCacheDirectory: true,
+      });
+
+      if (result.canceled || !result.assets || result.assets.length === 0) return;
+
+      const file = result.assets[0];
+      setUploadedFileName(file.name);
+
+      if (Platform.OS === 'web' && file.file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const text = e.target.result;
+          setRawCSVText(text);
+          const parsed = parseCSVText(text);
+          setBulkStudentsList(parsed);
+        };
+        reader.readAsText(file.file);
+      } else {
+        const response = await fetch(file.uri);
+        const text = await response.text();
+        setRawCSVText(text);
+        const parsed = parseCSVText(text);
+        setBulkStudentsList(parsed);
+      }
+    } catch (err) {
+      Alert.alert('File Read Notice', 'Could not open file directly. You can paste the CSV text into the text box below.');
+    }
+  };
+
+  const handleDownloadCSVTemplate = () => {
+    const templateCSV = `srNo,rollNo,studentName\n1,TY2627CPE001,PARAG PANKAJ JAIN\n2,TY2627CPE002,SANSKAR SATISH THORAT\n3,TY2627CPE003,ABHISHEK SUNIL KATE\n4,TY2627CPE004,JISHAN SALIM SHAIKH\n5,TY2627CPE005,ROHAN PRAKASH KADAM`;
+
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const blob = new Blob([templateCSV], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', 'cr_connect_students_template.csv');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      Alert.alert('Template Downloaded', 'CSV Template "cr_connect_students_template.csv" has been downloaded.');
+    } else {
+      setRawCSVText(templateCSV);
+      setBulkStudentsList(parseCSVText(templateCSV));
+      Alert.alert('Sample Template Loaded', 'Sample template loaded into the editor with TY2627CPE example rows.');
+    }
+  };
+
+  const handleBulkImportStudents = async () => {
+    if (!selectedCollegeId || !selectedBranchId || !selectedDivisionId || !currentDivision) {
+      Alert.alert('Selection Missing', 'Please select College, Branch, and Division');
+      return;
+    }
+    if (!bulkStudentsList || bulkStudentsList.length === 0) {
+      Alert.alert('No Students Found', 'Please choose a CSV file or paste valid student rows (srNo, rollNo, studentName).');
+      return;
+    }
+
+    const validStudents = bulkStudentsList.filter((s) => !s.isDuplicate);
+    if (validStudents.length === 0) {
+      Alert.alert('Duplicate Rows', 'All students in the list appear to be duplicates.');
+      return;
+    }
+
+    try {
+      setIsImporting(true);
+      const res = await api.post('/admin/students/bulk', {
+        collegeId: selectedCollegeId,
+        branchId: selectedBranchId,
+        divisionId: selectedDivisionId,
+        semester: currentDivision.semester,
+        students: validStudents,
+      });
+
+      if (res.data.success) {
+        setImportResult(res.data);
+        setShowBulkImportModal(false);
+        setShowCredentialsModal(true);
+        setBulkStudentsList([]);
+        setRawCSVText('');
+        setUploadedFileName('');
+        fetchAdminData();
+      } else {
+        Alert.alert('Import Failed', res.data.message || 'Could not import students');
+      }
+    } catch (e) {
+      Alert.alert('Error', e.response?.data?.message || 'Failed to bulk import students');
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  const handleCopyCredentials = () => {
+    if (!importResult?.students || importResult.students.length === 0) return;
+    const header = `Sr. No.\tRoll No\tStudent Name\tDefault Password\tDivision\n`;
+    const rows = importResult.students
+      .map(
+        (s) =>
+          `${s.srNo || '-'}\t${s.rollNo}\t${s.name}\t${s.defaultPassword}\tDivision ${currentDivision?.name || ''}`
+      )
+      .join('\n');
+    const fullText = header + rows;
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(fullText);
+      Alert.alert('Copied!', 'All student credentials copied to clipboard.');
+    } else {
+      Alert.alert('Credentials Ready', `Generated ${importResult.students.length} student logins with default passwords set to their Roll Number.`);
+    }
+  };
+
   const handleCreateStudent = async () => {
     if (!selectedCollegeId || !selectedBranchId || !selectedDivisionId) {
       Alert.alert('Selection Missing', 'Please select College, Branch, and Division');
@@ -358,7 +576,10 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
     }
     try {
       const res = await api.post('/admin/students', {
-        ...newStudent,
+        name: newStudent.name.trim(),
+        rollNo: newStudent.rollNo.toUpperCase().trim(),
+        srNo: newStudent.srNo ? Number(newStudent.srNo) : undefined,
+        gender: newStudent.gender || 'unspecified',
         collegeId: selectedCollegeId,
         branchId: selectedBranchId,
         divisionId: selectedDivisionId,
@@ -369,14 +590,15 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
         setNewStudent({
           name: '',
           rollNo: '',
+          srNo: '',
           dob: '',
-          gender: 'male',
+          gender: 'unspecified',
           semester: currentDivision?.semester || 4,
         });
         fetchAdminData();
         Alert.alert(
           'Student Created',
-          `Student ${newStudent.name} added!\nDefault Password: ${newStudent.rollNo}`
+          `Student "${newStudent.name.trim()}" added to Division ${currentDivision?.name}!\n\n🔑 Roll Number: ${newStudent.rollNo.toUpperCase().trim()}\n🔒 Default Password: ${newStudent.rollNo.toUpperCase().trim()}\n\n(Student will change password on first login)`
         );
       }
     } catch (e) {
@@ -969,10 +1191,29 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
                 <Text style={[styles.subSectionTitle, { color: colors.textSecondary }]}>
                   👥 STUDENT ROSTER ({divisionStudents.length})
                 </Text>
-                <TouchableOpacity style={[styles.addSmallBtn, { backgroundColor: colors.primary }]} onPress={() => setShowStudentModal(true)} activeOpacity={0.8}>
-                  <Ionicons name="person-add" size={16} color="#FFF" />
-                  <Text style={styles.addSmallBtnText}>+ Add Student</Text>
-                </TouchableOpacity>
+                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                  <TouchableOpacity
+                    style={[styles.addSmallBtn, { backgroundColor: '#10B981' }]}
+                    onPress={() => {
+                      setBulkStudentsList([]);
+                      setRawCSVText('');
+                      setUploadedFileName('');
+                      setShowBulkImportModal(true);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="cloud-upload" size={15} color="#FFF" />
+                    <Text style={styles.addSmallBtnText}>Bulk Import</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.addSmallBtn, { backgroundColor: colors.primary }]}
+                    onPress={() => setShowStudentModal(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="person-add" size={15} color="#FFF" />
+                    <Text style={styles.addSmallBtnText}>+ Add Student</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
 
               {divisionStudents.length === 0 ? (
@@ -1534,7 +1775,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* MODAL: ADD STUDENT */}
+      {/* MODAL: ADD STUDENT (SINGLE) */}
       <Modal visible={showStudentModal} transparent animationType="fade">
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -1563,20 +1804,21 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
               ]}
             >
               <Text style={{ color: isDarkMode ? '#93C5FD' : '#1D4ED8', fontSize: 12, lineHeight: 17 }}>
-                ℹ️ <Text style={{ fontWeight: '700' }}>Default Password</Text> will be automatically set to the student's <Text style={{ fontWeight: '700' }}>Roll Number</Text>. On first login, the student must change it.
+                ℹ️ <Text style={{ fontWeight: '700' }}>Default Password</Text> will be set to the student's <Text style={{ fontWeight: '700' }}>Roll Number</Text>. On first login, the student must change it.
               </Text>
             </View>
 
             <TextInput
               style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
-              placeholder="Student Full Name (e.g. Rahul Patil)"
+              placeholder="Roll Call Sr. No (e.g. 1)"
               placeholderTextColor={colors.textMuted}
-              value={newStudent.name}
-              onChangeText={(t) => setNewStudent({ ...newStudent, name: t })}
+              keyboardType="numeric"
+              value={newStudent.srNo}
+              onChangeText={(t) => setNewStudent({ ...newStudent, srNo: t })}
             />
             <TextInput
               style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
-              placeholder="Roll Number (e.g. SY25CPE050)"
+              placeholder="Roll Number (e.g. TY2627CPE001)"
               placeholderTextColor={colors.textMuted}
               value={newStudent.rollNo}
               onChangeText={(t) => setNewStudent({ ...newStudent, rollNo: t })}
@@ -1584,13 +1826,13 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
             />
             <TextInput
               style={[styles.modalInput, { backgroundColor: colors.cardSecondary, borderColor: colors.border, color: colors.textPrimary }]}
-              placeholder="Date of Birth DD/MM/YYYY (Optional)"
+              placeholder="Student Full Name (e.g. PARAG PANKAJ JAIN)"
               placeholderTextColor={colors.textMuted}
-              value={newStudent.dob}
-              onChangeText={(t) => setNewStudent({ ...newStudent, dob: t })}
+              value={newStudent.name}
+              onChangeText={(t) => setNewStudent({ ...newStudent, name: t })}
             />
 
-            {/* Gender Selector */}
+            {/* Gender Selector (Optional) */}
             <View style={styles.genderContainer}>
               <TouchableOpacity
                 style={[
@@ -1650,6 +1892,318 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
             </View>
           </View>
         </KeyboardAvoidingView>
+      </Modal>
+
+      {/* MODAL: BULK IMPORT STUDENTS */}
+      <Modal visible={showBulkImportModal} transparent animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.modalOverlay, { backgroundColor: isDarkMode ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.5)' }]}
+        >
+          <View style={[styles.bulkModalCard, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={[styles.modalIconBadge, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
+                <Ionicons name="cloud-upload" size={20} color="#10B981" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>📥 Bulk Import Students</Text>
+                <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
+                  Add multiple students to the selected division from CSV / Excel list
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowBulkImportModal(false)}>
+                <Ionicons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 500 }} showsVerticalScrollIndicator={false}>
+              {/* 1. Destination Hierarchy Breadcrumb */}
+              <View style={[styles.bulkHierarchyCard, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
+                <Text style={[styles.bulkHierarchyTitle, { color: colors.primary }]}>🎯 Target Destination</Text>
+                <View style={styles.hierarchyTree}>
+                  <View style={styles.hierarchyTreeRow}>
+                    <Text style={styles.hierarchyTreeEmoji}>🏛️</Text>
+                    <Text style={[styles.hierarchyTreeText, { color: colors.textPrimary, fontWeight: '700' }]}>
+                      {currentCollege?.name || 'Selected College'}
+                    </Text>
+                  </View>
+                  <Text style={[styles.hierarchyArrow, { color: colors.textMuted }]}>↓</Text>
+                  <View style={styles.hierarchyTreeRow}>
+                    <Text style={styles.hierarchyTreeEmoji}>🏢</Text>
+                    <Text style={[styles.hierarchyTreeText, { color: colors.textPrimary, fontWeight: '600' }]}>
+                      {currentBranch?.name || 'Selected Branch'} ({currentBranch?.code || ''})
+                    </Text>
+                  </View>
+                  <Text style={[styles.hierarchyArrow, { color: colors.textMuted }]}>↓</Text>
+                  <View style={styles.hierarchyTreeRow}>
+                    <Text style={styles.hierarchyTreeEmoji}>🎓</Text>
+                    <Text style={[styles.hierarchyTreeText, { color: colors.textPrimary, fontWeight: '600' }]}>
+                      Semester {currentDivision?.semester || 4}
+                    </Text>
+                  </View>
+                  <Text style={[styles.hierarchyArrow, { color: colors.textMuted }]}>↓</Text>
+                  <View style={styles.hierarchyTreeRow}>
+                    <Text style={styles.hierarchyTreeEmoji}>🏷️</Text>
+                    <Text style={[styles.hierarchyTreeText, { color: colors.textPrimary, fontWeight: '800' }]}>
+                      Division {currentDivision?.name || 'A'} ({currentDivision?.academicYear || '2026-2027'})
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              {/* 2. Format Requirements Notice */}
+              <View style={[styles.bulkFormatCard, { backgroundColor: isDarkMode ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.05)', borderColor: isDarkMode ? 'rgba(59, 130, 246, 0.25)' : 'rgba(59, 130, 246, 0.15)' }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                  <Ionicons name="document-text" size={16} color="#3B82F6" />
+                  <Text style={[styles.bulkFormatTitle, { color: isDarkMode ? '#93C5FD' : '#1D4ED8' }]}>
+                    📋 Required File Format (CSV / Excel)
+                  </Text>
+                </View>
+                <Text style={[styles.bulkFormatBody, { color: colors.textSecondary }]}>
+                  Your CSV or Excel sheet should have exactly these columns:
+                </Text>
+
+                <View style={[styles.csvExampleBox, { backgroundColor: isDarkMode ? '#0F172A' : '#F1F5F9', borderColor: colors.border }]}>
+                  <Text style={[styles.csvExampleHeader, { color: colors.primary }]}>srNo,rollNo,studentName</Text>
+                  <Text style={[styles.csvExampleLine, { color: colors.textPrimary }]}>1,TY2627CPE001,PARAG PANKAJ JAIN</Text>
+                  <Text style={[styles.csvExampleLine, { color: colors.textPrimary }]}>2,TY2627CPE002,SANSKAR SATISH THORAT</Text>
+                  <Text style={[styles.csvExampleLine, { color: colors.textPrimary }]}>3,TY2627CPE003,ABHISHEK SUNIL KATE</Text>
+                </View>
+
+                <View style={styles.bulkRulesList}>
+                  <Text style={[styles.bulkRuleItem, { color: colors.textMuted }]}>• <Text style={{ fontWeight: '700', color: colors.textPrimary }}>srNo, rollNo, studentName</Text> header required.</Text>
+                  <Text style={[styles.bulkRuleItem, { color: colors.textMuted }]}>• One student per row, matching official roll-call.</Text>
+                  <Text style={[styles.bulkRuleItem, { color: colors.textMuted }]}>• <Text style={{ fontWeight: '700', color: colors.textPrimary }}>No DOB or Gender</Text> needed.</Text>
+                  <Text style={[styles.bulkRuleItem, { color: colors.textMuted }]}>• Default password is set to <Text style={{ fontWeight: '700', color: colors.textPrimary }}>Roll Number</Text> (forced change on 1st login).</Text>
+                  <Text style={[styles.bulkRuleItem, { color: colors.textMuted }]}>• Destination hierarchy above is automatically assigned.</Text>
+                </View>
+              </View>
+
+              {/* 3. Actions: Download Template & Choose File */}
+              <View style={styles.bulkActionButtonsRow}>
+                <TouchableOpacity
+                  style={[styles.bulkActionButton, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+                  onPress={handleDownloadCSVTemplate}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="download-outline" size={16} color={colors.primary} />
+                  <Text style={[styles.bulkActionButtonText, { color: colors.primary }]}>Download Template</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.bulkActionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                  onPress={handlePickCSVFile}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="folder-open" size={16} color="#FFF" />
+                  <Text style={[styles.bulkActionButtonText, { color: '#FFF' }]}>Choose CSV File</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* File / Paste Mode Switcher */}
+              <View style={[styles.bulkTabContainer, { backgroundColor: colors.cardSecondary }]}>
+                <TouchableOpacity
+                  style={[styles.bulkTabBtn, bulkInputMode === 'file' && { backgroundColor: colors.cardSolid, borderColor: colors.border, borderWidth: 1 }]}
+                  onPress={() => setBulkInputMode('file')}
+                >
+                  <Text style={[styles.bulkTabBtnText, { color: bulkInputMode === 'file' ? colors.primary : colors.textMuted }]}>
+                    📄 Uploaded File {uploadedFileName ? `(${uploadedFileName})` : ''}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.bulkTabBtn, bulkInputMode === 'paste' && { backgroundColor: colors.cardSolid, borderColor: colors.border, borderWidth: 1 }]}
+                  onPress={() => setBulkInputMode('paste')}
+                >
+                  <Text style={[styles.bulkTabBtnText, { color: bulkInputMode === 'paste' ? colors.primary : colors.textMuted }]}>
+                    ✍️ Paste CSV Text
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {bulkInputMode === 'paste' && (
+                <View style={{ marginBottom: 12 }}>
+                  <TextInput
+                    style={[
+                      styles.csvTextInput,
+                      {
+                        backgroundColor: colors.cardSecondary,
+                        borderColor: colors.border,
+                        color: colors.textPrimary,
+                      },
+                    ]}
+                    multiline
+                    numberOfLines={6}
+                    placeholder="Paste CSV rows here:&#10;srNo,rollNo,studentName&#10;1,TY2627CPE001,PARAG PANKAJ JAIN&#10;2,TY2627CPE002,SANSKAR SATISH THORAT"
+                    placeholderTextColor={colors.textMuted}
+                    value={rawCSVText}
+                    onChangeText={(t) => {
+                      setRawCSVText(t);
+                      setBulkStudentsList(parseCSVText(t));
+                    }}
+                  />
+                </View>
+              )}
+
+              {/* 4. Live Preview Table */}
+              {bulkStudentsList.length > 0 && (
+                <View style={[styles.bulkPreviewContainer, { borderColor: colors.border }]}>
+                  <View style={styles.bulkPreviewHeaderRow}>
+                    <Text style={[styles.bulkPreviewTitle, { color: colors.textPrimary }]}>
+                      👥 Parsed Student Roster ({bulkStudentsList.length})
+                    </Text>
+                    <View style={styles.bulkBadgeValid}>
+                      <Text style={styles.bulkBadgeValidText}>
+                        {bulkStudentsList.filter((s) => !s.isDuplicate).length} Valid
+                      </Text>
+                    </View>
+                  </View>
+
+                  <ScrollView nestedScrollEnabled style={{ maxHeight: 200 }}>
+                    {bulkStudentsList.map((item, idx) => (
+                      <View
+                        key={idx}
+                        style={[
+                          styles.bulkPreviewRow,
+                          {
+                            backgroundColor: idx % 2 === 0 ? colors.cardSecondary : 'transparent',
+                            borderColor: colors.border,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.bulkColSr, { color: colors.textMuted }]}>{item.srNo || idx + 1}</Text>
+                        <Text style={[styles.bulkColRoll, { color: colors.primary }]}>{item.rollNo}</Text>
+                        <Text style={[styles.bulkColName, { color: colors.textPrimary }]} numberOfLines={1}>
+                          {item.studentName}
+                        </Text>
+                        {item.isDuplicate ? (
+                          <Text style={styles.bulkDupBadge}>Duplicate</Text>
+                        ) : (
+                          <Text style={styles.bulkReadyBadge}>Ready</Text>
+                        )}
+                      </View>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+            </ScrollView>
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[
+                  styles.saveBtn,
+                  {
+                    backgroundColor: bulkStudentsList.length > 0 ? '#10B981' : colors.cardSecondary,
+                    opacity: bulkStudentsList.length > 0 ? 1 : 0.5,
+                  },
+                ]}
+                onPress={handleBulkImportStudents}
+                disabled={bulkStudentsList.length === 0 || isImporting}
+                activeOpacity={0.8}
+              >
+                {isImporting ? (
+                  <ActivityIndicator color="#FFF" size="small" />
+                ) : (
+                  <Text style={styles.saveBtnText}>
+                    🚀 Confirm & Import ({bulkStudentsList.filter((s) => !s.isDuplicate).length} Students)
+                  </Text>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.cancelBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+                onPress={() => setShowBulkImportModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* MODAL: BULK IMPORT CREDENTIALS & RESULTS */}
+      <Modal visible={showCredentialsModal} transparent animationType="fade">
+        <View style={[styles.modalOverlay, { backgroundColor: isDarkMode ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.5)' }]}>
+          <View style={[styles.bulkModalCard, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={[styles.modalIconBadge, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
+                <Ionicons name="checkmark-circle" size={22} color="#10B981" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>🎉 Bulk Import Successful!</Text>
+                <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
+                  {importResult?.message || `Successfully created student accounts.`}
+                </Text>
+              </View>
+            </View>
+
+            {/* Results Statistics */}
+            <View style={styles.bulkResultStatRow}>
+              <View style={[styles.bulkStatCard, { backgroundColor: isDarkMode ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.1)' }]}>
+                <Text style={[styles.bulkStatNum, { color: '#10B981' }]}>{importResult?.importedCount || 0}</Text>
+                <Text style={[styles.bulkStatLabel, { color: '#10B981' }]}>Imported</Text>
+              </View>
+              <View style={[styles.bulkStatCard, { backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.1)' }]}>
+                <Text style={[styles.bulkStatNum, { color: '#F59E0B' }]}>{importResult?.skippedCount || 0}</Text>
+                <Text style={[styles.bulkStatLabel, { color: '#F59E0B' }]}>Skipped (Existing)</Text>
+              </View>
+              <View style={[styles.bulkStatCard, { backgroundColor: isDarkMode ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.1)' }]}>
+                <Text style={[styles.bulkStatNum, { color: '#EF4444' }]}>{importResult?.errorCount || 0}</Text>
+                <Text style={[styles.bulkStatLabel, { color: '#EF4444' }]}>Invalid</Text>
+              </View>
+            </View>
+
+            {/* Credentials Roster Table */}
+            <View style={[styles.bulkCredentialsCard, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
+              <View style={styles.bulkCredHeaderRow}>
+                <Text style={[styles.bulkCredTitle, { color: colors.textPrimary }]}>
+                  🔑 Student Login Credentials
+                </Text>
+                <TouchableOpacity
+                  style={[styles.copyCredBtn, { backgroundColor: colors.primary }]}
+                  onPress={handleCopyCredentials}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="copy-outline" size={14} color="#FFF" />
+                  <Text style={styles.copyCredBtnText}>Copy All</Text>
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView nestedScrollEnabled style={{ maxHeight: 220 }}>
+                {importResult?.students?.map((s, idx) => (
+                  <View
+                    key={s._id || idx}
+                    style={[
+                      styles.credRow,
+                      {
+                        backgroundColor: idx % 2 === 0 ? colors.cardSolid : 'transparent',
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.credColSr, { color: colors.textMuted }]}>{s.srNo || idx + 1}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.credColName, { color: colors.textPrimary }]}>{s.name}</Text>
+                      <Text style={[styles.credColMeta, { color: colors.textMuted }]}>
+                        Roll: <Text style={{ color: colors.primary, fontWeight: '700' }}>{s.rollNo}</Text> • Pass:{' '}
+                        <Text style={{ color: '#10B981', fontWeight: '700' }}>{s.defaultPassword}</Text>
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: colors.primary }]}
+                onPress={() => setShowCredentialsModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.saveBtnText}>Done</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
       </Modal>
 
       {/* MODAL: POST OFFICIAL ANNOUNCEMENT */}
@@ -2378,5 +2932,280 @@ const styles = StyleSheet.create({
   cancelModalText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  // Bulk Import Modal Custom Styles
+  bulkModalCard: {
+    width: '100%',
+    maxWidth: 580,
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.3,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  bulkHierarchyCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+  bulkHierarchyTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 8,
+  },
+  hierarchyTree: {
+    paddingLeft: 4,
+  },
+  hierarchyTreeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  hierarchyTreeEmoji: {
+    fontSize: 14,
+  },
+  hierarchyTreeText: {
+    fontSize: 13,
+  },
+  hierarchyArrow: {
+    fontSize: 12,
+    marginLeft: 18,
+    marginVertical: 1,
+  },
+  bulkFormatCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+  bulkFormatTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  bulkFormatBody: {
+    fontSize: 12,
+    marginBottom: 8,
+  },
+  csvExampleBox: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 8,
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  csvExampleHeader: {
+    fontSize: 12,
+    fontWeight: '800',
+    marginBottom: 3,
+  },
+  csvExampleLine: {
+    fontSize: 11,
+    opacity: 0.9,
+  },
+  bulkRulesList: {
+    gap: 3,
+  },
+  bulkRuleItem: {
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  bulkActionButtonsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
+  },
+  bulkActionButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  bulkActionButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  bulkTabContainer: {
+    flexDirection: 'row',
+    borderRadius: 10,
+    padding: 3,
+    marginBottom: 10,
+    gap: 4,
+  },
+  bulkTabBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bulkTabBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  csvTextInput: {
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    fontSize: 12,
+    height: 100,
+    textAlignVertical: 'top',
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  bulkPreviewContainer: {
+    borderWidth: 1,
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginBottom: 14,
+  },
+  bulkPreviewHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.08)',
+  },
+  bulkPreviewTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  bulkBadgeValid: {
+    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  bulkBadgeValidText: {
+    color: '#10B981',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  bulkPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    gap: 8,
+  },
+  bulkColSr: {
+    width: 28,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  bulkColRoll: {
+    width: 120,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  bulkColName: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  bulkReadyBadge: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#10B981',
+    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  bulkDupBadge: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#EF4444',
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  // Result & Credentials Modal
+  bulkResultStatRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 14,
+  },
+  bulkStatCard: {
+    flex: 1,
+    borderRadius: 10,
+    padding: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bulkStatNum: {
+    fontSize: 20,
+    fontWeight: '900',
+  },
+  bulkStatLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  bulkCredentialsCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginBottom: 14,
+  },
+  bulkCredHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.08)',
+  },
+  bulkCredTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  copyCredBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+  },
+  copyCredBtnText: {
+    color: '#FFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  credRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    gap: 10,
+  },
+  credColSr: {
+    width: 24,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  credColName: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  credColMeta: {
+    fontSize: 11,
   },
 });
