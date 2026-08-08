@@ -160,6 +160,11 @@ export const unregisterPushNotifications = async (userId = null) => {
       await AsyncStorage.removeItem('cr_connect_fcm_token');
       console.log('✅ Push Token successfully unregistered from server');
     }
+  } catch (e) {
+    console.warn('Error unregistering push token:', e.message);
+  }
+};
+
 /**
  * Listen for background / runtime token refresh events and sync new token to backend
  */
