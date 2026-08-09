@@ -1,4 +1,3 @@
-import emailjs from '@emailjs/browser';
 import { APP_CONFIG } from '../config/appConfig';
 
 const EMAILJS_SERVICE_ID = process.env.EXPO_PUBLIC_EMAILJS_SERVICE_ID;
@@ -32,17 +31,29 @@ export const sendFeedback = async (user, category, feedbackMessage) => {
   };
 
   try {
-    const response = await emailjs.send(
-      EMAILJS_SERVICE_ID,
-      EMAILJS_TEMPLATE_ID,
-      templateParams,
-      EMAILJS_PUBLIC_KEY
-    );
-    console.log('SUCCESS! Feedback sent.', response.status, response.text);
+    const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        service_id: EMAILJS_SERVICE_ID,
+        template_id: EMAILJS_TEMPLATE_ID,
+        user_id: EMAILJS_PUBLIC_KEY,
+        template_params: templateParams,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(errorText || 'Unknown EmailJS REST API Error');
+    }
+
+    console.log('SUCCESS! Feedback sent.');
     return true;
   } catch (error) {
     console.error('FAILED to send feedback.', error);
-    const errorMsg = error?.text || error?.message || 'Unknown EmailJS error';
+    const errorMsg = error?.message || 'Unknown network error';
     throw new Error(`Failed to send feedback: ${errorMsg}`);
   }
 };
