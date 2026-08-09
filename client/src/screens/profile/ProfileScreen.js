@@ -606,7 +606,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
             <View>
               <Text style={[styles.menuRowText, { color: colors.textPrimary }]}>About CR Connect</Text>
               <Text style={[styles.menuRowSub, { color: colors.textSecondary }]}>
-                Version 1.2.4 • Campus System
+                Version {APP_CONFIG.version} • Campus System
               </Text>
             </View>
           </View>
