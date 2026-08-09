@@ -1,4 +1,5 @@
-import { Vibration, Platform } from 'react-native';
+import { Platform, Vibration } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const HAPTICS_PREF_KEY = '@cr_connect_haptics_pref';
@@ -44,28 +45,31 @@ export const triggerHaptic = (type = 'light') => {
       return;
     }
 
-    // Android & iOS Native Vibration
+    // Android & iOS Native Vibration using expo-haptics
     switch (type) {
       case 'light':
-        Vibration.vibrate(12);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         break;
       case 'medium':
-        Vibration.vibrate(25);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         break;
       case 'heavy':
-        Vibration.vibrate(45);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
         break;
       case 'success':
-        Vibration.vibrate([0, 15, 50, 25]);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         break;
       case 'warning':
-        Vibration.vibrate([0, 25, 40, 25]);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
         break;
       case 'error':
-        Vibration.vibrate([0, 35, 60, 45]);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        break;
+      case 'selection':
+        Haptics.selectionAsync();
         break;
       default:
-        Vibration.vibrate(15);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
   } catch (e) {
     // Graceful fallback on devices without vibration hardware
