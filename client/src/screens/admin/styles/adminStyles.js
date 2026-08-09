@@ -482,35 +482,7 @@ export const adminStyles = StyleSheet.create({
     padding: 10,
     marginBottom: 12,
   },
-  genderContainer: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 12,
-  },
-  genderBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  genderBtnActiveMale: {
-    backgroundColor: '#3B82F6',
-    borderColor: '#3B82F6',
-  },
-  genderBtnActiveFemale: {
-    backgroundColor: '#EC4899',
-    borderColor: '#EC4899',
-  },
-  genderBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  genderBtnTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '800',
-  },
+
   inputLabel: {
     fontSize: 12,
     fontWeight: '700',
