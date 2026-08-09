@@ -43,3 +43,6 @@ server/src/uploads/*
 .DS_Store
 Thumbs.db
 
+# Secrets
+KEYS_PASSWORDS_AND_APIS.txt
+*.txt
