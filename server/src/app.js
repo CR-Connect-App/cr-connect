@@ -24,6 +24,7 @@ import complaintRoutes from './routes/complaintRoutes.js';
 import resourceRoutes from './routes/resourceRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
+import feedbackRoutes from './routes/feedbackRoutes.js';
 
 dotenv.config();
 
@@ -155,6 +156,7 @@ app.use('/api/complaints', complaintRoutes);
 app.use('/api/resources', resourceRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/feedback', feedbackRoutes);
 
 // Root health check endpoint
 app.get('/api/health', (req, res) => {
