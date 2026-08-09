@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, ScrollView } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { sendFeedback } from '../../services/feedbackService';
 import { triggerHaptic } from '../../services/haptics';
@@ -9,7 +9,10 @@ export const FeedbackScreen = ({ onClose }) => {
   const { colors } = useTheme();
   const { user } = useAuth();
   const [feedback, setFeedback] = useState('');
+  const [category, setCategory] = useState('General');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const CATEGORIES = ['General', 'Bug', 'Feature', 'UI/UX'];
 
   const handleSubmit = async () => {
     if (!feedback.trim()) {
@@ -28,7 +31,7 @@ export const FeedbackScreen = ({ onClose }) => {
     setIsSubmitting(true);
 
     try {
-      await sendFeedback(user, feedback);
+      await sendFeedback(user, category, feedback);
       triggerHaptic('success');
       Alert.alert('Thank You!', 'Your feedback has been submitted successfully.', [
         { text: 'OK', onPress: () => onClose() }
@@ -47,6 +50,32 @@ export const FeedbackScreen = ({ onClose }) => {
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           Help us improve CR Connect. Let us know if you found a bug, have a feature request, or just want to share your thoughts.
         </Text>
+
+        <View style={styles.categoryContainer}>
+          {CATEGORIES.map((cat) => (
+            <TouchableOpacity
+              key={cat}
+              style={[
+                styles.categoryChip,
+                { backgroundColor: colors.cardSecondary, borderColor: colors.border },
+                category === cat && { backgroundColor: colors.primary, borderColor: colors.primary }
+              ]}
+              onPress={() => {
+                triggerHaptic('light');
+                setCategory(cat);
+              }}
+              activeOpacity={0.8}
+            >
+              <Text style={[
+                styles.categoryText,
+                { color: colors.textSecondary },
+                category === cat && { color: '#FFF', fontWeight: 'bold' }
+              ]}>
+                {cat}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
         <View style={[styles.inputContainer, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
           <TextInput
@@ -94,7 +123,22 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
-    marginBottom: 20,
+    marginBottom: 16,
+  },
+  categoryContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 16,
+  },
+  categoryChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  categoryText: {
+    fontSize: 13,
   },
   inputContainer: {
     borderWidth: 1,
