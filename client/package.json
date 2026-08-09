@@ -10,6 +10,7 @@
     "build": "expo export -p web"
   },
   "dependencies": {
+    "@emailjs/browser": "^4.4.1",
     "@expo/metro-runtime": "~3.2.3",
     "@expo/vector-icons": "^14.0.4",
     "@react-native-async-storage/async-storage": "1.23.1",

@@ -13,7 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import GlassCard from '../../components/GlassCard';
 
-export const ChangePasswordScreen = ({ onComplete }) => {
+export const ChangePasswordScreen = ({ onComplete, onCancel }) => {
   const { changePassword, user, logout } = useAuth();
   const { colors, isDarkMode } = useTheme();
 
@@ -277,9 +277,16 @@ export const ChangePasswordScreen = ({ onComplete }) => {
         </TouchableOpacity>
 
         {/* Cancel / Logout option */}
-        <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-          <Text style={[styles.logoutText, { color: colors.textMuted }]}>Cancel & Sign Out</Text>
-        </TouchableOpacity>
+        {user?.isFirstLogin ? (
+          <TouchableOpacity style={styles.logoutButton} onPress={logout}>
+            <Text style={[styles.logoutText, { color: colors.textMuted }]}>Cancel & Sign Out</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity style={[styles.logoutButton, { flexDirection: 'row', alignItems: 'center' }]} onPress={onCancel}>
+            <Ionicons name="arrow-back" size={16} color={colors.textMuted} style={{ marginRight: 6 }} />
+            <Text style={[styles.logoutText, { color: colors.textMuted }]}>Back to Settings</Text>
+          </TouchableOpacity>
+        )}
       </GlassCard>
     </ScrollView>
   );

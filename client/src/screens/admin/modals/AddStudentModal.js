@@ -96,7 +96,7 @@ export const AddStudentModal = ({
                   color: colors.textPrimary,
                 },
               ]}
-              placeholder="e.g. 1"
+              placeholder="e.g. 49"
               placeholderTextColor={colors.textMuted}
               keyboardType="numeric"
               value={studentData.srNo}
@@ -115,7 +115,7 @@ export const AddStudentModal = ({
                   color: colors.textPrimary,
                 },
               ]}
-              placeholder="e.g. TY2627CPE001"
+              placeholder="e.g. TY2627COA049"
               placeholderTextColor={colors.textMuted}
               value={studentData.rollNo}
               onChangeText={(t) => setStudentData({ ...studentData, rollNo: t })}
@@ -134,7 +134,7 @@ export const AddStudentModal = ({
                   color: colors.textPrimary,
                 },
               ]}
-              placeholder="e.g. PARAG PANKAJ JAIN"
+              placeholder="e.g. Saiyyad Zaki Ali"
               placeholderTextColor={colors.textMuted}
               value={studentData.name}
               onChangeText={(t) => setStudentData({ ...studentData, name: t })}

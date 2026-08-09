@@ -118,8 +118,18 @@ export const togglePinAnnouncement = async (req, res) => {
 // Delete Announcement
 export const deleteAnnouncement = async (req, res) => {
   try {
-    const announcement = await Announcement.findByIdAndDelete(req.params.id);
+    const announcement = await Announcement.findById(req.params.id);
     if (!announcement) return res.status(404).json({ success: false, message: 'Announcement not found' });
+
+    // Authorization: Only creator or superadmin can delete
+    if (
+      req.role !== 'superadmin' &&
+      announcement.createdBy.toString() !== req.user._id.toString()
+    ) {
+      return res.status(403).json({ success: false, message: 'Not authorized to delete this announcement' });
+    }
+
+    await announcement.deleteOne();
     res.json({ success: true, message: 'Announcement removed' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

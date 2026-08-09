@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
+  TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
@@ -31,7 +32,18 @@ export const DivisionConsole = ({
   onRefresh,
   loading,
 }) => {
-  const { colors } = useTheme();
+  const { colors, isDarkMode } = useTheme();
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredStudents = useMemo(() => {
+    if (!searchQuery.trim()) return divisionStudents;
+    const lowerQuery = searchQuery.toLowerCase();
+    return divisionStudents.filter(
+      (s) =>
+        (s.name && s.name.toLowerCase().includes(lowerQuery)) ||
+        (s.rollNo && s.rollNo.toLowerCase().includes(lowerQuery))
+    );
+  }, [divisionStudents, searchQuery]);
 
   return (
     <View style={styles.divisionConsoleContainer}>
@@ -214,7 +226,7 @@ export const DivisionConsole = ({
       {/* 👥 STUDENTS IN THIS CLASS */}
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.subSectionTitle, { color: colors.textSecondary }]}>
-          👥 STUDENT ROSTER ({divisionStudents.length})
+          👥 STUDENT ROSTER ({filteredStudents.length}/{divisionStudents.length})
         </Text>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <TouchableOpacity
@@ -241,14 +253,32 @@ export const DivisionConsole = ({
         </View>
       </View>
 
-      {divisionStudents.length === 0 ? (
+      <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+        <View style={{ backgroundColor: colors.cardSecondary, borderColor: colors.border, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 44 }}>
+          <Ionicons name="search" size={18} color={colors.textMuted} />
+          <TextInput
+            style={{ flex: 1, marginLeft: 8, color: colors.textPrimary, fontSize: 14 }}
+            placeholder="Search by Name or Roll No..."
+            placeholderTextColor={colors.textMuted}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')} style={{ padding: 4 }}>
+              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      {filteredStudents.length === 0 ? (
         <GlassCard style={styles.emptyCard}>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-            No students added in this division yet. Tap "+ Add Student" to create student logins.
+            {searchQuery ? 'No students found matching your search.' : 'No students added in this division yet. Tap "+ Add Student" to create student logins.'}
           </Text>
         </GlassCard>
       ) : (
-        divisionStudents.map((student) => (
+        filteredStudents.map((student) => (
           <GlassCard key={student._id} style={styles.studentCard}>
             <View style={styles.studentCardHeader}>
               <View style={{ flex: 1 }}>

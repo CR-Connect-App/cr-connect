@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Modal,
   Switch,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
@@ -18,7 +19,7 @@ import { colors } from '../../theme/colors';
 import GlassCard from '../../components/GlassCard';
 
 export const AnnouncementsScreen = () => {
-  const { isCRorLR, isLR } = useAuth();
+  const { isCRorLR, isLR, user, role, isSuperAdmin } = useAuth();
   const { colors, isDarkMode } = useTheme();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -73,6 +74,26 @@ export const AnnouncementsScreen = () => {
     } catch (e) {
       alert(e.response?.data?.message || 'Failed to post announcement');
     }
+  };
+
+  const handleDeleteAnnouncement = (id) => {
+    Alert.alert('Delete Notice', 'Are you sure you want to delete this notice? This action cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            const res = await api.delete(`/announcements/${id}`);
+            if (res.data.success) {
+              setAnnouncements(announcements.filter((a) => a._id !== id));
+            }
+          } catch (e) {
+            alert(e.response?.data?.message || 'Failed to delete announcement');
+          }
+        },
+      },
+    ]);
   };
 
   const filtered = announcements.filter(
@@ -171,6 +192,15 @@ export const AnnouncementsScreen = () => {
                 <Text style={styles.authorText}>
                   Broadcast by <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{item.createdBy?.name || 'CR/LR'}</Text> ({item.createdBy?.role?.toUpperCase() || 'CR'})
                 </Text>
+                
+                {(isSuperAdmin || (user && item.createdBy && item.createdBy._id === user._id)) && (
+                  <TouchableOpacity
+                    onPress={() => handleDeleteAnnouncement(item._id)}
+                    style={{ padding: 4 }}
+                  >
+                    <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                  </TouchableOpacity>
+                )}
               </View>
             </GlassCard>
           ))}

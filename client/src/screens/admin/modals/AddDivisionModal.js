@@ -92,10 +92,11 @@ export const AddDivisionModal = ({
               placeholder="e.g. 5"
               placeholderTextColor={colors.textMuted}
               keyboardType="numeric"
-              value={String(divisionData.semester ?? '')}
-              onChangeText={(t) =>
-                setDivisionData({ ...divisionData, semester: Number(t) || 1 })
-              }
+              value={divisionData.semester ? String(divisionData.semester) : ''}
+              onChangeText={(t) => {
+                const val = t.replace(/[^0-9]/g, '');
+                setDivisionData({ ...divisionData, semester: val ? Number(val) : '' });
+              }}
             />
 
             <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>

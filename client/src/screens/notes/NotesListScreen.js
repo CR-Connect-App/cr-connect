@@ -15,6 +15,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import api, { SERVER_URL } from '../../services/api';
+import { triggerHaptic } from '../../services/haptics';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
@@ -81,6 +82,7 @@ export const NotesListScreen = () => {
 
   // 📂 Pick file from phone storage
   const handlePickDocument = async () => {
+    triggerHaptic('light');
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: [
@@ -113,6 +115,7 @@ export const NotesListScreen = () => {
 
   // ☁️ Upload file to Supabase via backend multipart route
   const handleUploadNote = async () => {
+    triggerHaptic('medium');
     if (!newNote.title.trim()) {
       Alert.alert('Required', 'Please enter a title for the document');
       return;
@@ -175,6 +178,7 @@ export const NotesListScreen = () => {
 
   // ⬇️ Handle Download / View
   const handleDownload = async (note) => {
+    triggerHaptic('success');
     try {
       await api.post(`/notes/${note._id}/download`);
     } catch (e) {}
@@ -187,6 +191,7 @@ export const NotesListScreen = () => {
 
   // ⭐ Toggle Bookmark
   const handleToggleBookmark = async (noteId) => {
+    triggerHaptic('light');
     try {
       const res = await api.post('/notes/bookmark', { itemId: noteId, itemType: 'note' });
       if (res.data.success) {

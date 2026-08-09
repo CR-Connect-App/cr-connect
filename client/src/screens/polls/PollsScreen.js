@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
+import { triggerHaptic } from '../../services/haptics';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
@@ -49,6 +50,7 @@ export const PollsScreen = () => {
   };
 
   const handleVote = async (pollId, optionIndex) => {
+    triggerHaptic('medium');
     try {
       const res = await api.post(`/polls/${pollId}/vote`, {
         optionIndexes: [optionIndex],
@@ -72,6 +74,7 @@ export const PollsScreen = () => {
   };
 
   const handleCreatePoll = async () => {
+    triggerHaptic('light');
     const validOptions = newPoll.options.filter((o) => o.trim().length > 0);
     if (!newPoll.title || validOptions.length < 2) {
       alert('Poll question and at least 2 options are required');

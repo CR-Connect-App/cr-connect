@@ -141,6 +141,7 @@ const MainNavigator = () => {
           setShowPasswordChangeModal(false);
           setCurrentScreen(isSuper ? 'admin' : 'dashboard');
         }}
+        onCancel={() => setShowPasswordChangeModal(false)}
       />
     );
   }
@@ -454,7 +455,7 @@ const styles = StyleSheet.create({
   bottomNavContainer: {
     borderTopWidth: 1,
     paddingTop: 6,
-    paddingBottom: Platform.OS === 'ios' ? 22 : 8,
+    paddingBottom: Platform.OS === 'ios' ? 28 : Platform.OS === 'android' ? 14 : 10,
     paddingHorizontal: 8,
     elevation: 10,
     shadowOffset: { width: 0, height: -3 },
