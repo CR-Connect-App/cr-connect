@@ -12,16 +12,22 @@ import {
   Platform,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import api from '../../services/api';
 import { triggerHaptic } from '../../services/haptics';
-
 import RoleBadge from '../../components/RoleBadge';
+import SurfaceCard from '../../components/SurfaceCard';
 import AboutCRConnect from '../../components/AboutCRConnect';
+import RoleSwitcher from '../../components/RoleSwitcher';
+import Screen from '../../components/Screen';
 import { APP_CONFIG } from '../../config/appConfig';
 import { FeedbackScreen } from './FeedbackScreen';
+import { useResponsiveLayout } from '../../utils/responsive';
 
-export const ProfileScreen = ({ onChangePassword }) => {
+export const ProfileScreen = () => {
+  const navigation = useNavigation();
   const { user, role, logout, isCR, isLR, isSuperAdmin } = useAuth();
   const {
     isDarkMode,
@@ -42,6 +48,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
     toggleHaptics,
   } = useTheme();
 
+  const { isTabletOrLarger } = useResponsiveLayout();
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [activeSubModal, setActiveSubModal] = useState(null); // 'about' | 'privacy' | 'terms' | 'feedback'
 
@@ -208,6 +215,9 @@ export const ProfileScreen = ({ onChangePassword }) => {
               backgroundColor: colors.cardSolid,
               borderColor: colors.border,
               shadowColor: colors.shadowColor,
+              maxWidth: isTabletOrLarger ? 600 : '100%', 
+              alignSelf: 'center', 
+              width: '100%'
             },
           ]}
         >
@@ -239,7 +249,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
               style={[styles.settingItemRow, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
               onPress={() => {
                 setShowSettingsModal(false);
-                if (onChangePassword) onChangePassword();
+                navigation.navigate('ChangePassword');
               }}
               activeOpacity={0.7}
             >
@@ -279,9 +289,9 @@ export const ProfileScreen = ({ onChangePassword }) => {
             <Text style={[styles.settingsGroupHeader, { color: colors.textMuted, marginTop: 18 }]}>PREFERENCES</Text>
             <View style={[styles.segmentedRow, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
               {[
-                { id: 'light', label: 'Light', icon: 'sunny-outline' },
-                { id: 'dark', label: 'Dark', icon: 'moon-outline' },
-                { id: 'system', label: 'System', icon: 'phone-portrait-outline' },
+                { id: 'light', label: 'Light', icon: 'sun' },
+                { id: 'dark', label: 'Dark', icon: 'moon' },
+                { id: 'system', label: 'System', icon: 'smartphone' },
               ].map((opt) => {
                 const isSelected = themeMode === opt.id;
                 return (
@@ -382,18 +392,14 @@ export const ProfileScreen = ({ onChangePassword }) => {
 
   if (isSuperAdmin) {
     return (
+      <Screen backgroundColor={colors.background}>
       <ScrollView
-        style={[styles.container, { backgroundColor: colors.background }]}
-        contentContainerStyle={styles.content}
+        style={styles.container}
+        contentContainerStyle={[styles.content, isTabletOrLarger && { maxWidth: 700, alignSelf: 'center', width: '100%' }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Super Admin Executive Card */}
-        <View
-          style={[
-            styles.idCard,
-            { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }
-          ]}
-        >
+        <SurfaceCard active accentColor={colors.primary}>
           <View style={styles.idHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Feather name="shield" size={24} color={colors.primary} style={{ marginRight: 8 }} />
@@ -440,13 +446,13 @@ export const ProfileScreen = ({ onChangePassword }) => {
               </Text>
             </View>
           </View>
-        </View>
+        </SurfaceCard>
 
         {/* Preferences & Quick Settings Card */}
-        <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+        <SurfaceCard>
           <View style={[styles.sectionHeaderRow, { alignItems: 'center', marginBottom: 12 }]}>
             <Text style={[styles.sectionHeader, { color: colors.textMuted, flex: 1 }]}>PREFERENCES & SETTINGS</Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
               onPress={() => setShowSettingsModal(true)}
               activeOpacity={0.8}
@@ -458,7 +464,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
           </View>
 
           {/* Quick Change Password */}
-          <TouchableOpacity style={styles.menuRow} onPress={onChangePassword}>
+          <TouchableOpacity style={styles.menuRow} onPress={() => navigation.navigate('ChangePassword')}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Feather name="key" size={20} color={colors.textPrimary} style={{ marginRight: 10 }} />
               <View>
@@ -470,10 +476,10 @@ export const ProfileScreen = ({ onChangePassword }) => {
             </View>
             <Feather name="chevron-right" size={18} color={colors.textMuted} />
           </TouchableOpacity>
-        </View>
+        </SurfaceCard>
 
         {/* Super Admin Authorized Responsibilities */}
-        <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+        <SurfaceCard>
           <Text style={[styles.sectionHeader, { color: colors.textMuted }]}>SUPER ADMIN ROLES & SCOPE OF WORK</Text>
           <View style={styles.privilegeRow}>
             <Feather name="check-circle" size={16} color={colors.primary} />
@@ -499,7 +505,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
               Official Announcements & Emergency Broadcasts
             </Text>
           </View>
-        </View>
+        </SurfaceCard>
 
         {/* Logout Button */}
         <TouchableOpacity
@@ -513,22 +519,24 @@ export const ProfileScreen = ({ onChangePassword }) => {
         {renderSettingsModal()}
         {renderSubModalContent()}
       </ScrollView>
+      </Screen>
     );
   }
 
   // Student / CR / LR Profile View
   return (
+    <Screen backgroundColor={colors.background}>
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
+      style={styles.container}
+      contentContainerStyle={[styles.content, isTabletOrLarger && { maxWidth: 700, alignSelf: 'center', width: '100%' }]}
       showsVerticalScrollIndicator={false}
     >
       {/* Student ID Card */}
-      <View style={[styles.idCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+      <SurfaceCard active accentColor={colors.primary}>
         <View style={styles.idHeader}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 12 }}>
             <Feather name="book" size={24} color={colors.primary} style={{ marginRight: 8 }} />
-            <Text style={[styles.idCollege, { color: colors.textSecondary }]}>
+            <Text style={[styles.idCollege, { color: colors.textSecondary }]} numberOfLines={1}>
               {user?.collegeId?.name || 'St. Xavier Institute of Tech'}
             </Text>
           </View>
@@ -542,8 +550,10 @@ export const ProfileScreen = ({ onChangePassword }) => {
             <Text style={styles.avatarText}>{user?.name?.charAt(0) || 'U'}</Text>
           </View>
 
-          <View style={{ flex: 1, marginLeft: 14 }}>
-            <Text style={[styles.idName, { color: colors.textPrimary }]}>{user?.name}</Text>
+          <View style={{ flex: 1, marginLeft: 16 }}>
+            <Text style={[styles.idName, { color: colors.textPrimary }]} numberOfLines={2}>
+              {user?.name}
+            </Text>
             <Text style={[styles.idRoll, { color: colors.primary }]}>{user?.rollNo || 'STUDENT'}</Text>
             <Text style={[styles.idBranch, { color: colors.textSecondary }]}>
               {user?.branchId?.name || 'Department'} • Sem {user?.semester || 4}
@@ -569,13 +579,13 @@ export const ProfileScreen = ({ onChangePassword }) => {
             </Text>
           </View>
         </View>
-      </View>
+      </SurfaceCard>
 
       {/* Settings & Appearance Quick Card */}
-      <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+      <SurfaceCard>
         <View style={[styles.sectionHeaderRow, { alignItems: 'center', marginBottom: 12 }]}>
           <Text style={[styles.sectionHeader, { color: colors.textMuted, flex: 1 }]}>SETTINGS & PREFERENCES</Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
             onPress={() => setShowSettingsModal(true)}
             activeOpacity={0.8}
@@ -587,7 +597,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
         </View>
 
         {/* Change Password */}
-        <TouchableOpacity style={styles.menuRow} onPress={onChangePassword}>
+        <TouchableOpacity style={styles.menuRow} onPress={() => navigation.navigate('ChangePassword')}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Feather name="key" size={20} color={colors.textPrimary} style={{ marginRight: 10 }} />
             <View>
@@ -613,10 +623,10 @@ export const ProfileScreen = ({ onChangePassword }) => {
           </View>
           <Feather name="chevron-right" size={18} color={colors.textMuted} />
         </TouchableOpacity>
-      </View>
+      </SurfaceCard>
 
       {/* Student/CR Rights */}
-      <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+      <SurfaceCard>
         <Text style={[styles.sectionHeader, { color: colors.textMuted }]}>
           {isCR ? 'CR PRIVILEGES' : isLR ? 'LR PRIVILEGES' : 'STUDENT FEATURES'}
         </Text>
@@ -638,7 +648,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
             {isCR || isLR ? 'Respond to 1-on-1 Student Private Queries' : 'Send Confidential Queries to CR & LR Desks'}
           </Text>
         </View>
-      </View>
+      </SurfaceCard>
 
       {/* Logout Action */}
       <TouchableOpacity
@@ -652,6 +662,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
       {renderSettingsModal()}
       {renderSubModalContent()}
     </ScrollView>
+    </Screen>
   );
 };
 

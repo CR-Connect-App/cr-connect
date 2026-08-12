@@ -15,10 +15,13 @@ import { Feather } from '@expo/vector-icons';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import Screen from '../../components/Screen';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 export const AnnouncementsScreen = () => {
   const { isCRorLR, isLR, user, role, isSuperAdmin } = useAuth();
   const { colors } = useTheme();
+  const { isTabletOrLarger, numColumns } = useResponsiveLayout();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -108,7 +111,8 @@ export const AnnouncementsScreen = () => {
   ];
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <Screen backgroundColor={colors.background}>
+    <View style={styles.container}>
       {/* Header and Filter */}
       <View style={styles.topBar}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesScroll}>
@@ -144,9 +148,14 @@ export const AnnouncementsScreen = () => {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.listContent}>
+          <View style={{
+            flexDirection: isTabletOrLarger ? 'row' : 'column',
+            flexWrap: 'wrap',
+            marginHorizontal: isTabletOrLarger ? -8 : 0,
+          }}>
           {filtered.map((item) => (
+            <View key={item._id} style={{ width: isTabletOrLarger ? `${100 / numColumns}%` : '100%', paddingHorizontal: isTabletOrLarger ? 8 : 0 }}>
             <View
-              key={item._id}
               style={[
                 styles.card,
                 { backgroundColor: colors.surface, borderColor: colors.border },
@@ -176,15 +185,15 @@ export const AnnouncementsScreen = () => {
                   )}
                   <View style={[styles.catTag, { backgroundColor: colors.background, borderColor: colors.border }]}>
                     <Text style={[styles.catTagText, { color: colors.textSecondary }]}>
-                      {item.category?.charAt(0).toUpperCase() + item.category?.slice(1) || 'Notice'}
+                      {item.category ? item.category.charAt(0).toUpperCase() + item.category.slice(1) : 'Notice'}
                     </Text>
                   </View>
                 </View>
                 <Text style={[styles.dateText, { color: colors.textMuted }]}>
-                  {new Date(item.createdAt).toLocaleDateString(undefined, {
+                  {item.createdAt ? new Date(item.createdAt).toLocaleDateString(undefined, {
                     month: 'short',
                     day: 'numeric',
-                  })}
+                  }) : 'Just now'}
                 </Text>
               </View>
 
@@ -206,7 +215,9 @@ export const AnnouncementsScreen = () => {
                 )}
               </View>
             </View>
+            </View>
           ))}
+          </View>
         </ScrollView>
       )}
 
@@ -298,6 +309,7 @@ export const AnnouncementsScreen = () => {
         </View>
       </Modal>
     </View>
+    </Screen>
   );
 };
 

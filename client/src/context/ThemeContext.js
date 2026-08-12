@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { lightColors, darkColors, typography, spacing } from '../theme/colors';
+import { lightColors, darkColors, typography, spacing } from '../theme';
 import { setHapticsEnabled as setGlobalHaptics, triggerHaptic } from '../services/haptics';
 import { registerForPushNotifications } from '../services/notifications';
 

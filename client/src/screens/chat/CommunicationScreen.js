@@ -18,8 +18,9 @@ import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import api, { SERVER_URL } from '../../services/api';
-import { typography, spacing } from '../../theme/colors';
+import { typography, spacing } from '../../theme';
 import { triggerHaptic } from '../../services/haptics';
+import Screen from '../../components/Screen';
 import io from 'socket.io-client';
 
 // ─── CHANNEL TABS ──────────────────────────────────────────────────────
@@ -741,8 +742,9 @@ const CommunicationScreen = () => {
 
   // ─── MAIN RENDER ──────────────────────────────────────────────────
   return (
+    <Screen backgroundColor={colors.background}>
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={90}
     >
@@ -1138,6 +1140,7 @@ const CommunicationScreen = () => {
         </View>
       </Modal>
     </KeyboardAvoidingView>
+    </Screen>
   );
 };
 

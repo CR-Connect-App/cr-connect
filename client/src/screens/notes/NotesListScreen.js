@@ -19,6 +19,8 @@ import { triggerHaptic } from '../../services/haptics';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
+import Screen from '../../components/Screen';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 const CATEGORIES = [
   { id: 'all', label: 'All Resources', icon: 'layers-outline' },
@@ -34,6 +36,7 @@ export const NotesListScreen = () => {
   const [notes, setNotes] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { isTabletOrLarger, numColumns } = useResponsiveLayout();
 
   const [selectedSubject, setSelectedSubject] = useState('all');
   const [selectedUnit, setSelectedUnit] = useState('all');
@@ -243,7 +246,8 @@ export const NotesListScreen = () => {
   });
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <Screen backgroundColor={colors.background}>
+    <View style={styles.container}>
       {/* Search & Upload Action Bar */}
       <View style={styles.searchBarRow}>
         <View style={[styles.searchBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -359,10 +363,16 @@ export const NotesListScreen = () => {
               )}
             </View>
           ) : (
-            filteredNotes.map((note) => {
+            <View style={{
+              flexDirection: isTabletOrLarger ? 'row' : 'column',
+              flexWrap: 'wrap',
+              marginHorizontal: isTabletOrLarger ? -8 : 0,
+            }}>
+            {filteredNotes.map((note) => {
               const ext = note.fileType ? note.fileType.toUpperCase() : 'PDF';
               return (
-                <View key={note._id} style={[styles.noteCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View key={note._id} style={{ width: isTabletOrLarger ? `${100 / numColumns}%` : '100%', paddingHorizontal: isTabletOrLarger ? 8 : 0 }}>
+                <View style={[styles.noteCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   {/* Card Top Header */}
                   <View style={styles.noteHeader}>
                     <View style={{ flex: 1 }}>
@@ -456,8 +466,10 @@ export const NotesListScreen = () => {
                     </View>
                   </View>
                 </View>
+                </View>
               );
-            })
+            })}
+            </View>
           )}
         </ScrollView>
       )}
@@ -640,6 +652,7 @@ export const NotesListScreen = () => {
         </View>
       </Modal>
     </View>
+    </Screen>
   );
 };
 

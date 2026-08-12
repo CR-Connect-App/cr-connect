@@ -14,6 +14,8 @@ import * as DocumentPicker from 'expo-document-picker';
 import api from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
 import RoleBadge from '../../components/RoleBadge';
+import Screen from '../../components/Screen';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 // Modular Styles
 import { adminStyles as styles } from './styles/adminStyles';
@@ -55,6 +57,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const { isTabletOrLarger } = useResponsiveLayout();
 
   const onPullRefresh = async () => {
     try {
@@ -846,18 +849,19 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
   }
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onPullRefresh}
-          colors={[colors.primary]}
-          tintColor={colors.primary}
-        />
-      }
-    >
+    <Screen backgroundColor={colors.background}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[styles.content, isTabletOrLarger && { maxWidth: 800, alignSelf: 'center', width: '100%' }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onPullRefresh}
+            colors={[colors.primary]}
+            tintColor={colors.primary}
+          />
+        }
+      >
       {/* Header Banner */}
       <View style={styles.header}>
         <View>
@@ -1047,6 +1051,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
         handleAssignRep={handleAssignRep}
       />
     </ScrollView>
+    </Screen>
   );
 };
 

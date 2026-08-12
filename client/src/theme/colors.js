@@ -1,72 +1,48 @@
 // Clean, minimal, modern Light Theme Palette
+// Removing rainbow colors, sticking to strict purple + neutrals
 export const lightColors = {
   // Brand & Primary
-  primary: '#6C4DFF',            // Primary Purple
-
-  // Backgrounds & Surfaces
-  background: '#FAFAFA',          // Main App Background
-  surface: '#FFFFFF',             // Card / Container Surface
-  card: '#FFFFFF',                // Alias for backwards compatibility
-  cardSolid: '#FFFFFF',           // Alias for backwards compatibility
+  primary: '#5B45D9',            // Modern Primary Purple
+  primaryDark: '#4935B8',        // Darker state
+  primaryLight: '#F0EDFF',       // Selected / Active background
   
-  // Borders
-  border: '#EAEAEA',              // Subtle borders
-  borderActive: '#6C4DFF',        // Active focus border
+  // Backgrounds & Surfaces
+  background: '#FAF9FD',         // Main App Background (slight purple tint)
+  surface: '#FFFFFF',            // Cards / Modals / Elements
+  
+  // Backwards compatibility for unmodified screens
+  card: '#FFFFFF',                
+  cardSolid: '#FFFFFF',           
+  
+  // Borders & Dividers
+  border: '#E8E7EE',             // Subtle borders
+  borderActive: '#5B45D9',       // Active focus border
+  divider: '#E8E7EE',            // Clean dividers
   
   // Text Colors
-  textPrimary: '#18181B',         // Dark text (Headings/Body)
-  textSecondary: '#71717A',       // Secondary text
-  textMuted: '#A1A1AA',           // Muted / Placeholder text
+  textPrimary: '#17171C',        // Deep dark text
+  textSecondary: '#6B6B76',      // Secondary / Gray text
+  textMuted: '#A1A1AA',          // Muted / Placeholder text
   
   // Status Colors
-  danger: '#DC2626',              // Error / Destructive
-  success: '#10B981',             // Success green (minimal use)
-  warning: '#F59E0B',             // Warning orange (minimal use)
-
-  // Unified role colors (removing rainbow colors)
-  adminPrimary: '#6C4DFF',
-  crPrimary: '#6C4DFF',
-  lrPrimary: '#6C4DFF',
-  studentPrimary: '#6C4DFF',
+  danger: '#D64545',             // Error / Destructive (minimal use)
+  success: '#10B981',            // Success green (minimal use)
+  warning: '#F59E0B',            // Warning orange (minimal use)
   
-  // Tints (extremely subtle background for active states)
-  primaryTint: 'rgba(108, 77, 255, 0.08)',
-  dangerTint: 'rgba(220, 38, 38, 0.08)',
+  // Backwards compatibility for unmodified screens (force all to primary purple)
+  adminPrimary: '#5B45D9',
+  crPrimary: '#5B45D9',
+  lrPrimary: '#5B45D9',
+  studentPrimary: '#5B45D9',
+  primaryTint: '#F0EDFF',
+  dangerTint: 'rgba(214, 69, 69, 0.08)',
   
   // Overlays
-  overlay: 'rgba(24, 24, 27, 0.6)',
-  shadowColor: 'rgba(0, 0, 0, 0.05)',
+  overlay: 'rgba(23, 23, 28, 0.6)',
+  shadowColor: 'rgba(91, 69, 217, 0.08)', // Subtle purple shadow
 };
 
 // CR Connect v1.0.0 is LIGHT MODE ONLY.
 export const darkColors = lightColors; 
 
-// Default export
 export const colors = lightColors;
-
-export const typography = {
-  fontSizes: {
-    xs: 12,
-    sm: 13,
-    md: 15, // Body
-    lg: 17, // Section title
-    xl: 24,
-    xxl: 28, // Page title
-    hero: 32,
-  },
-  fontWeights: {
-    regular: '400',
-    medium: '500',
-    semibold: '600',
-    bold: '700',
-  },
-};
-
-export const spacing = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  base: 16,
-  lg: 24,
-  xl: 32,
-};

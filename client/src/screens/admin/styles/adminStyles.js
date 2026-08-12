@@ -125,16 +125,7 @@ export const adminStyles = StyleSheet.create({
     paddingVertical: 10,
     marginRight: 10,
   },
-  hierarchyChipActiveEmerald: {
-    borderColor: '#10B981',
-    borderWidth: 1.5,
-  },
-  hierarchyChipActiveBlue: {
-    borderColor: '#3B82F6',
-    borderWidth: 1.5,
-  },
-  hierarchyChipActivePurple: {
-    borderColor: '#8B5CF6',
+  hierarchyChipActive: {
     borderWidth: 1.5,
   },
   hierarchyChipTitle: {

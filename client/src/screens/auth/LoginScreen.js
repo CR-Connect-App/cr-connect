@@ -13,6 +13,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import SurfaceCard from '../../components/SurfaceCard';
 
 export const LoginScreen = () => {
   const { login, adminLogin } = useAuth();
@@ -75,37 +76,38 @@ export const LoginScreen = () => {
             </Text>
           </View>
 
-          {/* Minimal Role Selector */}
-          <View style={[styles.tabContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <TouchableOpacity
-              style={[styles.tab, !isAdminTab && { backgroundColor: colors.primaryTint }]}
-              onPress={() => {
-                setIsAdminTab(false);
-                setErrorMessage('');
-              }}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.tabText, { color: !isAdminTab ? colors.primary : colors.textSecondary, fontWeight: !isAdminTab ? '600' : '400' }]}>
-                Student / CR / LR
-              </Text>
-            </TouchableOpacity>
+          <SurfaceCard>
+            {/* Minimal Role Selector */}
+            <View style={[styles.tabContainer, { borderBottomColor: colors.border }]}>
+              <TouchableOpacity
+                style={[styles.tab, !isAdminTab && { borderBottomColor: colors.primary }]}
+                onPress={() => {
+                  setIsAdminTab(false);
+                  setErrorMessage('');
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.tabText, { color: !isAdminTab ? colors.textPrimary : colors.textMuted, fontWeight: !isAdminTab ? '500' : '400' }]}>
+                  Student / CR / LR
+                </Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.tab, isAdminTab && { backgroundColor: colors.primaryTint }]}
-              onPress={() => {
-                setIsAdminTab(true);
-                setErrorMessage('');
-              }}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.tabText, { color: isAdminTab ? colors.primary : colors.textSecondary, fontWeight: isAdminTab ? '600' : '400' }]}>
-                Super Admin
-              </Text>
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity
+                style={[styles.tab, isAdminTab && { borderBottomColor: colors.primary }]}
+                onPress={() => {
+                  setIsAdminTab(true);
+                  setErrorMessage('');
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.tabText, { color: isAdminTab ? colors.textPrimary : colors.textMuted, fontWeight: isAdminTab ? '500' : '400' }]}>
+                  Super Admin
+                </Text>
+              </TouchableOpacity>
+            </View>
 
-          {/* Login Form */}
-          <View style={styles.formSection}>
+            {/* Login Form */}
+            <View style={styles.formSection}>
             {errorMessage ? (
               <View style={[styles.errorBox, { backgroundColor: colors.dangerTint, borderColor: colors.dangerTint }]}>
                 <Feather name="alert-circle" size={16} color={colors.danger} style={{ marginRight: 8 }} />
@@ -200,6 +202,7 @@ export const LoginScreen = () => {
               )}
             </TouchableOpacity>
           </View>
+          </SurfaceCard>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -237,17 +240,16 @@ const styles = StyleSheet.create({
   },
   tabContainer: {
     flexDirection: 'row',
-    borderRadius: 8,
-    padding: 4,
     marginBottom: 24,
-    borderWidth: 1,
+    borderBottomWidth: 1,
   },
   tab: {
     flex: 1,
-    paddingVertical: 8,
+    paddingVertical: 12,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 6,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
   },
   tabText: {
     fontSize: 13,

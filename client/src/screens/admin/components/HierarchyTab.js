@@ -7,6 +7,9 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
+import { colors, spacing } from '../../../theme';
+import SectionHeader from '../../../components/SectionHeader';
+import Divider from '../../../components/Divider';
 
 import DivisionConsole from './DivisionConsole';
 import { adminStyles as styles } from '../styles/adminStyles';
@@ -55,24 +58,19 @@ export const HierarchyTab = ({
     <View>
       {/* STEP 1: SELECT COLLEGE */}
       <View style={styles.hierarchySection}>
-        <View style={styles.sectionHeaderRow}>
-          <View style={styles.stepTitleRow}>
-            <View style={[styles.stepNumberBadge, { backgroundColor: '#10B981' }]}>
-              <Text style={styles.stepNumberText}>1</Text>
-            </View>
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-              SELECT COLLEGE ({colleges.length})
-            </Text>
-          </View>
-          <TouchableOpacity
-            style={[styles.addSmallBtn, { backgroundColor: '#10B981' }]}
-            onPress={() => setShowCollegeModal(true)}
-            activeOpacity={0.8}
-          >
-            <Feather name="plus" size={16} color="#FFF" />
-            <Text style={styles.addSmallBtnText}>+ College</Text>
-          </TouchableOpacity>
-        </View>
+        <SectionHeader 
+          title={`SELECT COLLEGE (${colleges.length})`}
+          rightElement={
+            <TouchableOpacity
+              style={styles.addSmallBtn}
+              onPress={() => setShowCollegeModal(true)}
+              activeOpacity={0.8}
+            >
+              <Feather name="plus" size={16} color={colors.primary} />
+              <Text style={styles.addSmallBtnText}>College</Text>
+            </TouchableOpacity>
+          }
+        />
 
         {colleges.length === 0 ? (
           <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
@@ -93,13 +91,12 @@ export const HierarchyTab = ({
                   key={c._id}
                   style={[
                     styles.hierarchyChip,
-                    { backgroundColor: colors.cardSolid, borderColor: colors.border },
+                    { backgroundColor: colors.surface, borderColor: colors.border },
                     isSelected && [
-                      styles.hierarchyChipActiveEmerald,
+                      styles.hierarchyChipActive,
                       {
-                        backgroundColor: isDarkMode
-                          ? 'rgba(16, 185, 129, 0.2)'
-                          : '#EAFBF1',
+                        backgroundColor: colors.primaryTint,
+                        borderColor: colors.primary,
                       },
                     ],
                   ]}
@@ -124,7 +121,7 @@ export const HierarchyTab = ({
                   <Feather
                     name="school"
                     size={18}
-                    color="#10B981"
+                    color={isSelected ? colors.primary : colors.textMuted}
                     style={{ marginRight: 6 }}
                   />
                   <View>
@@ -133,14 +130,18 @@ export const HierarchyTab = ({
                         styles.hierarchyChipTitle,
                         { color: colors.textPrimary },
                         isSelected && {
-                          color: isDarkMode ? '#FFF' : '#065F46',
+                          color: '#0F172A',
                           fontWeight: '800',
                         },
                       ]}
                     >
                       {c.name}
                     </Text>
-                    <Text style={[styles.hierarchyChipSub, { color: colors.textMuted }]}>
+                    <Text style={[
+                      styles.hierarchyChipSub, 
+                      { color: colors.textMuted },
+                      isSelected && { color: '#312E81' }
+                    ]}>
                       {c.code} {c.city ? `• ${c.city}` : ''}
                     </Text>
                   </View>
@@ -162,24 +163,20 @@ export const HierarchyTab = ({
       {/* STEP 2: SELECT BRANCH */}
       {selectedCollegeId && (
         <View style={styles.hierarchySection}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.stepTitleRow}>
-              <View style={[styles.stepNumberBadge, { backgroundColor: '#3B82F6' }]}>
-                <Text style={styles.stepNumberText}>2</Text>
-              </View>
-              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-                SELECT BRANCH / DEPT ({filteredBranches.length})
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={[styles.addSmallBtn, { backgroundColor: '#3B82F6' }]}
-              onPress={() => setShowBranchModal(true)}
-              activeOpacity={0.8}
-            >
-              <Feather name="plus" size={16} color="#FFF" />
-              <Text style={styles.addSmallBtnText}>+ Branch</Text>
-            </TouchableOpacity>
-          </View>
+          <Divider space={spacing.md} />
+          <SectionHeader 
+            title={`SELECT BRANCH (${filteredBranches.length})`}
+            rightElement={
+              <TouchableOpacity
+                style={styles.addSmallBtn}
+                onPress={() => setShowBranchModal(true)}
+                activeOpacity={0.8}
+              >
+                <Feather name="plus" size={16} color={colors.primary} />
+                <Text style={styles.addSmallBtnText}>Branch</Text>
+              </TouchableOpacity>
+            }
+          />
 
           {filteredBranches.length === 0 ? (
             <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
@@ -200,13 +197,12 @@ export const HierarchyTab = ({
                     key={b._id}
                     style={[
                       styles.hierarchyChip,
-                      { backgroundColor: colors.cardSolid, borderColor: colors.border },
+                      { backgroundColor: colors.surface, borderColor: colors.border },
                       isSelected && [
-                        styles.hierarchyChipActiveBlue,
+                        styles.hierarchyChipActive,
                         {
-                          backgroundColor: isDarkMode
-                            ? 'rgba(59, 130, 246, 0.2)'
-                            : '#EFF6FF',
+                          backgroundColor: colors.primaryTint,
+                          borderColor: colors.primary,
                         },
                       ],
                     ]}
@@ -222,7 +218,7 @@ export const HierarchyTab = ({
                     <Feather
                       name="git-network"
                       size={18}
-                      color="#3B82F6"
+                      color={isSelected ? colors.primary : colors.textMuted}
                       style={{ marginRight: 6 }}
                     />
                     <View>
@@ -231,14 +227,18 @@ export const HierarchyTab = ({
                           styles.hierarchyChipTitle,
                           { color: colors.textPrimary },
                           isSelected && {
-                            color: isDarkMode ? '#FFF' : '#1E40AF',
+                            color: '#0F172A',
                             fontWeight: '800',
                           },
                         ]}
                       >
                         {b.name}
                       </Text>
-                      <Text style={[styles.hierarchyChipSub, { color: colors.textMuted }]}>
+                      <Text style={[
+                        styles.hierarchyChipSub, 
+                        { color: colors.textMuted },
+                        isSelected && { color: '#312E81' }
+                      ]}>
                         {b.code} • {b.durationYears || 4} Yrs
                       </Text>
                     </View>
@@ -261,24 +261,20 @@ export const HierarchyTab = ({
       {/* STEP 3: SELECT DIVISION / CLASS */}
       {selectedBranchId && (
         <View style={styles.hierarchySection}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.stepTitleRow}>
-              <View style={[styles.stepNumberBadge, { backgroundColor: '#8B5CF6' }]}>
-                <Text style={styles.stepNumberText}>3</Text>
-              </View>
-              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-                SELECT DIVISION / CLASS ({filteredDivisions.length})
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={[styles.addSmallBtn, { backgroundColor: '#8B5CF6' }]}
-              onPress={() => setShowDivisionModal(true)}
-              activeOpacity={0.8}
-            >
-              <Feather name="plus" size={16} color="#FFF" />
-              <Text style={styles.addSmallBtnText}>+ Division</Text>
-            </TouchableOpacity>
-          </View>
+          <Divider space={spacing.md} />
+          <SectionHeader 
+            title={`SELECT DIVISION (${filteredDivisions.length})`}
+            rightElement={
+              <TouchableOpacity
+                style={styles.addSmallBtn}
+                onPress={() => setShowDivisionModal(true)}
+                activeOpacity={0.8}
+              >
+                <Feather name="plus" size={16} color={colors.primary} />
+                <Text style={styles.addSmallBtnText}>Division</Text>
+              </TouchableOpacity>
+            }
+          />
 
           {filteredDivisions.length === 0 ? (
             <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
@@ -299,13 +295,12 @@ export const HierarchyTab = ({
                     key={d._id}
                     style={[
                       styles.hierarchyChip,
-                      { backgroundColor: colors.cardSolid, borderColor: colors.border },
+                      { backgroundColor: colors.surface, borderColor: colors.border },
                       isSelected && [
-                        styles.hierarchyChipActivePurple,
+                        styles.hierarchyChipActive,
                         {
-                          backgroundColor: isDarkMode
-                            ? 'rgba(139, 92, 246, 0.2)'
-                            : '#F5F3FF',
+                          backgroundColor: colors.primaryTint,
+                          borderColor: colors.primary,
                         },
                       ],
                     ]}
@@ -315,7 +310,7 @@ export const HierarchyTab = ({
                     <Feather
                       name="grid"
                       size={18}
-                      color="#8B5CF6"
+                      color={isSelected ? colors.primary : colors.textMuted}
                       style={{ marginRight: 6 }}
                     />
                     <View>
@@ -324,14 +319,18 @@ export const HierarchyTab = ({
                           styles.hierarchyChipTitle,
                           { color: colors.textPrimary },
                           isSelected && {
-                            color: isDarkMode ? '#FFF' : '#5B21B6',
+                            color: '#0F172A',
                             fontWeight: '800',
                           },
                         ]}
                       >
                         Division {d.name}
                       </Text>
-                      <Text style={[styles.hierarchyChipSub, { color: colors.textMuted }]}>
+                      <Text style={[
+                        styles.hierarchyChipSub, 
+                        { color: colors.textMuted },
+                        isSelected && { color: '#312E81' }
+                      ]}>
                         Sem {d.semester} • {d.academicYear}
                       </Text>
                     </View>
@@ -353,7 +352,9 @@ export const HierarchyTab = ({
 
       {/* STEP 4: DIVISION CONSOLE */}
       {selectedDivisionId && currentDivision ? (
-        <DivisionConsole
+        <View>
+          <Divider space={spacing.md} />
+          <DivisionConsole
           currentDivision={currentDivision}
           semesterSubjects={semesterSubjects}
           divisionStudents={divisionStudents}
@@ -374,6 +375,7 @@ export const HierarchyTab = ({
           onRefresh={onRefresh}
           loading={loading}
         />
+        </View>
       ) : (
         <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>

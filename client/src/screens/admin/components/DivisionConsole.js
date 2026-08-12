@@ -7,6 +7,9 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
+import { colors, spacing } from '../../../theme';
+import SectionHeader from '../../../components/SectionHeader';
+import Divider from '../../../components/Divider';
 
 import RoleBadge from '../../../components/RoleBadge';
 import { adminStyles as styles } from '../styles/adminStyles';
@@ -71,12 +74,12 @@ export const DivisionConsole = ({
       </View>
 
       {/* 👑 CR & LR LEADERSHIP SECTION */}
-      <Text style={[styles.subSectionTitle, { color: colors.textSecondary }]}>
-        👑 CLASS & LADIES REPRESENTATIVES (CR & LR)
-      </Text>
+      <Divider space={spacing.md} />
+      <SectionHeader title="👑 CLASS & LADIES REPRESENTATIVES (CR & LR)" />
+      
       <View style={styles.repsContainer}>
         {/* CR Card */}
-        <View style={[styles.repCard, { borderColor: 'rgba(245, 158, 11, 0.4)' , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+        <View style={[styles.repCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.repCardHeader}>
             <View style={styles.repTitleRow}>
               <Feather name="award" size={20} color="#F59E0B" />
@@ -125,11 +128,11 @@ export const DivisionConsole = ({
         </View>
 
         {/* LR Card */}
-        <View style={[styles.repCard, { borderColor: 'rgba(236, 72, 153, 0.4)' , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+        <View style={[styles.repCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.repCardHeader}>
             <View style={styles.repTitleRow}>
-              <Feather name="heart" size={20} color="#EC4899" />
-              <Text style={[styles.repRoleTitle, { color: '#F472B6' }]}>
+              <Feather name="heart" size={20} color={colors.primary} />
+              <Text style={[styles.repRoleTitle, { color: colors.primary }]}>
                 Ladies Representative (LR)
               </Text>
             </View>
@@ -142,7 +145,7 @@ export const DivisionConsole = ({
 
           {currentDivision.lrId ? (
             <View style={styles.repAssignedBox}>
-              <View style={[styles.repAvatarCircle, { backgroundColor: '#EC4899' }]}>
+              <View style={[styles.repAvatarCircle, { backgroundColor: colors.primary }]}>
                 <Text style={styles.repAvatarText}>
                   {currentDivision.lrId.name ? currentDivision.lrId.name[0].toUpperCase() : 'L'}
                 </Text>
@@ -156,21 +159,21 @@ export const DivisionConsole = ({
                 </Text>
               </View>
               <TouchableOpacity
-                style={[styles.changeRepBtn, { backgroundColor: 'rgba(236, 72, 153, 0.2)' }]}
+                style={[styles.changeRepBtn, { backgroundColor: colors.primaryTint }]}
                 onPress={() => setAssigningRep({ divisionId: currentDivision._id, role: 'lr' })}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.changeRepBtnText, { color: '#F472B6' }]}>Change</Text>
+                <Text style={[styles.changeRepBtnText, { color: colors.primary }]}>Change</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <TouchableOpacity
-              style={[styles.assignRepEmptyBtn, { borderColor: 'rgba(236, 72, 153, 0.4)' }]}
+              style={[styles.assignRepEmptyBtn, { borderColor: colors.border }]}
               onPress={() => setAssigningRep({ divisionId: currentDivision._id, role: 'lr' })}
               activeOpacity={0.8}
             >
-              <Feather name="user-plus" size={16} color="#EC4899" />
-              <Text style={[styles.assignRepEmptyBtnText, { color: '#F472B6' }]}>
+              <Feather name="user-plus" size={16} color={colors.primary} />
+              <Text style={[styles.assignRepEmptyBtnText, { color: colors.primary }]}>
                 + Assign Ladies Representative (LR)
               </Text>
             </TouchableOpacity>
@@ -179,19 +182,20 @@ export const DivisionConsole = ({
       </View>
 
       {/* 📚 SUBJECTS MANAGEMENT FOR THIS SEMESTER */}
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.subSectionTitle, { color: colors.textSecondary }]}>
-          📚 SUBJECTS FOR SEMESTER {currentDivision.semester} ({semesterSubjects.length})
-        </Text>
-        <TouchableOpacity
-          style={[styles.addSmallBtn, { backgroundColor: '#EC4899' }]}
-          onPress={() => setShowSubjectModal(true)}
-          activeOpacity={0.8}
-        >
-          <Feather name="plus" size={16} color="#FFF" />
-          <Text style={styles.addSmallBtnText}>+ Subject</Text>
-        </TouchableOpacity>
-      </View>
+      <Divider space={spacing.md} />
+      <SectionHeader 
+        title={`📚 SUBJECTS FOR SEMESTER ${currentDivision.semester} (${semesterSubjects.length})`}
+        rightElement={
+          <TouchableOpacity
+            style={styles.addSmallBtn}
+            onPress={() => setShowSubjectModal(true)}
+            activeOpacity={0.8}
+          >
+            <Feather name="plus" size={16} color={colors.primary} />
+            <Text style={styles.addSmallBtnText}>Subject</Text>
+          </TouchableOpacity>
+        }
+      />
 
       {semesterSubjects.length === 0 ? (
         <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
@@ -203,7 +207,7 @@ export const DivisionConsole = ({
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
           {semesterSubjects.map((subj) => (
-            <View key={subj._id} style={[styles.subjectCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+            <View key={subj._id} style={[styles.subjectCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.subjectCode}>{subj.code}</Text>
                 <Text style={[styles.subjectName, { color: colors.textPrimary }]}>
@@ -224,34 +228,35 @@ export const DivisionConsole = ({
       )}
 
       {/* 👥 STUDENTS IN THIS CLASS */}
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.subSectionTitle, { color: colors.textSecondary }]}>
-          👥 STUDENT ROSTER ({filteredStudents.length}/{divisionStudents.length})
-        </Text>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <TouchableOpacity
-            style={[styles.addSmallBtn, { backgroundColor: '#10B981' }]}
-            onPress={() => {
-              setBulkStudentsList([]);
-              setRawCSVText('');
-              setUploadedFileName('');
-              setShowBulkImportModal(true);
-            }}
-            activeOpacity={0.8}
-          >
-            <Feather name="upload-cloud" size={15} color="#FFF" />
-            <Text style={styles.addSmallBtnText}>Bulk Import</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.addSmallBtn, { backgroundColor: colors.primary }]}
-            onPress={() => setShowStudentModal(true)}
-            activeOpacity={0.8}
-          >
-            <Feather name="user-plus" size={15} color="#FFF" />
-            <Text style={styles.addSmallBtnText}>+ Add Student</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      <Divider space={spacing.md} />
+      <SectionHeader 
+        title={`👥 STUDENT ROSTER (${filteredStudents.length}/${divisionStudents.length})`}
+        rightElement={
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <TouchableOpacity
+              style={styles.addSmallBtn}
+              onPress={() => {
+                setBulkStudentsList([]);
+                setRawCSVText('');
+                setUploadedFileName('');
+                setShowBulkImportModal(true);
+              }}
+              activeOpacity={0.8}
+            >
+              <Feather name="upload-cloud" size={15} color={colors.primary} />
+              <Text style={styles.addSmallBtnText}>Import</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.addSmallBtn}
+              onPress={() => setShowStudentModal(true)}
+              activeOpacity={0.8}
+            >
+              <Feather name="user-plus" size={15} color={colors.primary} />
+              <Text style={styles.addSmallBtnText}>Student</Text>
+            </TouchableOpacity>
+          </View>
+        }
+      />
 
       <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
         <View style={{ backgroundColor: colors.cardSecondary, borderColor: colors.border, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 44 }}>
@@ -279,7 +284,7 @@ export const DivisionConsole = ({
         </View>
       ) : (
         filteredStudents.map((student) => (
-          <View key={student._id} style={[styles.studentCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+          <View key={student._id} style={[styles.studentCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
             <View style={styles.studentCardHeader}>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

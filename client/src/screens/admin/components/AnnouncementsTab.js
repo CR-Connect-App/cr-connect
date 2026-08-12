@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
+import SectionHeader from '../../../components/SectionHeader';
 
 import { adminStyles as styles } from '../styles/adminStyles';
 
@@ -19,29 +20,29 @@ export const AnnouncementsTab = ({
 
   return (
     <View>
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-          OFFICIAL ANNOUNCEMENTS ({announcements.length})
-        </Text>
-        <TouchableOpacity
-          style={[styles.addSmallBtn, { backgroundColor: colors.primary }]}
-          onPress={() => setShowAnnouncementModal(true)}
-          activeOpacity={0.8}
-        >
-          <Feather name="plus" size={16} color="#FFF" />
-          <Text style={styles.addSmallBtnText}>+ Post Notice</Text>
-        </TouchableOpacity>
-      </View>
+      <SectionHeader 
+        title={`OFFICIAL ANNOUNCEMENTS (${announcements.length})`}
+        rightElement={
+          <TouchableOpacity
+            style={styles.addSmallBtn}
+            onPress={() => setShowAnnouncementModal(true)}
+            activeOpacity={0.8}
+          >
+            <Feather name="plus" size={16} color={colors.primary} />
+            <Text style={styles.addSmallBtnText}>Post Notice</Text>
+          </TouchableOpacity>
+        }
+      />
 
       {announcements.length === 0 ? (
-        <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+        <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             No announcements posted yet. Tap "+ Post Notice" to broadcast one.
           </Text>
         </View>
       ) : (
         announcements.map((ann) => (
-          <View key={ann._id} style={[styles.announcementCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+          <View key={ann._id} style={[styles.announcementCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
             <View style={styles.announcementHeader}>
               <View style={{ flex: 1 }}>
                 <View
