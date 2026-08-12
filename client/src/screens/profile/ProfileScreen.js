@@ -11,11 +11,11 @@ import {
   Alert,
   Platform,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { triggerHaptic } from '../../services/haptics';
-import GlassCard from '../../components/GlassCard';
+
 import RoleBadge from '../../components/RoleBadge';
 import AboutCRConnect from '../../components/AboutCRConnect';
 import { APP_CONFIG } from '../../config/appConfig';
@@ -119,7 +119,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
                     { backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.2)' : 'rgba(90, 75, 218, 0.12)' },
                   ]}
                 >
-                  <Ionicons name={iconName} size={20} color={colors.primary} />
+                  <Feather name={iconName} size={20} color={colors.primary} />
                 </View>
                 <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>{title}</Text>
               </View>
@@ -127,7 +127,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
                 style={[styles.closeModalBtn, { backgroundColor: colors.cardSecondary }]}
                 onPress={() => setActiveSubModal(null)}
               >
-                <Ionicons name="close" size={20} color={colors.textSecondary} />
+                <Feather name="x" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -220,7 +220,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
                   { backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.2)' : 'rgba(90, 75, 218, 0.12)' },
                 ]}
               >
-                <Ionicons name="settings" size={20} color={colors.primary} />
+                <Feather name="settings" size={20} color={colors.primary} />
               </View>
               <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Settings</Text>
             </View>
@@ -228,7 +228,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
               style={[styles.closeModalBtn, { backgroundColor: colors.cardSecondary }]}
               onPress={() => setShowSettingsModal(false)}
             >
-              <Ionicons name="close" size={20} color={colors.textSecondary} />
+              <Feather name="x" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -245,7 +245,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
             >
               <View style={styles.settingItemLeft}>
                 <View style={[styles.itemIconBox, { backgroundColor: 'rgba(90, 75, 218, 0.15)' }]}>
-                  <Ionicons name="key-outline" size={18} color={colors.primary} />
+                  <Feather name="key" size={18} color={colors.primary} />
                 </View>
                 <View style={styles.settingItemTextContainer}>
                   <Text style={[styles.settingItemTitle, { color: colors.textPrimary }]}>Change Password</Text>
@@ -254,7 +254,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
                   </Text>
                 </View>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              <Feather name="chevron-right" size={18} color={colors.textMuted} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -264,7 +264,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
             >
               <View style={styles.settingItemLeft}>
                 <View style={[styles.itemIconBox, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
-                  <Ionicons name="log-out-outline" size={18} color={colors.danger} />
+                  <Feather name="log-out" size={18} color={colors.danger} />
                 </View>
                 <View style={styles.settingItemTextContainer}>
                   <Text style={[styles.settingItemTitle, { color: colors.textPrimary }]}>Sign Out</Text>
@@ -294,7 +294,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
                     onPress={() => setThemeMode(opt.id)}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name={opt.icon} size={15} color={isSelected ? '#FFF' : colors.textSecondary} style={{ marginRight: 5 }} />
+                    <Feather name={opt.icon} size={15} color={isSelected ? '#FFF' : colors.textSecondary} style={{ marginRight: 5 }} />
                     <Text style={[styles.segmentBtnText, { color: isSelected ? '#FFF' : colors.textSecondary, fontWeight: isSelected ? '700' : '600' }]}>
                       {opt.label}
                     </Text>
@@ -306,7 +306,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
             <View style={[styles.settingItemRow, { backgroundColor: colors.cardSecondary, borderColor: colors.border, marginTop: 8 }]}>
               <View style={styles.settingItemLeft}>
                 <View style={[styles.itemIconBox, { backgroundColor: 'rgba(46, 144, 250, 0.15)' }]}>
-                  <Ionicons name="notifications-outline" size={18} color={colors.info} />
+                  <Feather name="bell" size={18} color={colors.info} />
                 </View>
                 <View style={styles.settingItemTextContainer}>
                   <Text style={[styles.settingItemTitle, { color: colors.textPrimary }]}>Notifications</Text>
@@ -319,7 +319,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
             <View style={[styles.settingItemRow, { backgroundColor: colors.cardSecondary, borderColor: colors.border, marginTop: 8 }]}>
               <View style={styles.settingItemLeft}>
                 <View style={[styles.itemIconBox, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
-                  <Ionicons name="phone-portrait-outline" size={18} color="#EF4444" />
+                  <Feather name="smartphone" size={18} color="#EF4444" />
                 </View>
                 <View style={styles.settingItemTextContainer}>
                   <Text style={[styles.settingItemTitle, { color: colors.textPrimary }]}>Haptic Feedback</Text>
@@ -338,14 +338,14 @@ export const ProfileScreen = ({ onChangePassword }) => {
             >
               <View style={styles.settingItemLeft}>
                 <View style={[styles.itemIconBox, { backgroundColor: 'rgba(168, 85, 247, 0.15)' }]}>
-                  <Ionicons name="chatbubbles-outline" size={18} color="#A855F7" />
+                  <Feather name="message-circle" size={18} color="#A855F7" />
                 </View>
                 <View style={styles.settingItemTextContainer}>
                   <Text style={[styles.settingItemTitle, { color: colors.textPrimary }]}>Give Feedback / Suggest Changes</Text>
                   <Text style={[styles.settingItemSub, { color: colors.textSecondary }]}>Help us improve CR Connect</Text>
                 </View>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              <Feather name="chevron-right" size={18} color={colors.textMuted} />
             </TouchableOpacity>
 
             {/* 4. ABOUT */}
@@ -357,14 +357,14 @@ export const ProfileScreen = ({ onChangePassword }) => {
             >
               <View style={styles.settingItemLeft}>
                 <View style={[styles.itemIconBox, { backgroundColor: 'rgba(46, 144, 250, 0.15)' }]}>
-                  <Ionicons name="information-circle-outline" size={18} color={colors.info} />
+                  <Feather name="info" size={18} color={colors.info} />
                 </View>
                 <View style={styles.settingItemTextContainer}>
                   <Text style={[styles.settingItemTitle, { color: colors.textPrimary }]}>About CR Connect</Text>
                   <Text style={[styles.settingItemSub, { color: colors.textSecondary }]}>Version {APP_CONFIG.version}</Text>
                 </View>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              <Feather name="chevron-right" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           </ScrollView>
 
@@ -388,14 +388,15 @@ export const ProfileScreen = ({ onChangePassword }) => {
         showsVerticalScrollIndicator={false}
       >
         {/* Super Admin Executive Card */}
-        <GlassCard
-          style={[styles.idCard, { borderColor: isDarkMode ? 'rgba(123, 111, 240, 0.4)' : colors.primary }]}
-          active
-          accentColor={colors.primary}
+        <View
+          style={[
+            styles.idCard,
+            { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }
+          ]}
         >
           <View style={styles.idHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Ionicons name="shield-checkmark" size={24} color={colors.primary} style={{ marginRight: 8 }} />
+              <Feather name="shield" size={24} color={colors.primary} style={{ marginRight: 8 }} />
               <Text style={[styles.idCollege, { color: colors.textSecondary }]}>CR CONNECT PLATFORM</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -413,7 +414,7 @@ export const ProfileScreen = ({ onChangePassword }) => {
                 },
               ]}
             >
-              <Ionicons name="shield" size={30} color="#FFF" />
+              <Feather name="shield" size={30} color="#FFF" />
             </View>
 
             <View style={{ flex: 1, marginLeft: 14 }}>
@@ -439,10 +440,10 @@ export const ProfileScreen = ({ onChangePassword }) => {
               </Text>
             </View>
           </View>
-        </GlassCard>
+        </View>
 
         {/* Preferences & Quick Settings Card */}
-        <GlassCard style={styles.sectionCard}>
+        <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
           <View style={[styles.sectionHeaderRow, { alignItems: 'center', marginBottom: 12 }]}>
             <Text style={[styles.sectionHeader, { color: colors.textMuted, flex: 1 }]}>PREFERENCES & SETTINGS</Text>
             <TouchableOpacity 
@@ -450,16 +451,16 @@ export const ProfileScreen = ({ onChangePassword }) => {
               onPress={() => setShowSettingsModal(true)}
               activeOpacity={0.8}
             >
-              <Ionicons name="settings" size={14} color="#FFF" style={{ marginRight: 6 }} />
+              <Feather name="settings" size={14} color="#FFF" style={{ marginRight: 6 }} />
               <Text style={styles.primaryActionBtnText}>Full Settings</Text>
-              <Ionicons name="chevron-forward" size={14} color="#FFF" style={{ marginLeft: 4 }} />
+              <Feather name="chevron-right" size={14} color="#FFF" style={{ marginLeft: 4 }} />
             </TouchableOpacity>
           </View>
 
           {/* Quick Change Password */}
           <TouchableOpacity style={styles.menuRow} onPress={onChangePassword}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Ionicons name="key-outline" size={20} color={colors.textPrimary} style={{ marginRight: 10 }} />
+              <Feather name="key" size={20} color={colors.textPrimary} style={{ marginRight: 10 }} />
               <View>
                 <Text style={[styles.menuRowText, { color: colors.textPrimary }]}>Update Admin Password</Text>
                 <Text style={[styles.menuRowSub, { color: colors.textSecondary }]}>
@@ -467,45 +468,45 @@ export const ProfileScreen = ({ onChangePassword }) => {
                 </Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            <Feather name="chevron-right" size={18} color={colors.textMuted} />
           </TouchableOpacity>
-        </GlassCard>
+        </View>
 
         {/* Super Admin Authorized Responsibilities */}
-        <GlassCard style={styles.sectionCard}>
+        <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
           <Text style={[styles.sectionHeader, { color: colors.textMuted }]}>SUPER ADMIN ROLES & SCOPE OF WORK</Text>
           <View style={styles.privilegeRow}>
-            <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
+            <Feather name="check-circle" size={16} color={colors.primary} />
             <Text style={[styles.privilegeText, { color: colors.textSecondary }]}>
               College, Branch & Department Hierarchy Configuration
             </Text>
           </View>
           <View style={styles.privilegeRow}>
-            <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
+            <Feather name="check-circle" size={16} color={colors.primary} />
             <Text style={[styles.privilegeText, { color: colors.textSecondary }]}>
               Division Class Management & Semester Promotion
             </Text>
           </View>
           <View style={styles.privilegeRow}>
-            <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
+            <Feather name="check-circle" size={16} color={colors.primary} />
             <Text style={[styles.privilegeText, { color: colors.textSecondary }]}>
               CR & LR Leadership Appointment & Removal
             </Text>
           </View>
           <View style={styles.privilegeRow}>
-            <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
+            <Feather name="check-circle" size={16} color={colors.primary} />
             <Text style={[styles.privilegeText, { color: colors.textSecondary }]}>
               Official Announcements & Emergency Broadcasts
             </Text>
           </View>
-        </GlassCard>
+        </View>
 
         {/* Logout Button */}
         <TouchableOpacity
           style={[styles.logoutBtn, { backgroundColor: colors.dangerTint, borderColor: 'rgba(229, 72, 77, 0.25)' }]}
           onPress={handleLogout}
         >
-          <Ionicons name="log-out-outline" size={20} color={colors.danger} style={{ marginRight: 6 }} />
+          <Feather name="log-out" size={20} color={colors.danger} style={{ marginRight: 6 }} />
           <Text style={[styles.logoutText, { color: colors.danger }]}>Sign Out of Super Admin</Text>
         </TouchableOpacity>
 
@@ -523,10 +524,10 @@ export const ProfileScreen = ({ onChangePassword }) => {
       showsVerticalScrollIndicator={false}
     >
       {/* Student ID Card */}
-      <GlassCard style={styles.idCard} active accentColor={colors.primary}>
+      <View style={[styles.idCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
         <View style={styles.idHeader}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Ionicons name="school" size={24} color={colors.primary} style={{ marginRight: 8 }} />
+            <Feather name="book" size={24} color={colors.primary} style={{ marginRight: 8 }} />
             <Text style={[styles.idCollege, { color: colors.textSecondary }]}>
               {user?.collegeId?.name || 'St. Xavier Institute of Tech'}
             </Text>
@@ -568,10 +569,10 @@ export const ProfileScreen = ({ onChangePassword }) => {
             </Text>
           </View>
         </View>
-      </GlassCard>
+      </View>
 
       {/* Settings & Appearance Quick Card */}
-      <GlassCard style={styles.sectionCard}>
+      <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
         <View style={[styles.sectionHeaderRow, { alignItems: 'center', marginBottom: 12 }]}>
           <Text style={[styles.sectionHeader, { color: colors.textMuted, flex: 1 }]}>SETTINGS & PREFERENCES</Text>
           <TouchableOpacity 
@@ -579,16 +580,16 @@ export const ProfileScreen = ({ onChangePassword }) => {
             onPress={() => setShowSettingsModal(true)}
             activeOpacity={0.8}
           >
-            <Ionicons name="settings" size={14} color="#FFF" style={{ marginRight: 6 }} />
+            <Feather name="settings" size={14} color="#FFF" style={{ marginRight: 6 }} />
             <Text style={styles.primaryActionBtnText}>Full Settings</Text>
-            <Ionicons name="chevron-forward" size={14} color="#FFF" style={{ marginLeft: 4 }} />
+            <Feather name="chevron-right" size={14} color="#FFF" style={{ marginLeft: 4 }} />
           </TouchableOpacity>
         </View>
 
         {/* Change Password */}
         <TouchableOpacity style={styles.menuRow} onPress={onChangePassword}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Ionicons name="key-outline" size={20} color={colors.textPrimary} style={{ marginRight: 10 }} />
+            <Feather name="key" size={20} color={colors.textPrimary} style={{ marginRight: 10 }} />
             <View>
               <Text style={[styles.menuRowText, { color: colors.textPrimary }]}>Change Password</Text>
               <Text style={[styles.menuRowSub, { color: colors.textSecondary }]}>
@@ -596,13 +597,13 @@ export const ProfileScreen = ({ onChangePassword }) => {
               </Text>
             </View>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          <Feather name="chevron-right" size={18} color={colors.textMuted} />
         </TouchableOpacity>
 
         {/* About App */}
         <TouchableOpacity style={styles.menuRow} onPress={() => setActiveSubModal('about')}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Ionicons name="information-circle-outline" size={20} color={colors.textPrimary} style={{ marginRight: 10 }} />
+            <Feather name="info" size={20} color={colors.textPrimary} style={{ marginRight: 10 }} />
             <View>
               <Text style={[styles.menuRowText, { color: colors.textPrimary }]}>About CR Connect</Text>
               <Text style={[styles.menuRowSub, { color: colors.textSecondary }]}>
@@ -610,41 +611,41 @@ export const ProfileScreen = ({ onChangePassword }) => {
               </Text>
             </View>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          <Feather name="chevron-right" size={18} color={colors.textMuted} />
         </TouchableOpacity>
-      </GlassCard>
+      </View>
 
       {/* Student/CR Rights */}
-      <GlassCard style={styles.sectionCard}>
+      <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
         <Text style={[styles.sectionHeader, { color: colors.textMuted }]}>
           {isCR ? 'CR PRIVILEGES' : isLR ? 'LR PRIVILEGES' : 'STUDENT FEATURES'}
         </Text>
         <View style={styles.privilegeRow}>
-          <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
+          <Feather name="check-circle" size={16} color={colors.primary} />
           <Text style={[styles.privilegeText, { color: colors.textSecondary }]}>
             {isCR || isLR ? 'Manage & Verify Division Academic Notes' : 'Access & Download Verified Class Notes'}
           </Text>
         </View>
         <View style={styles.privilegeRow}>
-          <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
+          <Feather name="check-circle" size={16} color={colors.primary} />
           <Text style={[styles.privilegeText, { color: colors.textSecondary }]}>
             {isCR || isLR ? 'Broadcast Official Notices & Alerts' : 'Receive Instant Academic Announcements'}
           </Text>
         </View>
         <View style={styles.privilegeRow}>
-          <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
+          <Feather name="check-circle" size={16} color={colors.primary} />
           <Text style={[styles.privilegeText, { color: colors.textSecondary }]}>
             {isCR || isLR ? 'Respond to 1-on-1 Student Private Queries' : 'Send Confidential Queries to CR & LR Desks'}
           </Text>
         </View>
-      </GlassCard>
+      </View>
 
       {/* Logout Action */}
       <TouchableOpacity
         style={[styles.logoutBtn, { backgroundColor: colors.dangerTint, borderColor: 'rgba(229, 72, 77, 0.25)' }]}
         onPress={handleLogout}
       >
-        <Ionicons name="log-out-outline" size={20} color={colors.danger} style={{ marginRight: 6 }} />
+        <Feather name="log-out" size={20} color={colors.danger} style={{ marginRight: 6 }} />
         <Text style={[styles.logoutText, { color: colors.danger }]}>Sign Out</Text>
       </TouchableOpacity>
 

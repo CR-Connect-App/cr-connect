@@ -13,7 +13,7 @@ import {
   Animated,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 
@@ -47,7 +47,7 @@ import {
 
 const MainNavigator = () => {
   const { user, role, loading, isAuthenticated, isSuperAdmin, isAdmin, isCR, isLR } = useAuth();
-  const { colors, isDarkMode } = useTheme();
+  const { colors } = useTheme();
   const isSuper = isSuperAdmin || isAdmin || role === 'superadmin';
   const [currentScreen, setCurrentScreen] = useState(isSuper ? 'admin' : 'dashboard');
   const [showPasswordChangeModal, setShowPasswordChangeModal] = useState(false);
@@ -156,7 +156,7 @@ const MainNavigator = () => {
           setCurrentScreen('dashboard');
         }}
       >
-        <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
+        <Feather name="arrow-left" size={20} color={colors.textPrimary} />
         <Text style={[styles.backText, { color: colors.textPrimary }]}>Back</Text>
       </TouchableOpacity>
       <Text style={[styles.subHeaderTitle, { color: colors.textPrimary }]}>{title}</Text>
@@ -248,23 +248,23 @@ const MainNavigator = () => {
 
   const tabs = isSuper
     ? [
-        { id: 'admin', label: 'Hierarchy & Classes', icon: 'git-network-outline', iconActive: 'git-network' },
-        { id: 'announcements', label: 'Announcements', icon: 'megaphone-outline', iconActive: 'megaphone' },
-        { id: 'analytics', label: 'Analytics & Stats', icon: 'bar-chart-outline', iconActive: 'bar-chart' },
-        { id: 'profile', label: 'Admin Identity', icon: 'shield-checkmark-outline', iconActive: 'shield-checkmark' },
+        { id: 'admin', label: 'Hierarchy', icon: 'layers' },
+        { id: 'announcements', label: 'Notices', icon: 'bell' },
+        { id: 'analytics', label: 'Stats', icon: 'bar-chart-2' },
+        { id: 'profile', label: 'Admin', icon: 'shield' },
       ]
     : [
-        { id: 'dashboard', label: 'Home', icon: 'home-outline', iconActive: 'home' },
-        { id: 'chat', label: 'Chat', icon: 'chatbubbles-outline', iconActive: 'chatbubbles' },
-        { id: 'notes', label: 'Notes', icon: 'document-text-outline', iconActive: 'document-text' },
-        { id: 'announcements', label: 'Notices', icon: 'megaphone-outline', iconActive: 'megaphone' },
-        { id: 'profile', label: 'Profile', icon: 'person-outline', iconActive: 'person' },
+        { id: 'dashboard', label: 'Home', icon: 'home' },
+        { id: 'chat', label: 'Chat', icon: 'message-circle' },
+        { id: 'notes', label: 'Notes', icon: 'file-text' },
+        { id: 'announcements', label: 'Notices', icon: 'bell' },
+        { id: 'profile', label: 'Profile', icon: 'user' },
       ];
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+        barStyle="dark-content"
         backgroundColor={colors.backgroundSecondary}
       />
 
@@ -286,7 +286,6 @@ const MainNavigator = () => {
         currentScreen={currentScreen}
         onSelectTab={(tabId) => setCurrentScreen(tabId)}
         colors={colors}
-        isDarkMode={isDarkMode}
       />
 
       {/* In-App Notifications Drawer Modal */}
@@ -302,7 +301,7 @@ const MainNavigator = () => {
   );
 };
 
-const SlidingBottomNavBar = ({ tabs, currentScreen, onSelectTab, colors, isDarkMode }) => {
+const SlidingBottomNavBar = ({ tabs, currentScreen, onSelectTab, colors }) => {
   const [tabBarWidth, setTabBarWidth] = useState(0);
   const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === currentScreen));
   const slideAnim = useRef(new Animated.Value(activeIndex)).current;
@@ -318,7 +317,7 @@ const SlidingBottomNavBar = ({ tabs, currentScreen, onSelectTab, colors, isDarkM
 
   const numTabs = tabs.length;
   const tabWidth = tabBarWidth > 0 ? tabBarWidth / numTabs : 0;
-  const pillMargin = 4;
+  const pillMargin = 8;
   const pillWidth = Math.max(0, tabWidth - pillMargin * 2);
 
   return (
@@ -326,9 +325,8 @@ const SlidingBottomNavBar = ({ tabs, currentScreen, onSelectTab, colors, isDarkM
       style={[
         styles.bottomNavContainer,
         {
-          backgroundColor: colors.cardSolid || colors.backgroundSecondary,
+          backgroundColor: colors.surface,
           borderColor: colors.border,
-          shadowColor: colors.shadowColor || '#0F172A',
         },
       ]}
     >
@@ -344,12 +342,8 @@ const SlidingBottomNavBar = ({ tabs, currentScreen, onSelectTab, colors, isDarkM
               {
                 width: pillWidth,
                 left: pillMargin,
-                backgroundColor: isDarkMode
-                  ? 'rgba(123, 111, 240, 0.22)'
-                  : 'rgba(90, 75, 218, 0.12)',
-                borderColor: isDarkMode
-                  ? 'rgba(152, 142, 247, 0.4)'
-                  : 'rgba(90, 75, 218, 0.25)',
+                backgroundColor: colors.primaryTint,
+                borderColor: 'transparent',
                 transform: [
                   {
                     translateX: slideAnim.interpolate({
@@ -384,18 +378,18 @@ const SlidingBottomNavBar = ({ tabs, currentScreen, onSelectTab, colors, isDarkM
                   isActive && styles.iconContainerActive,
                 ]}
               >
-                <Ionicons
-                  name={isActive ? tab.iconActive : tab.icon}
-                  size={23}
-                  color={isActive ? colors.primary : colors.textSecondary}
+                <Feather
+                  name={tab.icon}
+                  size={20}
+                  color={isActive ? colors.primary : colors.textMuted}
                 />
               </View>
               <Text
                 style={[
                   styles.bottomTabLabel,
                   {
-                    color: isActive ? colors.primary : colors.textSecondary,
-                    fontWeight: isActive ? '800' : '600',
+                    color: isActive ? colors.primary : colors.textMuted,
+                    fontWeight: isActive ? '600' : '400',
                   },
                 ]}
                 numberOfLines={1}
@@ -423,11 +417,11 @@ export default function App() {
 }
 
 const AppSafeAreaWrapper = () => {
-  const { colors, isDarkMode } = useTheme();
+  const { colors } = useTheme();
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+        barStyle="dark-content"
         backgroundColor={colors.backgroundSecondary}
       />
       <MainNavigator />
@@ -457,10 +451,7 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     paddingBottom: Platform.OS === 'ios' ? 28 : Platform.OS === 'android' ? 14 : 10,
     paddingHorizontal: 8,
-    elevation: 10,
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
+    // Removed heavy shadows
   },
   bottomNavRow: {
     flexDirection: 'row',
@@ -472,10 +463,9 @@ const styles = StyleSheet.create({
   },
   slidingPill: {
     position: 'absolute',
-    top: 2,
-    bottom: 2,
-    borderRadius: 24,
-    borderWidth: 1.2,
+    top: 4,
+    bottom: 4,
+    borderRadius: 12, // More squared/subtle
     zIndex: 1,
   },
   bottomTab: {
@@ -488,16 +478,14 @@ const styles = StyleSheet.create({
   iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 2,
-    transform: [{ scale: 1.0 }],
+    marginBottom: 4,
   },
   iconContainerActive: {
-    transform: [{ scale: 1.12 }],
+    // No scale jump
   },
   bottomTabLabel: {
-    fontSize: 10.5,
+    fontSize: 11,
     textAlign: 'center',
-    letterSpacing: 0.2,
   },
   subHeader: {
     flexDirection: 'row',

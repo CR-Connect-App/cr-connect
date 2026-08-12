@@ -12,14 +12,13 @@ import {
   Alert,
   Platform,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import api, { SERVER_URL } from '../../services/api';
 import { triggerHaptic } from '../../services/haptics';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
-import GlassCard from '../../components/GlassCard';
 
 const CATEGORIES = [
   { id: 'all', label: 'All Resources', icon: 'layers-outline' },
@@ -247,8 +246,8 @@ export const NotesListScreen = () => {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Search & Upload Action Bar */}
       <View style={styles.searchBarRow}>
-        <View style={[styles.searchBox, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
-          <Ionicons name="search-outline" size={18} color={colors.textSecondary} style={{ marginRight: 8 }} />
+        <View style={[styles.searchBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Feather name="search" size={18} color={colors.textSecondary} style={{ marginRight: 8 }} />
           <TextInput
             style={[styles.searchInput, { color: colors.textPrimary }]}
             placeholder="Search notes, PYQs, topics, tags..."
@@ -258,13 +257,13 @@ export const NotesListScreen = () => {
           />
           {searchQuery ? (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={16} color={colors.textMuted} />
+              <Feather name="x-circle" size={16} color={colors.textMuted} />
             </TouchableOpacity>
           ) : null}
         </View>
         {isCRorLR && (
-          <TouchableOpacity style={styles.uploadBtn} onPress={() => setShowUploadModal(true)} activeOpacity={0.8}>
-            <Ionicons name="cloud-upload" size={18} color="#FFF" />
+          <TouchableOpacity style={[styles.uploadBtn, { backgroundColor: colors.primary }]} onPress={() => setShowUploadModal(true)} activeOpacity={0.8}>
+            <Feather name="upload-cloud" size={18} color="#FFF" />
             <Text style={styles.uploadBtnText}>Upload</Text>
           </TouchableOpacity>
         )}
@@ -317,16 +316,16 @@ export const NotesListScreen = () => {
         {CATEGORIES.map((cat) => (
           <TouchableOpacity
             key={cat.id}
-            style={[styles.catChip, selectedCategory === cat.id && styles.catChipActive]}
+            style={[styles.catChip, { backgroundColor: colors.surface, borderColor: colors.border }, selectedCategory === cat.id && { backgroundColor: colors.primaryTint, borderColor: 'transparent' }]}
             onPress={() => setSelectedCategory(cat.id)}
           >
-            <Ionicons
-              name={cat.icon}
+            <Feather
+              name={cat.icon.replace('-outline', '').replace('document-text', 'file-text').replace('book', 'book-open').replace('flask', 'box')}
               size={13}
-              color={selectedCategory === cat.id ? '#FFF' : colors.textSecondary}
+              color={selectedCategory === cat.id ? colors.primary : colors.textSecondary}
               style={{ marginRight: 4 }}
             />
-            <Text style={[styles.catChipText, selectedCategory === cat.id && styles.catChipTextActive]}>
+            <Text style={[styles.catChipText, { color: selectedCategory === cat.id ? colors.primary : colors.textSecondary }]}>
               {cat.label}
             </Text>
           </TouchableOpacity>
@@ -343,18 +342,18 @@ export const NotesListScreen = () => {
         <ScrollView contentContainerStyle={styles.listContent}>
           {filteredNotes.length === 0 ? (
             <View style={styles.emptyBox}>
-              <View style={styles.emptyIconContainer}>
-                <Ionicons name="document-text-outline" size={44} color={colors.textMuted} />
+              <View style={[styles.emptyIconContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Feather name="file-text" size={32} color={colors.textMuted} />
               </View>
               <Text style={styles.emptyTitle}>No Resources Found</Text>
               <Text style={styles.emptyText}>
                 {isCRorLR
-                  ? 'No documents uploaded for this filter. Tap "+ Upload" to add study materials to Supabase.'
+                  ? 'No documents uploaded for this filter. Tap "+ Upload" to add study materials.'
                   : 'Your Class Representative (CR/LR) has not uploaded notes for this unit yet.'}
               </Text>
               {isCRorLR && (
-                <TouchableOpacity style={styles.emptyUploadBtn} onPress={() => setShowUploadModal(true)}>
-                  <Ionicons name="cloud-upload-outline" size={16} color="#FFF" style={{ marginRight: 6 }} />
+                <TouchableOpacity style={[styles.emptyUploadBtn, { backgroundColor: colors.primary }]} onPress={() => setShowUploadModal(true)}>
+                  <Feather name="upload-cloud" size={16} color="#FFF" style={{ marginRight: 6 }} />
                   <Text style={styles.emptyUploadBtnText}>Upload First Document</Text>
                 </TouchableOpacity>
               )}
@@ -363,27 +362,27 @@ export const NotesListScreen = () => {
             filteredNotes.map((note) => {
               const ext = note.fileType ? note.fileType.toUpperCase() : 'PDF';
               return (
-                <GlassCard key={note._id} style={styles.noteCard}>
+                <View key={note._id} style={[styles.noteCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   {/* Card Top Header */}
                   <View style={styles.noteHeader}>
                     <View style={{ flex: 1 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                        <View style={styles.subjectTag}>
-                          <Text style={styles.subjectTagText}>{note.subjectId?.code || 'CS'}</Text>
+                        <View style={[styles.subjectTag, { backgroundColor: colors.background }]}>
+                          <Text style={[styles.subjectTagText, { color: colors.textSecondary }]}>{note.subjectId?.code || 'CS'}</Text>
                         </View>
-                        <View style={styles.unitTag}>
-                          <Text style={styles.unitTagText}>Unit {note.unit}</Text>
+                        <View style={[styles.unitTag, { backgroundColor: colors.background }]}>
+                          <Text style={[styles.unitTagText, { color: colors.textSecondary }]}>Unit {note.unit}</Text>
                         </View>
                         {note.status === 'approved' && (
                           <View style={styles.approvedTag}>
-                            <Ionicons name="shield-checkmark" size={12} color="#10B981" />
-                            <Text style={styles.approvedTagText}>Verified by CR/LR</Text>
+                            <Feather name="check-circle" size={12} color={colors.success} />
+                            <Text style={[styles.approvedTagText, { color: colors.success }]}>Verified by CR</Text>
                           </View>
                         )}
                         {note.isPinned && (
                           <View style={styles.pinnedTag}>
-                            <Ionicons name="star" size={11} color="#FBBF24" />
-                            <Text style={styles.pinnedTagText}>PINNED</Text>
+                            <Feather name="paperclip" size={11} color={colors.warning} />
+                            <Text style={[styles.pinnedTagText, { color: colors.warning }]}>Pinned</Text>
                           </View>
                         )}
                       </View>
@@ -393,19 +392,19 @@ export const NotesListScreen = () => {
                     {/* File Format Badge & Bookmark */}
                     <View style={{ alignItems: 'flex-end', gap: 8 }}>
                       <View style={styles.fileTypeBadge}>
-                        <Ionicons
-                          name={ext === 'PDF' ? 'document-text' : ext.includes('DOC') ? 'document' : 'folder'}
+                        <Feather
+                          name={ext === 'PDF' ? 'file-text' : ext.includes('DOC') ? 'file' : 'folder'}
                           size={12}
-                          color="#F87171"
+                          color={colors.danger}
                           style={{ marginRight: 3 }}
                         />
-                        <Text style={styles.fileTypeText}>{ext}</Text>
+                        <Text style={[styles.fileTypeText, { color: colors.danger }]}>{ext}</Text>
                       </View>
                       <TouchableOpacity onPress={() => handleToggleBookmark(note._id)}>
-                        <Ionicons
-                          name={note.isBookmarked ? 'bookmark' : 'bookmark-outline'}
+                        <Feather
+                          name="bookmark"
                           size={18}
-                          color={note.isBookmarked ? '#FBBF24' : colors.textMuted}
+                          color={note.isBookmarked ? colors.primary : colors.textMuted}
                         />
                       </TouchableOpacity>
                     </View>
@@ -438,25 +437,25 @@ export const NotesListScreen = () => {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       {isCRorLR && (
                         <TouchableOpacity
-                          style={styles.actionIconBtn}
+                          style={[styles.actionIconBtn, { borderColor: colors.border }]}
                           onPress={() => handleDeleteNote(note)}
                         >
-                          <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                          <Feather name="trash-2" size={16} color={colors.danger} />
                         </TouchableOpacity>
                       )}
                       <TouchableOpacity
-                        style={styles.downloadBtn}
+                        style={[styles.downloadBtn, { backgroundColor: colors.primary }]}
                         onPress={() => handleDownload(note)}
                         activeOpacity={0.8}
                       >
-                        <Ionicons name="cloud-download-outline" size={15} color="#FFF" style={{ marginRight: 5 }} />
+                        <Feather name="download-cloud" size={15} color="#FFF" style={{ marginRight: 5 }} />
                         <Text style={styles.downloadBtnText}>
                           Download ({note.downloadsCount || 0})
                         </Text>
                       </TouchableOpacity>
                     </View>
                   </View>
-                </GlassCard>
+                </View>
               );
             })
           )}
@@ -466,19 +465,19 @@ export const NotesListScreen = () => {
       {/* ☁️ UPLOAD NOTE MODAL (Supabase Storage) */}
       <Modal visible={showUploadModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
-          <GlassCard style={styles.modalCard}>
-            <View style={styles.modalHeader}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <View style={styles.modalHeaderIcon}>
-                  <Ionicons name="cloud-upload" size={20} color="#818CF8" />
+                <View style={[styles.modalHeaderIcon, { backgroundColor: colors.primaryTint }]}>
+                  <Feather name="upload-cloud" size={20} color={colors.primary} />
                 </View>
                 <View>
-                  <Text style={styles.modalTitle}>Upload Academic Resource</Text>
-                  <Text style={styles.modalSubtitle}>Uploads directly to Supabase cloud storage</Text>
+                  <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Upload Academic Resource</Text>
+                  <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>Uploads directly to Supabase</Text>
                 </View>
               </View>
               <TouchableOpacity onPress={() => setShowUploadModal(false)} disabled={uploading}>
-                <Ionicons name="close" size={22} color={colors.textSecondary} />
+                <Feather name="x" size={22} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -486,18 +485,18 @@ export const NotesListScreen = () => {
               {/* 📂 Phone File Dropzone / Selector */}
               <Text style={styles.inputLabel}>CHOOSE FILE FROM PHONE *</Text>
               <TouchableOpacity
-                style={[styles.dropzone, selectedFile && styles.dropzoneActive]}
+                style={[styles.dropzone, { backgroundColor: colors.background, borderColor: colors.border }, selectedFile && styles.dropzoneActive]}
                 onPress={handlePickDocument}
                 activeOpacity={0.7}
                 disabled={uploading}
               >
                 {selectedFile ? (
                   <View style={styles.fileSelectedBox}>
-                    <View style={styles.fileSelectedIcon}>
-                      <Ionicons name="document-attach" size={28} color="#818CF8" />
+                    <View style={[styles.fileSelectedIcon, { backgroundColor: colors.primaryTint }]}>
+                      <Feather name="paperclip" size={24} color={colors.primary} />
                     </View>
                     <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text style={styles.fileNameText} numberOfLines={1}>
+                      <Text style={[styles.fileNameText, { color: colors.textPrimary }]} numberOfLines={1}>
                         {selectedFile.name}
                       </Text>
                       <Text style={styles.fileSizeText}>
@@ -505,17 +504,17 @@ export const NotesListScreen = () => {
                       </Text>
                     </View>
                     <TouchableOpacity
-                      style={styles.changeFileBtn}
+                      style={[styles.changeFileBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
                       onPress={handlePickDocument}
                     >
-                      <Text style={styles.changeFileBtnText}>Change</Text>
+                      <Text style={[styles.changeFileBtnText, { color: colors.textSecondary }]}>Change</Text>
                     </TouchableOpacity>
                   </View>
                 ) : (
                   <View style={styles.dropzoneEmpty}>
-                    <Ionicons name="cloud-upload-outline" size={32} color="#818CF8" />
-                    <Text style={styles.dropzoneTitle}>Tap to choose document from phone</Text>
-                    <Text style={styles.dropzoneSub}>Supports PDF, DOCX, PPTX, Images, ZIP</Text>
+                    <Feather name="upload-cloud" size={32} color={colors.textMuted} />
+                    <Text style={[styles.dropzoneTitle, { color: colors.textPrimary }]}>Tap to choose document from phone</Text>
+                    <Text style={[styles.dropzoneSub, { color: colors.textMuted }]}>Supports PDF, DOCX, PPTX, Images, ZIP</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -611,33 +610,33 @@ export const NotesListScreen = () => {
             </ScrollView>
 
             {/* Modal Action Buttons */}
-            <View style={styles.modalButtons}>
+            <View style={[styles.modalButtons, { borderTopColor: colors.border }]}>
               <TouchableOpacity
-                style={[styles.saveBtn, uploading && { opacity: 0.7 }]}
+                style={[styles.saveBtn, { backgroundColor: colors.primary }, uploading && { opacity: 0.7 }]}
                 onPress={handleUploadNote}
                 disabled={uploading}
               >
                 {uploading ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <ActivityIndicator color="#FFF" size="small" />
-                    <Text style={styles.saveBtnText}>Uploading to Supabase...</Text>
+                    <Text style={styles.saveBtnText}>Uploading...</Text>
                   </View>
                 ) : (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Ionicons name="cloud-upload" size={18} color="#FFF" />
+                    <Feather name="upload-cloud" size={18} color="#FFF" />
                     <Text style={styles.saveBtnText}>Upload & Publish</Text>
                   </View>
                 )}
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.cancelBtn}
+                style={[styles.cancelBtn, { borderColor: colors.border }]}
                 onPress={() => setShowUploadModal(false)}
                 disabled={uploading}
               >
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+                <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
               </TouchableOpacity>
             </View>
-          </GlassCard>
+          </View>
         </View>
       </Modal>
     </View>

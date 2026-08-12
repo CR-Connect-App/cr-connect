@@ -5,9 +5,9 @@ import {
   TouchableOpacity,
   TextInput,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
-import GlassCard from '../../../components/GlassCard';
+
 import RoleBadge from '../../../components/RoleBadge';
 import { adminStyles as styles } from '../styles/adminStyles';
 
@@ -48,7 +48,7 @@ export const DivisionConsole = ({
   return (
     <View style={styles.divisionConsoleContainer}>
       {/* Active Class Header */}
-      <GlassCard style={styles.divisionConsoleHeader}>
+      <View style={[styles.divisionConsoleHeader, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
         <View style={styles.divisionHeaderInfo}>
           <Text style={[styles.divisionConsoleTitle, { color: colors.textPrimary }]}>
             {currentDivision.branchId?.name || 'Branch'} — Division {currentDivision.name}
@@ -65,10 +65,10 @@ export const DivisionConsole = ({
           }}
           activeOpacity={0.8}
         >
-          <Ionicons name="trending-up" size={14} color="#10B981" />
+          <Feather name="trending-up" size={14} color="#10B981" />
           <Text style={styles.promotePillText}>Promote Sem</Text>
         </TouchableOpacity>
-      </GlassCard>
+      </View>
 
       {/* 👑 CR & LR LEADERSHIP SECTION */}
       <Text style={[styles.subSectionTitle, { color: colors.textSecondary }]}>
@@ -76,10 +76,10 @@ export const DivisionConsole = ({
       </Text>
       <View style={styles.repsContainer}>
         {/* CR Card */}
-        <GlassCard style={[styles.repCard, { borderColor: 'rgba(245, 158, 11, 0.4)' }]}>
+        <View style={[styles.repCard, { borderColor: 'rgba(245, 158, 11, 0.4)' , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
           <View style={styles.repCardHeader}>
             <View style={styles.repTitleRow}>
-              <Ionicons name="ribbon" size={20} color="#F59E0B" />
+              <Feather name="award" size={20} color="#F59E0B" />
               <Text style={styles.repRoleTitle}>Class Representative (CR)</Text>
             </View>
             {currentDivision.crId && (
@@ -118,17 +118,17 @@ export const DivisionConsole = ({
               onPress={() => setAssigningRep({ divisionId: currentDivision._id, role: 'cr' })}
               activeOpacity={0.8}
             >
-              <Ionicons name="person-add" size={16} color="#F59E0B" />
+              <Feather name="user-plus" size={16} color="#F59E0B" />
               <Text style={styles.assignRepEmptyBtnText}>+ Assign Class Representative (CR)</Text>
             </TouchableOpacity>
           )}
-        </GlassCard>
+        </View>
 
         {/* LR Card */}
-        <GlassCard style={[styles.repCard, { borderColor: 'rgba(236, 72, 153, 0.4)' }]}>
+        <View style={[styles.repCard, { borderColor: 'rgba(236, 72, 153, 0.4)' , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
           <View style={styles.repCardHeader}>
             <View style={styles.repTitleRow}>
-              <Ionicons name="heart" size={20} color="#EC4899" />
+              <Feather name="heart" size={20} color="#EC4899" />
               <Text style={[styles.repRoleTitle, { color: '#F472B6' }]}>
                 Ladies Representative (LR)
               </Text>
@@ -169,13 +169,13 @@ export const DivisionConsole = ({
               onPress={() => setAssigningRep({ divisionId: currentDivision._id, role: 'lr' })}
               activeOpacity={0.8}
             >
-              <Ionicons name="person-add" size={16} color="#EC4899" />
+              <Feather name="user-plus" size={16} color="#EC4899" />
               <Text style={[styles.assignRepEmptyBtnText, { color: '#F472B6' }]}>
                 + Assign Ladies Representative (LR)
               </Text>
             </TouchableOpacity>
           )}
-        </GlassCard>
+        </View>
       </View>
 
       {/* 📚 SUBJECTS MANAGEMENT FOR THIS SEMESTER */}
@@ -188,22 +188,22 @@ export const DivisionConsole = ({
           onPress={() => setShowSubjectModal(true)}
           activeOpacity={0.8}
         >
-          <Ionicons name="add" size={16} color="#FFF" />
+          <Feather name="plus" size={16} color="#FFF" />
           <Text style={styles.addSmallBtnText}>+ Subject</Text>
         </TouchableOpacity>
       </View>
 
       {semesterSubjects.length === 0 ? (
-        <GlassCard style={styles.emptyCard}>
+        <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             No subjects added for Sem {currentDivision.semester} yet. (e.g. DBMS, ADS, Software
             Eng, Java). Tap "+ Subject" above.
           </Text>
-        </GlassCard>
+        </View>
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
           {semesterSubjects.map((subj) => (
-            <GlassCard key={subj._id} style={styles.subjectCard}>
+            <View key={subj._id} style={[styles.subjectCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.subjectCode}>{subj.code}</Text>
                 <Text style={[styles.subjectName, { color: colors.textPrimary }]}>
@@ -216,9 +216,9 @@ export const DivisionConsole = ({
                 ) : null}
               </View>
               <TouchableOpacity onPress={() => handleDeleteSubject(subj._id)}>
-                <Ionicons name="trash-outline" size={14} color="#EF4444" />
+                <Feather name="trash-2" size={14} color="#EF4444" />
               </TouchableOpacity>
-            </GlassCard>
+            </View>
           ))}
         </View>
       )}
@@ -239,7 +239,7 @@ export const DivisionConsole = ({
             }}
             activeOpacity={0.8}
           >
-            <Ionicons name="cloud-upload" size={15} color="#FFF" />
+            <Feather name="upload-cloud" size={15} color="#FFF" />
             <Text style={styles.addSmallBtnText}>Bulk Import</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -247,7 +247,7 @@ export const DivisionConsole = ({
             onPress={() => setShowStudentModal(true)}
             activeOpacity={0.8}
           >
-            <Ionicons name="person-add" size={15} color="#FFF" />
+            <Feather name="user-plus" size={15} color="#FFF" />
             <Text style={styles.addSmallBtnText}>+ Add Student</Text>
           </TouchableOpacity>
         </View>
@@ -255,7 +255,7 @@ export const DivisionConsole = ({
 
       <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
         <View style={{ backgroundColor: colors.cardSecondary, borderColor: colors.border, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 44 }}>
-          <Ionicons name="search" size={18} color={colors.textMuted} />
+          <Feather name="search" size={18} color={colors.textMuted} />
           <TextInput
             style={{ flex: 1, marginLeft: 8, color: colors.textPrimary, fontSize: 14 }}
             placeholder="Search by Name or Roll No..."
@@ -265,21 +265,21 @@ export const DivisionConsole = ({
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => setSearchQuery('')} style={{ padding: 4 }}>
-              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+              <Feather name="x-circle" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           )}
         </View>
       </View>
 
       {filteredStudents.length === 0 ? (
-        <GlassCard style={styles.emptyCard}>
+        <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             {searchQuery ? 'No students found matching your search.' : 'No students added in this division yet. Tap "+ Add Student" to create student logins.'}
           </Text>
-        </GlassCard>
+        </View>
       ) : (
         filteredStudents.map((student) => (
-          <GlassCard key={student._id} style={styles.studentCard}>
+          <View key={student._id} style={[styles.studentCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
             <View style={styles.studentCardHeader}>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -317,7 +317,7 @@ export const DivisionConsole = ({
                   onPress={() => handleAssignRep(currentDivision._id, student._id, 'cr')}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="ribbon" size={14} color="#F59E0B" />
+                  <Feather name="award" size={14} color="#F59E0B" />
                   <Text style={[styles.studentActionPillText, { color: '#F59E0B' }]}>Set CR</Text>
                 </TouchableOpacity>
               )}
@@ -331,7 +331,7 @@ export const DivisionConsole = ({
                   onPress={() => handleAssignRep(currentDivision._id, student._id, 'lr')}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="heart" size={14} color="#EC4899" />
+                  <Feather name="heart" size={14} color="#EC4899" />
                   <Text style={[styles.studentActionPillText, { color: '#EC4899' }]}>Set LR</Text>
                 </TouchableOpacity>
               )}
@@ -344,7 +344,7 @@ export const DivisionConsole = ({
                 onPress={() => handleResetPassword(student._id)}
                 activeOpacity={0.8}
               >
-                <Ionicons name="key-outline" size={14} color="#3B82F6" />
+                <Feather name="key" size={14} color="#3B82F6" />
                 <Text style={[styles.studentActionPillText, { color: '#3B82F6' }]}>
                   Reset Pass
                 </Text>
@@ -358,11 +358,11 @@ export const DivisionConsole = ({
                 onPress={() => handleDeleteStudent(student._id)}
                 activeOpacity={0.8}
               >
-                <Ionicons name="trash-outline" size={14} color="#EF4444" />
+                <Feather name="trash-2" size={14} color="#EF4444" />
                 <Text style={[styles.studentActionPillText, { color: '#EF4444' }]}>Delete</Text>
               </TouchableOpacity>
             </View>
-          </GlassCard>
+          </View>
         ))
       )}
     </View>

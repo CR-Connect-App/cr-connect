@@ -8,14 +8,13 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import GlassCard from '../../components/GlassCard';
 
 export const ChangePasswordScreen = ({ onComplete, onCancel }) => {
   const { changePassword, user, logout } = useAuth();
-  const { colors, isDarkMode } = useTheme();
+  const { colors } = useTheme();
 
   // If first login, pre-fill default roll number password
   const [oldPassword, setOldPassword] = useState(user?.isFirstLogin ? (user?.rollNo || '') : '');
@@ -48,7 +47,7 @@ export const ChangePasswordScreen = ({ onComplete, onCancel }) => {
       return;
     }
     if (newPassword.toUpperCase() === (user?.rollNo || '').toUpperCase()) {
-      setErrorMessage('New password cannot be your Roll Number. Choose a unique password.');
+      setErrorMessage('New password cannot be your roll number.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -72,70 +71,47 @@ export const ChangePasswordScreen = ({ onComplete, onCancel }) => {
       contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}
       showsVerticalScrollIndicator={false}
     >
-      <GlassCard style={[styles.card, { borderColor: colors.border }]}>
-        {/* Shield Icon Badge */}
-        <View
-          style={[
-            styles.iconCircle,
-            {
-              backgroundColor: isDarkMode ? 'rgba(90, 75, 218, 0.25)' : 'rgba(90, 75, 218, 0.12)',
-              borderColor: isDarkMode ? 'rgba(90, 75, 218, 0.5)' : 'rgba(90, 75, 218, 0.3)',
-            },
-          ]}
-        >
-          <Ionicons name="shield-checkmark" size={32} color={colors.primary} />
+      <View style={styles.formContainer}>
+        <View style={styles.headerSection}>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>
+            {user?.isFirstLogin ? 'Security setup' : 'Change password'}
+          </Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            {user?.isFirstLogin
+              ? `Welcome ${user?.name || 'Student'}! Please change your default password to continue.`
+              : 'Update your account password.'}
+          </Text>
         </View>
-
-        <Text style={[styles.title, { color: colors.textPrimary }]}>
-          {user?.isFirstLogin ? 'First Login Security Setup' : 'Change Account Password'}
-        </Text>
-
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          {user?.isFirstLogin
-            ? `Welcome ${user?.name || 'Student'}! For account protection, please change your default Roll Number password before continuing.`
-            : 'Enter your current password followed by your new password.'}
-        </Text>
 
         {user?.isFirstLogin && (
           <View
             style={[
               styles.infoBanner,
               {
-                backgroundColor: isDarkMode ? 'rgba(46, 144, 250, 0.16)' : 'rgba(46, 144, 250, 0.1)',
-                borderColor: isDarkMode ? 'rgba(46, 144, 250, 0.4)' : 'rgba(46, 144, 250, 0.25)',
+                backgroundColor: colors.primaryTint,
+                borderColor: colors.border,
               },
             ]}
           >
-            <Ionicons name="information-circle" size={20} color={colors.info} style={{ marginRight: 8 }} />
+            <Feather name="info" size={18} color={colors.primary} style={{ marginRight: 8 }} />
             <Text style={[styles.infoBannerText, { color: colors.textPrimary }]}>
-              Default Password:{' '}
-              <Text style={{ fontWeight: '800', color: colors.info }}>{user?.rollNo}</Text>{' '}
-              <Text style={{ fontSize: 11, color: colors.textSecondary }}>(Auto-filled)</Text>
+              Default Password: <Text style={{ fontWeight: '600', color: colors.primary }}>{user?.rollNo}</Text>
             </Text>
           </View>
         )}
 
         {errorMessage ? (
-          <View style={[styles.errorBox, { backgroundColor: colors.dangerTint }]}>
-            <Ionicons name="alert-circle" size={18} color={colors.danger} style={{ marginRight: 6 }} />
+          <View style={[styles.errorBox, { backgroundColor: colors.dangerTint, borderColor: colors.dangerTint }]}>
+            <Feather name="alert-circle" size={16} color={colors.danger} style={{ marginRight: 8 }} />
             <Text style={[styles.errorText, { color: colors.danger }]}>{errorMessage}</Text>
           </View>
         ) : null}
 
         {/* 1. CURRENT PASSWORD */}
-        <Text style={[styles.label, { color: colors.textSecondary }]}>
-          {user?.isFirstLogin ? 'CURRENT PASSWORD (DEFAULT: ROLL NUMBER) *' : 'CURRENT PASSWORD *'}
+        <Text style={[styles.label, { color: colors.textPrimary }]}>
+          {user?.isFirstLogin ? 'Current password (default: Roll Number)' : 'Current password'}
         </Text>
-        <View
-          style={[
-            styles.inputWrapper,
-            {
-              backgroundColor: isDarkMode ? colors.cardSecondary : '#F8FAFC',
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <Ionicons name="lock-closed-outline" size={18} color={colors.textSecondary} style={styles.inputIcon} />
+        <View style={[styles.inputWrapper, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <TextInput
             style={[styles.input, { color: colors.textPrimary }]}
             placeholder={user?.isFirstLogin ? `Default (${user?.rollNo || 'Roll No'})` : 'Enter current password'}
@@ -145,22 +121,13 @@ export const ChangePasswordScreen = ({ onComplete, onCancel }) => {
             onChangeText={setOldPassword}
           />
           <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeBtn}>
-            <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={18} color={colors.textSecondary} />
+            <Feather name={showPassword ? 'eye-off' : 'eye'} size={18} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
 
         {/* 2. NEW PASSWORD */}
-        <Text style={[styles.label, { color: colors.textSecondary }]}>NEW PASSWORD *</Text>
-        <View
-          style={[
-            styles.inputWrapper,
-            {
-              backgroundColor: isDarkMode ? colors.cardSecondary : '#F8FAFC',
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <Ionicons name="key-outline" size={18} color={colors.textSecondary} style={styles.inputIcon} />
+        <Text style={[styles.label, { color: colors.textPrimary }]}>New password</Text>
+        <View style={[styles.inputWrapper, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <TextInput
             style={[styles.input, { color: colors.textPrimary }]}
             placeholder="At least 6 characters"
@@ -172,17 +139,8 @@ export const ChangePasswordScreen = ({ onComplete, onCancel }) => {
         </View>
 
         {/* 3. CONFIRM PASSWORD */}
-        <Text style={[styles.label, { color: colors.textSecondary }]}>CONFIRM NEW PASSWORD *</Text>
-        <View
-          style={[
-            styles.inputWrapper,
-            {
-              backgroundColor: isDarkMode ? colors.cardSecondary : '#F8FAFC',
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <Ionicons name="checkmark-circle-outline" size={18} color={colors.textSecondary} style={styles.inputIcon} />
+        <Text style={[styles.label, { color: colors.textPrimary }]}>Confirm new password</Text>
+        <View style={[styles.inputWrapper, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <TextInput
             style={[styles.input, { color: colors.textPrimary }]}
             placeholder="Re-enter new password"
@@ -193,73 +151,43 @@ export const ChangePasswordScreen = ({ onComplete, onCancel }) => {
           />
         </View>
 
-        {/* Password Strength Checklist (Material You Spec) */}
-        <View
-          style={[
-            styles.checklistRow,
-            {
-              backgroundColor: isDarkMode ? colors.cardSecondary : '#F8FAFC',
-              borderColor: colors.border,
-            },
-          ]}
-        >
+        {/* Password Strength Checklist */}
+        <View style={[styles.checklistRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.checkItem}>
-            <Ionicons
-              name={hasMinLength ? 'checkmark-circle' : 'ellipse-outline'}
+            <Feather
+              name={hasMinLength ? 'check-circle' : 'circle'}
               size={14}
               color={hasMinLength ? colors.success : colors.textMuted}
             />
-            <Text
-              style={[
-                styles.checkText,
-                { color: hasMinLength ? colors.success : colors.textMuted },
-                hasMinLength && styles.checkTextActive,
-              ]}
-            >
+            <Text style={[styles.checkText, { color: hasMinLength ? colors.textPrimary : colors.textMuted }]}>
               6+ characters
             </Text>
           </View>
           <View style={styles.checkItem}>
-            <Ionicons
-              name={hasNumber ? 'checkmark-circle' : 'ellipse-outline'}
+            <Feather
+              name={hasNumber ? 'check-circle' : 'circle'}
               size={14}
               color={hasNumber ? colors.success : colors.textMuted}
             />
-            <Text
-              style={[
-                styles.checkText,
-                { color: hasNumber ? colors.success : colors.textMuted },
-                hasNumber && styles.checkTextActive,
-              ]}
-            >
+            <Text style={[styles.checkText, { color: hasNumber ? colors.textPrimary : colors.textMuted }]}>
               Contains number
             </Text>
           </View>
           <View style={styles.checkItem}>
-            <Ionicons
-              name={isMatch ? 'checkmark-circle' : 'ellipse-outline'}
+            <Feather
+              name={isMatch ? 'check-circle' : 'circle'}
               size={14}
               color={isMatch ? colors.success : colors.textMuted}
             />
-            <Text
-              style={[
-                styles.checkText,
-                { color: isMatch ? colors.success : colors.textMuted },
-                isMatch && styles.checkTextActive,
-              ]}
-            >
+            <Text style={[styles.checkText, { color: isMatch ? colors.textPrimary : colors.textMuted }]}>
               Passwords match
             </Text>
           </View>
         </View>
 
-        {/* Full Rounded Android Primary Button */}
+        {/* Primary Button */}
         <TouchableOpacity
-          style={[
-            styles.submitButton,
-            { backgroundColor: colors.primary, shadowColor: colors.primary },
-            submitting && { opacity: 0.6 },
-          ]}
+          style={[styles.submitButton, { backgroundColor: colors.primary }, submitting && { opacity: 0.6 }]}
           onPress={handleSubmit}
           disabled={submitting}
           activeOpacity={0.8}
@@ -267,27 +195,23 @@ export const ChangePasswordScreen = ({ onComplete, onCancel }) => {
           {submitting ? (
             <ActivityIndicator color="#FFF" />
           ) : (
-            <View style={styles.btnRow}>
-              <Text style={styles.submitText}>
-                {user?.isFirstLogin ? 'Update Password & Continue' : 'Save New Password'}
-              </Text>
-              <Ionicons name="arrow-forward" size={18} color="#FFF" style={{ marginLeft: 6 }} />
-            </View>
+            <Text style={styles.submitText}>
+              {user?.isFirstLogin ? 'Update password' : 'Save password'}
+            </Text>
           )}
         </TouchableOpacity>
 
         {/* Cancel / Logout option */}
         {user?.isFirstLogin ? (
           <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-            <Text style={[styles.logoutText, { color: colors.textMuted }]}>Cancel & Sign Out</Text>
+            <Text style={[styles.logoutText, { color: colors.textSecondary }]}>Sign out</Text>
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity style={[styles.logoutButton, { flexDirection: 'row', alignItems: 'center' }]} onPress={onCancel}>
-            <Ionicons name="arrow-back" size={16} color={colors.textMuted} style={{ marginRight: 6 }} />
-            <Text style={[styles.logoutText, { color: colors.textMuted }]}>Back to Settings</Text>
+          <TouchableOpacity style={styles.logoutButton} onPress={onCancel}>
+            <Text style={[styles.logoutText, { color: colors.textSecondary }]}>Cancel</Text>
           </TouchableOpacity>
         )}
-      </GlassCard>
+      </View>
     </ScrollView>
   );
 };
@@ -295,143 +219,109 @@ export const ChangePasswordScreen = ({ onComplete, onCancel }) => {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-    paddingVertical: 40,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 440,
-    alignItems: 'center',
     padding: 24,
-    borderRadius: 24,
-    borderWidth: 1,
   },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    justifyContent: 'center',
+  formContainer: {
+    width: '100%',
+    maxWidth: 400,
+  },
+  headerSection: {
+    marginBottom: 32,
     alignItems: 'center',
-    marginBottom: 16,
-    borderWidth: 1,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '800',
-    marginBottom: 6,
-    textAlign: 'center',
+    fontSize: 24,
+    fontWeight: '600',
+    marginBottom: 8,
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: 15,
     textAlign: 'center',
-    lineHeight: 19,
-    marginBottom: 18,
+    lineHeight: 22,
   },
   infoBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 8,
     padding: 12,
-    marginBottom: 16,
-    width: '100%',
+    marginBottom: 24,
   },
   infoBannerText: {
-    fontSize: 12,
+    fontSize: 14,
     flex: 1,
   },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
-    borderRadius: 12,
+    padding: 12,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(229, 72, 77, 0.25)',
-    marginBottom: 16,
-    width: '100%',
+    marginBottom: 24,
   },
   errorText: {
-    fontSize: 12,
+    fontSize: 13,
     flex: 1,
   },
   label: {
-    fontSize: 10,
-    fontWeight: '800',
-    alignSelf: 'flex-start',
-    marginBottom: 6,
-    letterSpacing: 0.6,
+    fontSize: 13,
+    fontWeight: '500',
+    marginBottom: 8,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: '100%',
-    borderRadius: 16,
+    borderRadius: 8,
     borderWidth: 1,
-    marginBottom: 14,
-    paddingHorizontal: 14,
-  },
-  inputIcon: {
-    marginRight: 8,
+    marginBottom: 20,
+    paddingHorizontal: 12,
   },
   input: {
     flex: 1,
     paddingVertical: 12,
-    fontSize: 14,
+    fontSize: 15,
   },
   eyeBtn: {
-    padding: 6,
+    padding: 8,
   },
   checklistRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    width: '100%',
-    marginVertical: 10,
-    padding: 10,
-    borderRadius: 14,
+    justifyContent: 'space-between',
+    padding: 16,
+    borderRadius: 8,
     borderWidth: 1,
+    marginBottom: 24,
   },
   checkItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
   },
   checkText: {
-    fontSize: 10,
-    fontWeight: '500',
-  },
-  checkTextActive: {
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '400',
   },
   submitButton: {
-    width: '100%',
-    borderRadius: 999,
+    borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 12,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  btnRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   submitText: {
     color: '#FFF',
-    fontWeight: '700',
-    fontSize: 14,
+    fontWeight: '500',
+    fontSize: 15,
   },
   logoutButton: {
-    marginTop: 14,
-    paddingVertical: 8,
+    marginTop: 16,
+    paddingVertical: 12,
+    alignItems: 'center',
   },
   logoutText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '400',
   },
 });
 

@@ -14,7 +14,7 @@ import {
   Platform,
   Keyboard,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import api, { SERVER_URL } from '../../services/api';
@@ -572,7 +572,7 @@ const CommunicationScreen = () => {
                 : [
                     styles.msgBubbleOther,
                     {
-                      backgroundColor: colors.cardSolid,
+                      backgroundColor: colors.surface,
                       borderColor: colors.border,
                     },
                   ],
@@ -594,10 +594,9 @@ const CommunicationScreen = () => {
               </View>
             )}
 
-            {/* Pinned indicator */}
             {item.isPinned && (
               <View style={styles.pinnedBadge}>
-                <Ionicons name="pin" size={10} color={colors.warning} />
+                <Feather name="paperclip" size={10} color={colors.warning} />
                 <Text style={[styles.pinnedBadgeText, { color: colors.warning }]}>Pinned</Text>
               </View>
             )}
@@ -639,7 +638,7 @@ const CommunicationScreen = () => {
                 ]}
               >
                 <View style={styles.noteCardHeader}>
-                  <Ionicons name="document-text" size={16} color={colors.primary} />
+                  <Feather name="file-text" size={16} color={colors.primary} />
                   <Text style={[styles.noteCardTitle, { color: colors.textPrimary }]} numberOfLines={1}>
                     {item.noteLink.title || 'Attached Document'}
                   </Text>
@@ -649,7 +648,7 @@ const CommunicationScreen = () => {
                   {item.noteLink.fileSize ? ` • ${item.noteLink.fileSize}` : ''}
                 </Text>
                 <TouchableOpacity style={[styles.noteCardBtn, { backgroundColor: colors.primary }]}>
-                  <Ionicons name="download-outline" size={14} color="#FFF" />
+                  <Feather name="download" size={14} color="#FFF" />
                   <Text style={styles.noteCardBtnText}>Download</Text>
                 </TouchableOpacity>
               </View>
@@ -805,8 +804,8 @@ const CommunicationScreen = () => {
         ]}
       >
         {showSearch ? (
-          <View style={[styles.searchBar, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}>
-            <Ionicons name="search" size={16} color={colors.textMuted} />
+          <View style={[styles.searchBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Feather name="search" size={16} color={colors.textMuted} />
             <TextInput
               style={[styles.searchInput, { color: colors.textPrimary }]}
               placeholder="Search messages..."
@@ -817,7 +816,7 @@ const CommunicationScreen = () => {
               returnKeyType="search"
             />
             <TouchableOpacity onPress={() => { setShowSearch(false); setSearchQuery(''); fetchMessages(1); }}>
-              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+              <Feather name="x-circle" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
         ) : (
@@ -827,7 +826,7 @@ const CommunicationScreen = () => {
                 style={styles.backBtn}
                 onPress={() => setSelectedThread(null)}
               >
-                <Ionicons name="arrow-back" size={20} color={colors.textPrimary} />
+                <Feather name="arrow-left" size={20} color={colors.textPrimary} />
               </TouchableOpacity>
             )}
             <Text style={[styles.toolbarTitle, { color: colors.textPrimary }]}>
@@ -839,7 +838,7 @@ const CommunicationScreen = () => {
             </Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TouchableOpacity onPress={() => setShowSearch(true)}>
-                <Ionicons name="search-outline" size={20} color={colors.textSecondary} />
+                <Feather name="search" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
               {activeChannel === 'public' && (
                 <TouchableOpacity
@@ -848,7 +847,7 @@ const CommunicationScreen = () => {
                     setShowPinned(true);
                   }}
                 >
-                  <Ionicons name="pin-outline" size={20} color={colors.warning} />
+                  <Feather name="paperclip" size={20} color={colors.warning} />
                 </TouchableOpacity>
               )}
             </View>
@@ -879,7 +878,7 @@ const CommunicationScreen = () => {
           </View>
         ) : threads.length === 0 ? (
           <View style={styles.centered}>
-            <Ionicons name="chatbubbles-outline" size={48} color={colors.textMuted} />
+            <Feather name="message-square" size={48} color={colors.textMuted} />
             <Text style={[styles.emptyText, { color: colors.textMuted }]}>No conversations yet</Text>
           </View>
         ) : (
@@ -892,7 +891,7 @@ const CommunicationScreen = () => {
         )
       ) : messages.length === 0 ? (
         <View style={styles.centered}>
-          <Ionicons name="chatbubble-ellipses-outline" size={52} color={colors.textMuted} />
+          <Feather name="message-circle" size={52} color={colors.textMuted} />
           <Text style={[styles.emptyText, { color: colors.textPrimary }]}>Start the conversation!</Text>
           <Text style={[styles.emptySubtext, { color: colors.textMuted }]}>
             {activeChannel === 'public'
@@ -940,12 +939,12 @@ const CommunicationScreen = () => {
           {/* Reply preview */}
           {replyTo && (
             <View style={[styles.replyBar2, { backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.15)' : 'rgba(90, 75, 218, 0.1)' }]}>
-              <Ionicons name="arrow-undo" size={14} color={colors.primary} />
+              <Feather name="corner-up-left" size={14} color={colors.primary} />
               <Text style={[styles.replyBar2Text, { color: colors.primary }]} numberOfLines={1}>
                 Replying to {replyTo.senderId?.name || 'User'}
               </Text>
               <TouchableOpacity onPress={() => setReplyTo(null)}>
-                <Ionicons name="close" size={16} color={colors.textMuted} />
+                <Feather name="x" size={16} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
           )}
@@ -958,14 +957,14 @@ const CommunicationScreen = () => {
                 setShowNotePicker(true);
               }}
             >
-              <Ionicons name="document-attach-outline" size={22} color={colors.primary} />
+              <Feather name="paperclip" size={20} color={colors.primary} />
             </TouchableOpacity>
 
             <TextInput
               style={[
                 styles.textInput,
                 {
-                  backgroundColor: colors.cardSecondary,
+                  backgroundColor: colors.surface,
                   borderColor: colors.border,
                   color: colors.textPrimary,
                 },
@@ -990,7 +989,7 @@ const CommunicationScreen = () => {
               {sending ? (
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
-                <Ionicons name="send" size={18} color="#FFF" />
+                <Feather name="send" size={16} color="#FFF" style={{ marginLeft: -2, marginTop: 2 }} />
               )}
             </TouchableOpacity>
           </View>
@@ -1024,7 +1023,7 @@ const CommunicationScreen = () => {
               style={[styles.actionItem, { borderTopColor: colors.border }]}
               onPress={() => { setReplyTo(actionMessage); setActionMessage(null); }}
             >
-              <Ionicons name="arrow-undo-outline" size={20} color={colors.textSecondary} />
+              <Feather name="corner-up-left" size={20} color={colors.textSecondary} />
               <Text style={[styles.actionText, { color: colors.textPrimary }]}>Reply</Text>
             </TouchableOpacity>
 
@@ -1033,7 +1032,7 @@ const CommunicationScreen = () => {
                 style={[styles.actionItem, { borderTopColor: colors.border }]}
                 onPress={() => { handleDeleteMessage(actionMessage._id); }}
               >
-                <Ionicons name="trash-outline" size={20} color={colors.danger} />
+                <Feather name="trash-2" size={20} color={colors.danger} />
                 <Text style={[styles.actionText, { color: colors.danger }]}>Delete</Text>
               </TouchableOpacity>
             )}
@@ -1044,7 +1043,7 @@ const CommunicationScreen = () => {
                   style={[styles.actionItem, { borderTopColor: colors.border }]}
                   onPress={() => handleTogglePin(actionMessage._id)}
                 >
-                  <Ionicons name="pin-outline" size={20} color={colors.warning} />
+                  <Feather name="paperclip" size={20} color={colors.warning} />
                   <Text style={[styles.actionText, { color: colors.textPrimary }]}>
                     {actionMessage?.isPinned ? 'Unpin' : 'Pin'}
                   </Text>
@@ -1055,7 +1054,7 @@ const CommunicationScreen = () => {
                     style={[styles.actionItem, { borderTopColor: colors.border }]}
                     onPress={() => { handleDeleteMessage(actionMessage._id); }}
                   >
-                    <Ionicons name="shield-outline" size={20} color={colors.danger} />
+                    <Feather name="shield" size={20} color={colors.danger} />
                     <Text style={[styles.actionText, { color: colors.danger }]}>Moderate (Delete)</Text>
                   </TouchableOpacity>
                 )}
@@ -1067,12 +1066,12 @@ const CommunicationScreen = () => {
 
       {/* ─── PINNED MESSAGES MODAL ─────────────────────────────────── */}
       <Modal visible={showPinned} transparent animationType="slide" onRequestClose={() => setShowPinned(false)}>
-        <View style={[styles.pinnedModal, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+        <View style={[styles.pinnedModal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.pinnedHeader, { borderBottomColor: colors.border }]}>
-            <Ionicons name="pin" size={20} color={colors.warning} />
+            <Feather name="paperclip" size={20} color={colors.warning} />
             <Text style={[styles.pinnedTitle, { color: colors.textPrimary }]}>Pinned Messages</Text>
             <TouchableOpacity onPress={() => setShowPinned(false)}>
-              <Ionicons name="close" size={24} color={colors.textSecondary} />
+              <Feather name="x" size={24} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.md }}>
@@ -1093,12 +1092,12 @@ const CommunicationScreen = () => {
 
       {/* ─── NOTE PICKER MODAL ─────────────────────────────────────── */}
       <Modal visible={showNotePicker} transparent animationType="slide" onRequestClose={() => setShowNotePicker(false)}>
-        <View style={[styles.notePickerModal, { backgroundColor: colors.cardSolid, borderColor: colors.border }]}>
+        <View style={[styles.notePickerModal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.notePickerHeader, { borderBottomColor: colors.border }]}>
-            <Ionicons name="document-text" size={20} color={colors.primary} />
+            <Feather name="file-text" size={20} color={colors.primary} />
             <Text style={[styles.notePickerTitle, { color: colors.textPrimary }]}>Share a Note</Text>
             <TouchableOpacity onPress={() => setShowNotePicker(false)}>
-              <Ionicons name="close" size={24} color={colors.textSecondary} />
+              <Feather name="x" size={24} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
           {loadingNotes ? (
@@ -1116,11 +1115,11 @@ const CommunicationScreen = () => {
               contentContainerStyle={{ padding: spacing.md }}
               renderItem={({ item: note }) => (
                 <TouchableOpacity
-                  style={[styles.notePickerItem, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+                  style={[styles.notePickerItem, { backgroundColor: colors.surface, borderColor: colors.border }]}
                   onPress={() => handleShareNote(note)}
                 >
-                  <Ionicons
-                    name={note.fileType === 'pdf' ? 'document' : 'document-text'}
+                  <Feather
+                    name={note.fileType === 'pdf' ? 'file' : 'file-text'}
                     size={24}
                     color={colors.primary}
                   />
@@ -1131,7 +1130,7 @@ const CommunicationScreen = () => {
                       {note.fileSize ? ` • ${note.fileSize}` : ''}
                     </Text>
                   </View>
-                  <Ionicons name="share-outline" size={20} color={colors.primary} />
+                  <Feather name="share" size={20} color={colors.primary} />
                 </TouchableOpacity>
               )}
             />

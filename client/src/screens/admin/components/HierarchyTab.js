@@ -5,9 +5,9 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
-import GlassCard from '../../../components/GlassCard';
+
 import DivisionConsole from './DivisionConsole';
 import { adminStyles as styles } from '../styles/adminStyles';
 
@@ -69,17 +69,17 @@ export const HierarchyTab = ({
             onPress={() => setShowCollegeModal(true)}
             activeOpacity={0.8}
           >
-            <Ionicons name="add" size={16} color="#FFF" />
+            <Feather name="plus" size={16} color="#FFF" />
             <Text style={styles.addSmallBtnText}>+ College</Text>
           </TouchableOpacity>
         </View>
 
         {colleges.length === 0 ? (
-          <GlassCard style={styles.emptyCard}>
+          <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               No colleges registered yet. Tap "+ College" above.
             </Text>
-          </GlassCard>
+          </View>
         ) : (
           <ScrollView
             horizontal
@@ -121,7 +121,7 @@ export const HierarchyTab = ({
                   }}
                   activeOpacity={0.7}
                 >
-                  <Ionicons
+                  <Feather
                     name="school"
                     size={18}
                     color="#10B981"
@@ -149,7 +149,7 @@ export const HierarchyTab = ({
                       style={{ marginLeft: 8 }}
                       onPress={() => handleDeleteCollege(c._id)}
                     >
-                      <Ionicons name="trash-outline" size={14} color="#EF4444" />
+                      <Feather name="trash-2" size={14} color="#EF4444" />
                     </TouchableOpacity>
                   )}
                 </TouchableOpacity>
@@ -176,17 +176,17 @@ export const HierarchyTab = ({
               onPress={() => setShowBranchModal(true)}
               activeOpacity={0.8}
             >
-              <Ionicons name="add" size={16} color="#FFF" />
+              <Feather name="plus" size={16} color="#FFF" />
               <Text style={styles.addSmallBtnText}>+ Branch</Text>
             </TouchableOpacity>
           </View>
 
           {filteredBranches.length === 0 ? (
-            <GlassCard style={styles.emptyCard}>
+            <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                 No branches in this college yet. Tap "+ Branch" to create one.
               </Text>
-            </GlassCard>
+            </View>
           ) : (
             <ScrollView
               horizontal
@@ -219,7 +219,7 @@ export const HierarchyTab = ({
                     }}
                     activeOpacity={0.7}
                   >
-                    <Ionicons
+                    <Feather
                       name="git-network"
                       size={18}
                       color="#3B82F6"
@@ -247,7 +247,7 @@ export const HierarchyTab = ({
                         style={{ marginLeft: 8 }}
                         onPress={() => handleDeleteBranch(b._id)}
                       >
-                        <Ionicons name="trash-outline" size={14} color="#EF4444" />
+                        <Feather name="trash-2" size={14} color="#EF4444" />
                       </TouchableOpacity>
                     )}
                   </TouchableOpacity>
@@ -275,17 +275,17 @@ export const HierarchyTab = ({
               onPress={() => setShowDivisionModal(true)}
               activeOpacity={0.8}
             >
-              <Ionicons name="add" size={16} color="#FFF" />
+              <Feather name="plus" size={16} color="#FFF" />
               <Text style={styles.addSmallBtnText}>+ Division</Text>
             </TouchableOpacity>
           </View>
 
           {filteredDivisions.length === 0 ? (
-            <GlassCard style={styles.emptyCard}>
+            <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                 No divisions created in this branch yet. Tap "+ Division" to create one.
               </Text>
-            </GlassCard>
+            </View>
           ) : (
             <ScrollView
               horizontal
@@ -312,7 +312,7 @@ export const HierarchyTab = ({
                     onPress={() => setSelectedDivisionId(d._id)}
                     activeOpacity={0.7}
                   >
-                    <Ionicons
+                    <Feather
                       name="grid"
                       size={18}
                       color="#8B5CF6"
@@ -340,7 +340,7 @@ export const HierarchyTab = ({
                         style={{ marginLeft: 8 }}
                         onPress={() => handleDeleteDivision(d._id)}
                       >
-                        <Ionicons name="trash-outline" size={14} color="#EF4444" />
+                        <Feather name="trash-2" size={14} color="#EF4444" />
                       </TouchableOpacity>
                     )}
                   </TouchableOpacity>
@@ -375,11 +375,11 @@ export const HierarchyTab = ({
           loading={loading}
         />
       ) : (
-        <GlassCard style={styles.emptyCard}>
+        <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             Please select a Division above to manage its CR, LR, Subjects, and Student Roster.
           </Text>
-        </GlassCard>
+        </View>
       )}
     </View>
   );

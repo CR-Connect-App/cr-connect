@@ -4,9 +4,9 @@ import {
   Text,
   TouchableOpacity,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../../context/ThemeContext';
-import GlassCard from '../../../components/GlassCard';
+
 import { adminStyles as styles } from '../styles/adminStyles';
 
 export const AnnouncementsTab = ({
@@ -28,20 +28,20 @@ export const AnnouncementsTab = ({
           onPress={() => setShowAnnouncementModal(true)}
           activeOpacity={0.8}
         >
-          <Ionicons name="add" size={16} color="#FFF" />
+          <Feather name="plus" size={16} color="#FFF" />
           <Text style={styles.addSmallBtnText}>+ Post Notice</Text>
         </TouchableOpacity>
       </View>
 
       {announcements.length === 0 ? (
-        <GlassCard style={styles.emptyCard}>
+        <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             No announcements posted yet. Tap "+ Post Notice" to broadcast one.
           </Text>
-        </GlassCard>
+        </View>
       ) : (
         announcements.map((ann) => (
-          <GlassCard key={ann._id} style={styles.announcementCard}>
+          <View key={ann._id} style={[styles.announcementCard, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 , backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
             <View style={styles.announcementHeader}>
               <View style={{ flex: 1 }}>
                 <View
@@ -59,7 +59,7 @@ export const AnnouncementsTab = ({
                   )}
                   {ann.isPinned && (
                     <View style={styles.pinnedTag}>
-                      <Ionicons name="pin" size={12} color="#F59E0B" />
+                      <Feather name="paperclip" size={12} color="#F59E0B" />
                       <Text style={styles.pinnedTagText}>PINNED</Text>
                     </View>
                   )}
@@ -88,7 +88,7 @@ export const AnnouncementsTab = ({
                 <TouchableOpacity
                   onPress={() => handleTogglePinAnnouncement(ann._id)}
                 >
-                  <Ionicons
+                  <Feather
                     name={ann.isPinned ? 'pin' : 'pin-outline'}
                     size={18}
                     color={ann.isPinned ? '#F59E0B' : colors.textSecondary}
@@ -97,11 +97,11 @@ export const AnnouncementsTab = ({
                 <TouchableOpacity
                   onPress={() => handleDeleteAnnouncement(ann._id)}
                 >
-                  <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                  <Feather name="trash-2" size={18} color="#EF4444" />
                 </TouchableOpacity>
               </View>
             </View>
-          </GlassCard>
+          </View>
         ))
       )}
     </View>

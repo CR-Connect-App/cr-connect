@@ -11,16 +11,14 @@ import {
   Switch,
   Alert,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { colors } from '../../theme/colors';
-import GlassCard from '../../components/GlassCard';
 
 export const AnnouncementsScreen = () => {
   const { isCRorLR, isLR, user, role, isSuperAdmin } = useAuth();
-  const { colors, isDarkMode } = useTheme();
+  const { colors } = useTheme();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -102,11 +100,11 @@ export const AnnouncementsScreen = () => {
 
   const categories = [
     { key: 'all', label: 'All Notices' },
-    { key: 'exam', label: '📝 Exams' },
-    { key: 'submission', label: '⏳ Submissions' },
-    { key: 'hackathon', label: '🚀 Hackathons' },
-    { key: 'workshop', label: '💡 Workshops' },
-    { key: 'academic', label: '🎓 Academic' },
+    { key: 'exam', label: 'Exams' },
+    { key: 'submission', label: 'Submissions' },
+    { key: 'hackathon', label: 'Hackathons' },
+    { key: 'workshop', label: 'Workshops' },
+    { key: 'academic', label: 'Academic' },
   ];
 
   return (
@@ -117,10 +115,14 @@ export const AnnouncementsScreen = () => {
           {categories.map((cat) => (
             <TouchableOpacity
               key={cat.key}
-              style={[styles.catPill, selectedCategory === cat.key && styles.catPillActive]}
+              style={[
+                styles.catPill,
+                { backgroundColor: selectedCategory === cat.key ? colors.primaryTint : colors.surface, borderColor: colors.border },
+                selectedCategory === cat.key && { borderColor: 'transparent' },
+              ]}
               onPress={() => setSelectedCategory(cat.key)}
             >
-              <Text style={[styles.catPillText, selectedCategory === cat.key && styles.catPillTextActive]}>
+              <Text style={[styles.catPillText, { color: selectedCategory === cat.key ? colors.primary : colors.textSecondary }]}>
                 {cat.label}
               </Text>
             </TouchableOpacity>
@@ -128,8 +130,8 @@ export const AnnouncementsScreen = () => {
         </ScrollView>
 
         {isCRorLR && (
-          <TouchableOpacity style={styles.composeBtn} onPress={() => setShowModal(true)}>
-            <Ionicons name="megaphone-outline" size={18} color="#FFF" />
+          <TouchableOpacity style={[styles.composeBtn, { backgroundColor: colors.primary }]} onPress={() => setShowModal(true)}>
+            <Feather name="plus" size={16} color="#FFF" />
             <Text style={styles.composeBtnText}>Post Notice</Text>
           </TouchableOpacity>
         )}
@@ -138,59 +140,60 @@ export const AnnouncementsScreen = () => {
       {/* List */}
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.crSecondary} />
+          <ActivityIndicator color={colors.primary} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.listContent}>
           {filtered.map((item) => (
-            <GlassCard
+            <View
               key={item._id}
               style={[
                 styles.card,
-                item.isEmergency && styles.emergencyCard,
-                item.isGirlsOnly && styles.girlsOnlyCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                item.isEmergency && { borderLeftColor: colors.danger, borderLeftWidth: 3 },
+                item.isGirlsOnly && { borderLeftColor: colors.primary, borderLeftWidth: 3 },
               ]}
             >
               <View style={styles.cardHeader}>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8, alignItems: 'center' }}>
                   {item.isPinned && (
                     <View style={styles.pinnedPill}>
-                      <Ionicons name="pin" size={11} color="#F59E0B" />
-                      <Text style={styles.pinnedText}>PINNED</Text>
+                      <Feather name="paperclip" size={12} color={colors.warning} />
+                      <Text style={[styles.pinnedText, { color: colors.warning }]}>Pinned</Text>
                     </View>
                   )}
                   {item.isEmergency && (
                     <View style={styles.emergencyPill}>
-                      <Ionicons name="alert-circle" size={11} color="#EF4444" />
-                      <Text style={styles.emergencyText}>URGENT</Text>
+                      <Feather name="alert-triangle" size={12} color={colors.danger} />
+                      <Text style={[styles.emergencyText, { color: colors.danger }]}>Urgent</Text>
                     </View>
                   )}
                   {item.isGirlsOnly && (
                     <View style={styles.girlsOnlyPill}>
-                      <Ionicons name="flower" size={11} color="#EC4899" />
-                      <Text style={styles.girlsOnlyText}>GIRLS-ONLY (LR)</Text>
+                      <Feather name="lock" size={12} color={colors.primary} />
+                      <Text style={[styles.girlsOnlyText, { color: colors.primary }]}>Girls-Only</Text>
                     </View>
                   )}
-                  <View style={styles.catTag}>
-                    <Text style={styles.catTagText}>{item.category?.toUpperCase() || 'NOTICE'}</Text>
+                  <View style={[styles.catTag, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                    <Text style={[styles.catTagText, { color: colors.textSecondary }]}>
+                      {item.category?.charAt(0).toUpperCase() + item.category?.slice(1) || 'Notice'}
+                    </Text>
                   </View>
                 </View>
-                <Text style={styles.dateText}>
+                <Text style={[styles.dateText, { color: colors.textMuted }]}>
                   {new Date(item.createdAt).toLocaleDateString(undefined, {
                     month: 'short',
                     day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
                   })}
                 </Text>
               </View>
 
-              <Text style={styles.title}>{item.title}</Text>
-              <Text style={styles.content}>{item.content}</Text>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>{item.title}</Text>
+              <Text style={[styles.content, { color: colors.textSecondary }]}>{item.content}</Text>
 
-              <View style={styles.cardFooter}>
+              <View style={[styles.cardFooter, { borderTopColor: colors.border }]}>
                 <Text style={styles.authorText}>
-                  Broadcast by <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{item.createdBy?.name || 'CR/LR'}</Text> ({item.createdBy?.role?.toUpperCase() || 'CR'})
+                  Posted by <Text style={{ color: colors.textPrimary, fontWeight: '500' }}>{item.createdBy?.name || 'CR'}</Text>
                 </Text>
                 
                 {(isSuperAdmin || (user && item.createdBy && item.createdBy._id === user._id)) && (
@@ -198,11 +201,11 @@ export const AnnouncementsScreen = () => {
                     onPress={() => handleDeleteAnnouncement(item._id)}
                     style={{ padding: 4 }}
                   >
-                    <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                    <Feather name="trash-2" size={16} color={colors.danger} />
                   </TouchableOpacity>
                 )}
               </View>
-            </GlassCard>
+            </View>
           ))}
         </ScrollView>
       )}
@@ -210,78 +213,88 @@ export const AnnouncementsScreen = () => {
       {/* Compose Announcement Modal */}
       <Modal visible={showModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
-          <GlassCard style={styles.modalCard}>
-            <Text style={styles.modalTitle}>📢 Broadcast New Notice</Text>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Create Notice</Text>
+            
+            <Text style={[styles.label, { color: colors.textPrimary }]}>Title</Text>
             <TextInput
-              style={styles.modalInput}
-              placeholder="Announcement Title"
+              style={[styles.modalInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+              placeholder="E.g. Mid-term Exam Schedule"
               placeholderTextColor={colors.textMuted}
               value={newNotice.title}
               onChangeText={(t) => setNewNotice({ ...newNotice, title: t })}
             />
+            
+            <Text style={[styles.label, { color: colors.textPrimary }]}>Description</Text>
             <TextInput
-              style={[styles.modalInput, { height: 100, textAlignVertical: 'top' }]}
-              placeholder="Notice description and instructions..."
+              style={[styles.modalInput, { height: 100, textAlignVertical: 'top', backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+              placeholder="Provide details..."
               placeholderTextColor={colors.textMuted}
               multiline
               value={newNotice.content}
               onChangeText={(t) => setNewNotice({ ...newNotice, content: t })}
             />
 
-            {/* Category selection */}
+            <Text style={[styles.label, { color: colors.textPrimary }]}>Category</Text>
             <View style={styles.modalCategoryRow}>
               {['academic', 'exam', 'submission', 'hackathon', 'workshop'].map((c) => (
                 <TouchableOpacity
                   key={c}
-                  style={[styles.modalCatBtn, newNotice.category === c && styles.modalCatBtnActive]}
+                  style={[
+                    styles.modalCatBtn,
+                    { backgroundColor: colors.background, borderColor: colors.border },
+                    newNotice.category === c && { backgroundColor: colors.primaryTint, borderColor: 'transparent' }
+                  ]}
                   onPress={() => setNewNotice({ ...newNotice, category: c })}
                 >
-                  <Text style={[styles.modalCatText, newNotice.category === c && { color: '#FFF' }]}>
-                    {c}
+                  <Text style={[styles.modalCatText, { color: newNotice.category === c ? colors.primary : colors.textSecondary }]}>
+                    {c.charAt(0).toUpperCase() + c.slice(1)}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
 
-            {/* Toggles */}
             <View style={styles.switchRow}>
-              <Text style={styles.switchLabel}>📌 Pin to top of Division</Text>
+              <Text style={[styles.switchLabel, { color: colors.textPrimary }]}>Pin to top</Text>
               <Switch
                 value={newNotice.isPinned}
                 onValueChange={(val) => setNewNotice({ ...newNotice, isPinned: val })}
-                thumbColor={newNotice.isPinned ? colors.warning : '#64748B'}
+                thumbColor={newNotice.isPinned ? colors.primary : '#EAEAEA'}
+                trackColor={{ true: colors.primaryTint, false: colors.border }}
               />
             </View>
 
             <View style={styles.switchRow}>
-              <Text style={styles.switchLabel}>🚨 Emergency Alert Broadcast</Text>
+              <Text style={[styles.switchLabel, { color: colors.danger }]}>Mark as urgent</Text>
               <Switch
                 value={newNotice.isEmergency}
                 onValueChange={(val) => setNewNotice({ ...newNotice, isEmergency: val })}
-                thumbColor={newNotice.isEmergency ? colors.danger : '#64748B'}
+                thumbColor={newNotice.isEmergency ? colors.danger : '#EAEAEA'}
+                trackColor={{ true: colors.dangerTint, false: colors.border }}
               />
             </View>
 
             {isLR && (
               <View style={styles.switchRow}>
-                <Text style={[styles.switchLabel, { color: '#F472B6' }]}>🌸 Girls-Only Notice (LR Exclusive)</Text>
+                <Text style={[styles.switchLabel, { color: colors.primary }]}>Girls-Only Notice</Text>
                 <Switch
                   value={newNotice.isGirlsOnly}
                   onValueChange={(val) => setNewNotice({ ...newNotice, isGirlsOnly: val })}
-                  thumbColor={newNotice.isGirlsOnly ? colors.lrPrimary : '#64748B'}
+                  thumbColor={newNotice.isGirlsOnly ? colors.primary : '#EAEAEA'}
+                  trackColor={{ true: colors.primaryTint, false: colors.border }}
                 />
               </View>
             )}
 
             <View style={styles.modalButtons}>
-              <TouchableOpacity style={styles.saveBtn} onPress={handleCreateAnnouncement}>
-                <Text style={styles.saveBtnText}>Publish Broadcast</Text>
+              <TouchableOpacity style={[styles.saveBtn, { backgroundColor: colors.primary }]} onPress={handleCreateAnnouncement}>
+                <Text style={styles.saveBtnText}>Publish</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowModal(false)}>
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+              <TouchableOpacity style={[styles.cancelBtn, { borderColor: colors.border }]} onPress={() => setShowModal(false)}>
+                <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
               </TouchableOpacity>
             </View>
-          </GlassCard>
+          </View>
         </View>
       </Modal>
     </View>
@@ -291,7 +304,6 @@ export const AnnouncementsScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   topBar: {
     padding: 16,
@@ -300,41 +312,29 @@ const styles = StyleSheet.create({
   categoriesScroll: {
     gap: 8,
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
   },
   catPill: {
-    backgroundColor: colors.cardSolid,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.border,
-  },
-  catPillActive: {
-    backgroundColor: colors.crPrimary,
-    borderColor: colors.crSecondary,
   },
   catPillText: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  catPillTextActive: {
-    color: '#FFF',
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '500',
   },
   composeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.crPrimary,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingVertical: 12,
+    borderRadius: 8,
   },
   composeBtnText: {
     color: '#FFF',
-    fontWeight: '700',
-    fontSize: 13,
+    fontWeight: '500',
+    fontSize: 14,
     marginLeft: 6,
   },
   listContent: {
@@ -343,18 +343,9 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: 16,
-    marginBottom: 14,
-    borderRadius: 20,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.primary,
-  },
-  emergencyCard: {
-    borderLeftColor: colors.danger,
-    backgroundColor: 'rgba(229, 72, 77, 0.08)',
-  },
-  girlsOnlyCard: {
-    borderLeftColor: colors.lrPrimary,
-    backgroundColor: 'rgba(239, 111, 160, 0.08)',
+    marginBottom: 12,
+    borderRadius: 12,
+    borderWidth: 1,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -364,83 +355,64 @@ const styles = StyleSheet.create({
   pinnedPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(231, 162, 58, 0.15)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    gap: 3,
+    gap: 4,
   },
   pinnedText: {
-    color: '#E7A23A',
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '500',
   },
   emergencyPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(229, 72, 77, 0.2)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    gap: 3,
+    gap: 4,
   },
   emergencyText: {
-    color: '#E5484D',
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '500',
   },
   girlsOnlyPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(219, 39, 119, 0.1)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    gap: 3,
+    gap: 4,
   },
   girlsOnlyText: {
-    color: colors.lrPrimary,
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '500',
   },
   catTag: {
-    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
+    paddingVertical: 2,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   catTagText: {
-    color: colors.textSecondary,
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '500',
   },
   dateText: {
-    fontSize: 11,
-    color: colors.textMuted,
+    fontSize: 12,
   },
   title: {
     fontSize: 16,
-    fontWeight: '800',
-    color: colors.textPrimary,
+    fontWeight: '600',
     marginTop: 4,
     marginBottom: 6,
   },
   content: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 22,
   },
   cardFooter: {
-    marginTop: 12,
-    paddingTop: 8,
+    marginTop: 16,
+    paddingTop: 12,
     borderTopWidth: 1,
-    borderColor: colors.border,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   authorText: {
-    fontSize: 11,
-    color: colors.textSecondary,
+    fontSize: 12,
+    color: '#71717A',
   },
   center: {
     padding: 40,
@@ -448,101 +420,87 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    backgroundColor: 'rgba(24, 24, 27, 0.4)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 16,
   },
   modalCard: {
     width: '100%',
     maxWidth: 440,
-    padding: 20,
-    borderRadius: 24,
-    backgroundColor: colors.cardSolid,
+    padding: 24,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    marginBottom: 12,
+    fontWeight: '600',
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '500',
+    marginBottom: 8,
   },
   modalInput: {
-    backgroundColor: colors.cardSecondary,
-    borderRadius: 16,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.border,
-    color: colors.textPrimary,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
-    marginBottom: 10,
+    marginBottom: 16,
   },
   modalCategoryRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 12,
+    gap: 8,
+    marginBottom: 16,
   },
   modalCatBtn: {
-    backgroundColor: colors.cardSecondary,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 999,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.border,
-  },
-  modalCatBtnActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
   },
   modalCatText: {
-    color: colors.textSecondary,
-    fontSize: 11,
-    fontWeight: '600',
-    textTransform: 'capitalize',
+    fontSize: 13,
+    fontWeight: '500',
   },
   switchRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginVertical: 4,
+    marginBottom: 12,
   },
   switchLabel: {
-    fontSize: 12,
-    color: colors.textPrimary,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   modalButtons: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 14,
+    gap: 12,
+    marginTop: 16,
   },
   saveBtn: {
     flex: 1,
-    backgroundColor: colors.primary,
     paddingVertical: 12,
-    borderRadius: 999,
+    borderRadius: 8,
     alignItems: 'center',
   },
   saveBtnText: {
     color: '#FFF',
-    fontWeight: '700',
+    fontWeight: '500',
     fontSize: 14,
   },
   cancelBtn: {
     flex: 1,
-    backgroundColor: colors.cardSecondary,
     paddingVertical: 12,
-    borderRadius: 999,
+    borderRadius: 8,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
   },
   cancelBtnText: {
-    color: colors.textSecondary,
-    fontWeight: '600',
+    fontWeight: '500',
     fontSize: 14,
   },
 });
