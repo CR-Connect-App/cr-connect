@@ -39,7 +39,7 @@ import DashboardScreen from "./src/screens/dashboard/DashboardScreen";
 import CommunicationScreen from "./src/screens/chat/CommunicationScreen";
 import NotesListScreen from "./src/screens/notes/NotesListScreen";
 import AnnouncementsScreen from "./src/screens/announcements/AnnouncementsScreen";
-import { ErrorBoundary } from "./src/components/ErrorBoundary";
+
 import ProfileScreen from "./src/screens/profile/ProfileScreen";
 import AssignmentsScreen from "./src/screens/assignments/AssignmentsScreen";
 import PollsScreen from "./src/screens/polls/PollsScreen";
