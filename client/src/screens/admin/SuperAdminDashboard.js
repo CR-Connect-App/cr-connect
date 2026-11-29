@@ -864,7 +864,7 @@ export const SuperAdminDashboard = ({ defaultTab = 'hierarchy' }) => {
       >
       {/* Header Banner */}
       <View style={styles.header}>
-        <View>
+        <View style={{ flex: 1, paddingRight: 8 }}>
           <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
             ⚡ Super Admin Console
           </Text>

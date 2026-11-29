@@ -25,6 +25,7 @@ import Screen from '../../components/Screen';
 import { APP_CONFIG } from '../../config/appConfig';
 import { FeedbackScreen } from './FeedbackScreen';
 import { useResponsiveLayout } from '../../utils/responsive';
+import { colors } from '../../theme/colors';
 
 export const ProfileScreen = () => {
   const navigation = useNavigation();
@@ -33,7 +34,6 @@ export const ProfileScreen = () => {
     isDarkMode,
     themeMode,
     setThemeMode,
-    colors,
     pushNotificationsEnabled,
     togglePushNotifications,
     inAppNotificationsEnabled,
@@ -581,20 +581,23 @@ export const ProfileScreen = () => {
         </View>
       </SurfaceCard>
 
-      {/* Settings & Appearance Quick Card */}
+      {/* Settings & Appearance */}
       <SurfaceCard>
-        <View style={[styles.sectionHeaderRow, { alignItems: 'center', marginBottom: 12 }]}>
-          <Text style={[styles.sectionHeader, { color: colors.textMuted, flex: 1 }]}>SETTINGS & PREFERENCES</Text>
-          <TouchableOpacity
-            style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
-            onPress={() => setShowSettingsModal(true)}
-            activeOpacity={0.8}
-          >
-            <Feather name="settings" size={14} color="#FFF" style={{ marginRight: 6 }} />
-            <Text style={styles.primaryActionBtnText}>Full Settings</Text>
-            <Feather name="chevron-right" size={14} color="#FFF" style={{ marginLeft: 4 }} />
-          </TouchableOpacity>
-        </View>
+        <Text style={[styles.sectionHeader, { color: colors.textMuted, marginBottom: 12 }]}>SETTINGS</Text>
+
+        {/* App Preferences */}
+        <TouchableOpacity style={styles.menuRow} onPress={() => setShowSettingsModal(true)}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Feather name="settings" size={20} color={colors.textPrimary} style={{ marginRight: 10 }} />
+            <View>
+              <Text style={[styles.menuRowText, { color: colors.textPrimary }]}>App Preferences</Text>
+              <Text style={[styles.menuRowSub, { color: colors.textSecondary }]}>
+                Notifications, Theme, Haptics
+              </Text>
+            </View>
+          </View>
+          <Feather name="chevron-right" size={18} color={colors.textMuted} />
+        </TouchableOpacity>
 
         {/* Change Password */}
         <TouchableOpacity style={styles.menuRow} onPress={() => navigation.navigate('ChangePassword')}>
@@ -611,7 +614,7 @@ export const ProfileScreen = () => {
         </TouchableOpacity>
 
         {/* About App */}
-        <TouchableOpacity style={styles.menuRow} onPress={() => setActiveSubModal('about')}>
+        <TouchableOpacity style={[styles.menuRow, { borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 16, marginBottom: 16 }]} onPress={() => setActiveSubModal('about')}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Feather name="info" size={20} color={colors.textPrimary} style={{ marginRight: 10 }} />
             <View>
@@ -623,41 +626,16 @@ export const ProfileScreen = () => {
           </View>
           <Feather name="chevron-right" size={18} color={colors.textMuted} />
         </TouchableOpacity>
-      </SurfaceCard>
 
-      {/* Student/CR Rights */}
-      <SurfaceCard>
-        <Text style={[styles.sectionHeader, { color: colors.textMuted }]}>
-          {isCR ? 'CR PRIVILEGES' : isLR ? 'LR PRIVILEGES' : 'STUDENT FEATURES'}
-        </Text>
-        <View style={styles.privilegeRow}>
-          <Feather name="check-circle" size={16} color={colors.primary} />
-          <Text style={[styles.privilegeText, { color: colors.textSecondary }]}>
-            {isCR || isLR ? 'Manage & Verify Division Academic Notes' : 'Access & Download Verified Class Notes'}
-          </Text>
-        </View>
-        <View style={styles.privilegeRow}>
-          <Feather name="check-circle" size={16} color={colors.primary} />
-          <Text style={[styles.privilegeText, { color: colors.textSecondary }]}>
-            {isCR || isLR ? 'Broadcast Official Notices & Alerts' : 'Receive Instant Academic Announcements'}
-          </Text>
-        </View>
-        <View style={styles.privilegeRow}>
-          <Feather name="check-circle" size={16} color={colors.primary} />
-          <Text style={[styles.privilegeText, { color: colors.textSecondary }]}>
-            {isCR || isLR ? 'Respond to 1-on-1 Student Private Queries' : 'Send Confidential Queries to CR & LR Desks'}
-          </Text>
-        </View>
+        {/* Logout Action */}
+        <TouchableOpacity
+          style={[styles.logoutBtn, { backgroundColor: colors.dangerTint, borderColor: 'rgba(229, 72, 77, 0.25)', marginTop: 0 }]}
+          onPress={handleLogout}
+        >
+          <Feather name="log-out" size={20} color={colors.danger} style={{ marginRight: 6 }} />
+          <Text style={[styles.logoutText, { color: colors.danger }]}>Sign Out</Text>
+        </TouchableOpacity>
       </SurfaceCard>
-
-      {/* Logout Action */}
-      <TouchableOpacity
-        style={[styles.logoutBtn, { backgroundColor: colors.dangerTint, borderColor: 'rgba(229, 72, 77, 0.25)' }]}
-        onPress={handleLogout}
-      >
-        <Feather name="log-out" size={20} color={colors.danger} style={{ marginRight: 6 }} />
-        <Text style={[styles.logoutText, { color: colors.danger }]}>Sign Out</Text>
-      </TouchableOpacity>
 
       {renderSettingsModal()}
       {renderSubModalContent()}
@@ -671,7 +649,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 16,
+    padding: 8,
     paddingBottom: 40,
   },
   idCard: {

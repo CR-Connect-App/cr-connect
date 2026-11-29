@@ -16,7 +16,6 @@ try {
 
   const defaultPaths = [
     process.env.FIREBASE_SERVICE_ACCOUNT_PATH,
-    path.join(process.cwd(), 'src', 'config', 'cr-connect-8377c-firebase-adminsdk-fbsvc-4baff9540a.json'),
     path.join(process.cwd(), 'config', 'firebase-service-account.json'),
     path.join(process.cwd(), 'src', 'config', 'firebase-admin.json'),
     path.join(process.cwd(), 'firebase-service-account.json'),

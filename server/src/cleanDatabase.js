@@ -23,7 +23,7 @@ dotenv.config();
 const cleanDatabase = async () => {
   try {
     console.log('Connecting to MongoDB Atlas...');
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.MONGO_URI || process.env.MONGODB_URI);
     console.log('Connected to MongoDB Atlas.');
 
     // 1. Wipe all test users, notes, announcements, queries, polls, notifications, etc.

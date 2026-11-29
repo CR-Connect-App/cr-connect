@@ -6,21 +6,25 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  ActivityIndicator,
   Modal,
   Switch,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import Screen from '../../components/Screen';
+import SkeletonLoader from '../../components/SkeletonLoader';
+import OfflineState from '../../components/OfflineState';
+import { useNetInfo } from '@react-native-community/netinfo';
 import { useResponsiveLayout } from '../../utils/responsive';
 
 export const AnnouncementsScreen = () => {
   const { isCRorLR, isLR, user, role, isSuperAdmin } = useAuth();
   const { colors } = useTheme();
+  const netInfo = useNetInfo();
   const { isTabletOrLarger, numColumns } = useResponsiveLayout();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -133,19 +137,32 @@ export const AnnouncementsScreen = () => {
           ))}
         </ScrollView>
 
-        {isCRorLR && (
-          <TouchableOpacity style={[styles.composeBtn, { backgroundColor: colors.primary }]} onPress={() => setShowModal(true)}>
-            <Feather name="plus" size={16} color="#FFF" />
-            <Text style={styles.composeBtnText}>Post Notice</Text>
-          </TouchableOpacity>
-        )}
       </View>
 
       {/* List */}
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
+      {netInfo.isConnected === false ? (
+        <OfflineState message="Please check your network connection to view the latest notices." />
+      ) : loading ? (
+        <ScrollView contentContainerStyle={styles.listContent}>
+          <View style={{
+            flexDirection: isTabletOrLarger ? 'row' : 'column',
+            flexWrap: 'wrap',
+            marginHorizontal: isTabletOrLarger ? -8 : 0,
+          }}>
+            {[1, 2, 3, 4].map((i) => (
+              <View key={i} style={{ width: isTabletOrLarger ? `${100 / (isTabletOrLarger ? (useWindowDimensions().width > 1024 ? 3 : 2) : 1)}%` : '100%', paddingHorizontal: isTabletOrLarger ? 8 : 0 }}>
+                <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <View style={styles.cardHeader}>
+                    <SkeletonLoader width={80} height={20} borderRadius={4} />
+                    <SkeletonLoader width={60} height={14} borderRadius={4} />
+                  </View>
+                  <SkeletonLoader width="100%" height={24} borderRadius={4} style={{ marginVertical: 12 }} />
+                  <SkeletonLoader width="100%" height={60} borderRadius={4} />
+                </View>
+              </View>
+            ))}
+          </View>
+        </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={styles.listContent}>
           <View style={{
@@ -164,7 +181,7 @@ export const AnnouncementsScreen = () => {
               ]}
             >
               <View style={styles.cardHeader}>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8, alignItems: 'center' }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                   {item.isPinned && (
                     <View style={styles.pinnedPill}>
                       <Feather name="paperclip" size={12} color={colors.warning} />
@@ -183,27 +200,25 @@ export const AnnouncementsScreen = () => {
                       <Text style={[styles.girlsOnlyText, { color: colors.primary }]}>Girls-Only</Text>
                     </View>
                   )}
-                  <View style={[styles.catTag, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                    <Text style={[styles.catTagText, { color: colors.textSecondary }]}>
-                      {item.category ? item.category.charAt(0).toUpperCase() + item.category.slice(1) : 'Notice'}
-                    </Text>
-                  </View>
                 </View>
-                <Text style={[styles.dateText, { color: colors.textMuted }]}>
-                  {item.createdAt ? new Date(item.createdAt).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                  }) : 'Just now'}
-                </Text>
               </View>
 
               <Text style={[styles.title, { color: colors.textPrimary }]}>{item.title}</Text>
               <Text style={[styles.content, { color: colors.textSecondary }]}>{item.content}</Text>
 
               <View style={[styles.cardFooter, { borderTopColor: colors.border }]}>
-                <Text style={styles.authorText}>
-                  Posted by <Text style={{ color: colors.textPrimary, fontWeight: '500' }}>{item.createdBy?.name || 'CR'}</Text>
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={styles.authorText}>
+                    {item.createdBy?.name || 'CR'}
+                  </Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 11 }}>•</Text>
+                  <Text style={[styles.dateText, { color: colors.textMuted }]}>
+                    {item.createdAt ? new Date(item.createdAt).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                    }) : 'Just now'}
+                  </Text>
+                </View>
                 
                 {(isSuperAdmin || (user && item.createdBy && item.createdBy._id === user._id)) && (
                   <TouchableOpacity
@@ -219,6 +234,16 @@ export const AnnouncementsScreen = () => {
           ))}
           </View>
         </ScrollView>
+      )}
+
+      {isCRorLR && (
+        <TouchableOpacity
+          style={[styles.fab, { backgroundColor: colors.primary }]}
+          onPress={() => setShowModal(true)}
+          activeOpacity={0.8}
+        >
+          <Feather name="plus" size={24} color="#FFF" />
+        </TouchableOpacity>
       )}
 
       {/* Compose Announcement Modal */}
@@ -350,12 +375,12 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
   listContent: {
-    padding: 16,
+    padding: 8,
     paddingBottom: 40,
   },
   card: {
-    padding: 16,
-    marginBottom: 12,
+    padding: 12,
+    marginBottom: 10,
     borderRadius: 12,
     borderWidth: 1,
   },
@@ -402,29 +427,45 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   dateText: {
-    fontSize: 12,
+    fontSize: 11,
   },
   title: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '700',
     marginTop: 4,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   content: {
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 20,
   },
   cardFooter: {
-    marginTop: 16,
-    paddingTop: 12,
+    marginTop: 12,
+    paddingTop: 10,
     borderTopWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   authorText: {
-    fontSize: 12,
+    fontSize: 11,
     color: '#71717A',
+    fontWeight: '500',
+  },
+  fab: {
+    position: 'absolute',
+    bottom: 24,
+    right: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
   },
   center: {
     padding: 40,

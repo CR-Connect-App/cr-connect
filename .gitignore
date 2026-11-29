@@ -4,8 +4,8 @@ package-lock.json
 
 # Environment variables
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Expo & Metro
 .expo/
@@ -43,6 +43,14 @@ server/src/uploads/*
 .DS_Store
 Thumbs.db
 
-# Secrets
+# Secrets & Firebase Admin SDK
 KEYS_PASSWORDS_AND_APIS.txt
+ENVIRONMENT_VARIABLES.txt
 *.txt
+!README.md
+*-firebase-adminsdk-*.json
+firebase-service-account.json
+firebase-admin.json
+
+# AI / Local artifacts
+.artifacts/

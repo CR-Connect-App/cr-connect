@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
+import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { ThemeProvider, useTheme } from "./src/context/ThemeContext";
 import { colors, typography, spacing } from "./src/theme";
@@ -52,6 +53,7 @@ import ResourcesScreen from "./src/screens/resources/ResourcesScreen";
 
 import * as Notifications from "expo-notifications";
 import Header from "./src/components/Header";
+import NetworkBanner from "./src/components/NetworkBanner";
 import NotificationsModal from "./src/components/NotificationsModal";
 import api from "./src/services/api";
 import { triggerHaptic } from "./src/services/haptics";
@@ -60,6 +62,7 @@ import {
   setActiveScreen,
   dismissAllDeliveredNotifications,
 } from "./src/services/notifications";
+import CustomTabBar from "./src/components/CustomTabBar";
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -79,18 +82,9 @@ const MainLayout = ({ route }) => {
   const routeName =
     getFocusedRouteNameFromRoute(route) ?? (isSuper ? "admin" : "dashboard");
 
-  // Optimistic UI state for instant tab highlighting
-  const [currentTab, setCurrentTab] = useState(routeName);
-
   useEffect(() => {
-    if (routeName) {
-      setCurrentTab(routeName);
-    }
+    setActiveScreen(routeName);
   }, [routeName]);
-
-  useEffect(() => {
-    setActiveScreen(currentTab);
-  }, [currentTab]);
 
   const fetchUnreadCount = async () => {
     if (isSuper) return;
@@ -167,7 +161,6 @@ const MainLayout = ({ route }) => {
       ];
 
   const handleSelectTab = (tabId) => {
-    setCurrentTab(tabId); // Instantly highlight
     navigation.navigate("Main", { screen: tabId });
   };
 
@@ -184,7 +177,7 @@ const MainLayout = ({ route }) => {
       {isTabletOrLarger && (
         <MinimalSideNavBar
           tabs={tabs}
-          currentScreen={currentTab}
+          currentScreen={routeName}
           onSelectTab={handleSelectTab}
         />
       )}
@@ -200,9 +193,9 @@ const MainLayout = ({ route }) => {
 
         <View style={styles.mainContent}>
           <Tab.Navigator
+            tabBar={(props) => !isTabletOrLarger ? <CustomTabBar {...props} /> : null}
             screenOptions={{
               headerShown: false,
-              tabBarStyle: { display: "none" }, // Hide default tab bar
               animation: "fade", // Mimic instantaneous but smooth transition
             }}
             initialRouteName={isSuper ? "admin" : "dashboard"}
@@ -234,14 +227,6 @@ const MainLayout = ({ route }) => {
             )}
           </Tab.Navigator>
         </View>
-
-        {!isTabletOrLarger && (
-          <MinimalBottomNavBar
-            tabs={tabs}
-            currentScreen={currentTab}
-            onSelectTab={handleSelectTab}
-          />
-        )}
       </View>
 
       <NotificationsModal
@@ -461,66 +446,23 @@ const MinimalSideNavBar = ({ tabs, currentScreen, onSelectTab }) => {
   );
 };
 
-const MinimalBottomNavBar = ({ tabs, currentScreen, onSelectTab }) => {
-  const { fontScale } = useWindowDimensions();
-  const { colors } = useTheme();
-
-  return (
-    <View
-      style={[
-        styles.bottomNavContainer,
-        { backgroundColor: colors.surface, borderTopColor: colors.border },
-      ]}
-    >
-      <View style={styles.bottomNavRow}>
-        {tabs.map((tab) => {
-          const isActive = currentScreen === tab.id;
-          return (
-            <TouchableOpacity
-              key={tab.id}
-              style={styles.bottomTab}
-              onPress={() => {
-                if (currentScreen !== tab.id) triggerHaptic("light");
-                onSelectTab(tab.id);
-              }}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-            >
-              <View style={styles.iconContainer}>
-                <Feather
-                  name={tab.icon}
-                  size={22}
-                  color={isActive ? colors.primary : colors.textMuted}
-                />
-              </View>
-              <Text
-                style={[
-                  styles.bottomTabLabel,
-                  {
-                    color: isActive ? colors.primary : colors.textMuted,
-                    fontWeight: isActive
-                      ? typography.fontWeights.semibold
-                      : typography.fontWeights.medium,
-                    fontSize: getFontSize(11, fontScale),
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    </View>
-  );
-};
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+
+  if (!fontsLoaded) {
+    return null;
+  }
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>
         <AuthProvider>
+          <NetworkBanner />
           <AppSafeAreaWrapper />
         </AuthProvider>
       </ThemeProvider>
@@ -560,33 +502,10 @@ const styles = StyleSheet.create({
     flex: 1,
     height: "100%",
   },
-  bottomNavContainer: {
-    height: 72,
-    borderTopWidth: 1,
-    paddingHorizontal: spacing.sm,
-    paddingTop: spacing.sm,
-    paddingBottom: Platform.OS === "ios" ? 24 : spacing.sm,
-    width: "100%",
-    alignSelf: "center",
-  },
-  bottomNavRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-around",
-    flex: 1,
-  },
-  bottomTab: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   iconContainer: {
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 4,
-  },
-  bottomTabLabel: {
-    textAlign: "center",
   },
   subHeader: {
     flexDirection: "row",

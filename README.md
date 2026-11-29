@@ -115,15 +115,17 @@ cd cr-connect
 ### 2️⃣ Start Backend Server
 ```bash
 cd server
+cp .env.example .env   # Update with your MongoDB URI, JWT secret, etc.
 npm install
 npm start
 ```
-> Server runs on `http://localhost:5000` with pre-configured MongoDB, Firebase, and Supabase integration.
+> Server runs on `http://localhost:5000`. Configure `server/.env` for MongoDB, Firebase, and Supabase integration (see `server/.env.example`).
 
 ### 3️⃣ Start Client Application
 Open a new terminal tab:
 ```bash
 cd client
+cp .env.example .env   # Point EXPO_PUBLIC_API_URL to your backend
 npm install
 npm start
 ```
@@ -149,7 +151,7 @@ npm start
    * `NODE_ENV` = `production`
    * `MONGO_URI` = `mongodb+srv://...`
    * `JWT_SECRET` = `your_jwt_secret_key`
-   * `SUPABASE_URL` = `https://ikgbelcitdrxasjsdnml.supabase.co`
+   * `SUPABASE_URL` = `https://your-project-ref.supabase.co`
    * `SUPABASE_KEY` = `your_supabase_key`
    * `FIREBASE_SERVICE_ACCOUNT_JSON` = `{ "type": "service_account", ... }`
 5. Click **Deploy Web Service** 🚀. Your API will be live at `https://cr-connect-api.onrender.com`.

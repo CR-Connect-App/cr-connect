@@ -18,10 +18,14 @@ import RoleBadge from "../../components/RoleBadge";
 import SurfaceCard from "../../components/SurfaceCard";
 import Screen from "../../components/Screen";
 import { useResponsiveLayout } from "../../utils/responsive";
+import SkeletonLoader from "../../components/SkeletonLoader";
+import OfflineState from "../../components/OfflineState";
+import { useNetInfo } from "@react-native-community/netinfo";
 
 export const DashboardScreen = ({ navigation, onNavigate }) => {
   const { user, role, isCR, isLR, isStudent, isCRorLR } = useAuth();
   const { colors } = useTheme();
+  const netInfo = useNetInfo();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
@@ -29,6 +33,7 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
   const [polls, setPolls] = useState([]);
   const [events, setEvents] = useState([]);
   const [notesCount, setNotesCount] = useState(0);
+  const [recentNotes, setRecentNotes] = useState([]);
   const [queriesCount, setQueriesCount] = useState(0);
   const [notifsGranted, setNotifsGranted] = useState(true);
   const { isTabletOrLarger } = useResponsiveLayout();
@@ -66,8 +71,10 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
         setAssignments(assignRes.data.assignments || []);
       if (pollRes.data?.success) setPolls(pollRes.data.polls || []);
       if (eventRes.data?.success) setEvents(eventRes.data.events || []);
-      if (notesRes.data?.success)
+      if (notesRes.data?.success) {
         setNotesCount(notesRes.data.notes?.length || notesRes.data.count || 0);
+        setRecentNotes(notesRes.data.notes || []);
+      }
       if (queriesRes.data?.success)
         setQueriesCount(
           queriesRes.data.queries?.length || queriesRes.data.count || 0,
@@ -103,9 +110,45 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
     return "Good evening";
   };
 
+  const getUrgency = (date) => {
+    const diff = new Date(date).getTime() - new Date().getTime();
+    const days = Math.ceil(diff / (1000 * 3600 * 24));
+    if (days < 0) return { text: "Overdue", color: colors.danger };
+    if (days === 0) return { text: "Due Today", color: colors.danger };
+    if (days === 1) return { text: "Due Tomorrow", color: colors.warning };
+    return { text: `Due in ${days} days`, color: colors.textSecondary };
+  };
+
   const emergencyNotice = announcements.find(
     (a) => a.isEmergency || a.isPinned,
   );
+
+  if (loading && !refreshing) {
+    return (
+      <Screen backgroundColor={colors.background}>
+        <View style={styles.container}>
+          <View style={styles.content}>
+            {/* Hero Skeleton */}
+            <SkeletonLoader width="100%" height={120} borderRadius={12} style={{ marginBottom: 16 }} />
+            
+            {/* Division Overview Skeleton */}
+            <SkeletonLoader width="100%" height={24} borderRadius={4} style={{ marginBottom: 12 }} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 24 }}>
+              <SkeletonLoader width="31%" height={100} borderRadius={12} />
+              <SkeletonLoader width="31%" height={100} borderRadius={12} />
+              <SkeletonLoader width="31%" height={100} borderRadius={12} />
+            </View>
+
+            {/* List Skeleton */}
+            <SkeletonLoader width="40%" height={24} borderRadius={4} style={{ marginBottom: 16 }} />
+            <SkeletonLoader width="100%" height={80} borderRadius={12} style={{ marginBottom: 12 }} />
+            <SkeletonLoader width="100%" height={80} borderRadius={12} style={{ marginBottom: 12 }} />
+            <SkeletonLoader width="100%" height={80} borderRadius={12} />
+          </View>
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen backgroundColor={colors.background}>
@@ -213,73 +256,13 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
                 </View>
               </View>
 
-              <View style={styles.heroBottom}>
-                <View
-                  style={[
-                    styles.infoBadge,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Feather name="grid" size={12} color={colors.textSecondary} />
-                  <Text
-                    style={[
-                      styles.infoBadgeText,
-                      { color: colors.textPrimary },
-                    ]}
-                  >
-                    Div {user?.divisionId?.name || "A"}
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.infoBadge,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Feather
-                    name="map-pin"
-                    size={12}
-                    color={colors.textSecondary}
-                  />
-                  <Text
-                    style={[
-                      styles.infoBadgeText,
-                      { color: colors.textPrimary },
-                    ]}
-                  >
-                    {user?.divisionId?.roomNo || "CR-402"}
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.infoBadge,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Feather name="book" size={12} color={colors.textSecondary} />
-                  <Text
-                    style={[
-                      styles.infoBadgeText,
-                      { color: colors.textPrimary },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {user?.branchId?.name || "Computer Engg"}
-                  </Text>
-                </View>
               </View>
             </View>
-          </View>
 
+          {netInfo.isConnected === false ? (
+            <OfflineState message="Please check your network connection to view the latest updates and dashboard widgets." />
+          ) : (
+            <>
           {/* Emergency Notice / Pinned Alert */}
           {emergencyNotice && (
             <View
@@ -412,67 +395,6 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
                     </View>
                   </View>
 
-                  <View
-                    style={[
-                      styles.quickActions,
-                      { borderTopColor: colors.border },
-                    ]}
-                  >
-                    <TouchableOpacity
-                      style={styles.quickBtn}
-                      onPress={() => nav("announcements")}
-                    >
-                      <Feather
-                        name="bell"
-                        size={16}
-                        color={colors.textSecondary}
-                      />
-                      <Text
-                        style={[
-                          styles.quickBtnText,
-                          { color: colors.textPrimary },
-                        ]}
-                      >
-                        Notice
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.quickBtn}
-                      onPress={() => nav("notes")}
-                    >
-                      <Feather
-                        name="file-text"
-                        size={16}
-                        color={colors.textSecondary}
-                      />
-                      <Text
-                        style={[
-                          styles.quickBtnText,
-                          { color: colors.textPrimary },
-                        ]}
-                      >
-                        Notes
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.quickBtn}
-                      onPress={() => nav("assignments")}
-                    >
-                      <Feather
-                        name="check-square"
-                        size={16}
-                        color={colors.textSecondary}
-                      />
-                      <Text
-                        style={[
-                          styles.quickBtnText,
-                          { color: colors.textPrimary },
-                        ]}
-                      >
-                        Task
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
                 </SurfaceCard>
               </View>
             )}
@@ -544,161 +466,8 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
               paddingHorizontal: isTabletOrLarger ? 8 : 0,
             }}
           >
-            {/* Communication & Resources */}
-            <View style={styles.section}>
-              <Text
-                style={[styles.sectionHeader, { color: colors.textSecondary }]}
-              >
-                Hub
-              </Text>
-              <View style={styles.hubGrid}>
-                <TouchableOpacity
-                  style={[
-                    styles.gridCard,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                      shadowColor: colors.primary,
-                    },
-                  ]}
-                  onPress={() => nav("chat")}
-                >
-                  <View
-                    style={[
-                      styles.iconContainer,
-                      { backgroundColor: colors.primaryTint },
-                    ]}
-                  >
-                    <Feather
-                      name="message-square"
-                      size={22}
-                      color={colors.primary}
-                    />
-                  </View>
-                  <Text
-                    style={[styles.gridTitle, { color: colors.textPrimary }]}
-                  >
-                    Public Chat
-                  </Text>
-                  <Text
-                    style={[
-                      styles.gridSubtitle,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Division discussion
-                  </Text>
-                </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={[
-                    styles.gridCard,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                      shadowColor: colors.primary,
-                    },
-                  ]}
-                  onPress={() => nav("chat")}
-                >
-                  <View
-                    style={[
-                      styles.iconContainer,
-                      { backgroundColor: colors.primaryTint },
-                    ]}
-                  >
-                    <Feather name="user" size={22} color={colors.primary} />
-                  </View>
-                  <Text
-                    style={[styles.gridTitle, { color: colors.textPrimary }]}
-                  >
-                    Rep Chat
-                  </Text>
-                  <Text
-                    style={[
-                      styles.gridSubtitle,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Private 1-on-1
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.gridCard,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                      shadowColor: colors.primary,
-                    },
-                  ]}
-                  onPress={() => nav("notes")}
-                >
-                  <View
-                    style={[
-                      styles.iconContainer,
-                      { backgroundColor: colors.primaryTint },
-                    ]}
-                  >
-                    <Feather
-                      name="book-open"
-                      size={22}
-                      color={colors.primary}
-                    />
-                  </View>
-                  <Text
-                    style={[styles.gridTitle, { color: colors.textPrimary }]}
-                  >
-                    Notes
-                  </Text>
-                  <Text
-                    style={[
-                      styles.gridSubtitle,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Unit-wise PDFs
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.gridCard,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                      shadowColor: colors.primary,
-                    },
-                  ]}
-                  onPress={() => nav("announcements")}
-                >
-                  <View
-                    style={[
-                      styles.iconContainer,
-                      { backgroundColor: colors.primaryTint },
-                    ]}
-                  >
-                    <Feather name="bell" size={22} color={colors.primary} />
-                  </View>
-                  <Text
-                    style={[styles.gridTitle, { color: colors.textPrimary }]}
-                  >
-                    Notices
-                  </Text>
-                  <Text
-                    style={[
-                      styles.gridSubtitle,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Announcements
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Upcoming Deadlines */}
+            {/* Pending Tasks (Deadlines) */}
             {assignments.length > 0 && (
               <View style={styles.section}>
                 <View style={styles.sectionHeaderRow}>
@@ -708,7 +477,7 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
                       { color: colors.textSecondary, marginBottom: 0 },
                     ]}
                   >
-                    Upcoming Tasks
+                    Pending Tasks
                   </Text>
                   <TouchableOpacity onPress={() => nav("assignments")}>
                     <Text
@@ -718,51 +487,144 @@ export const DashboardScreen = ({ navigation, onNavigate }) => {
                     </Text>
                   </TouchableOpacity>
                 </View>
-                {assignments.slice(0, 3).map((item) => (
+                {assignments.slice(0, 3).map((item) => {
+                  const urgency = getUrgency(item.dueDate);
+                  return (
+                    <SurfaceCard
+                      key={item._id}
+                      style={{
+                        padding: 14,
+                        marginBottom: 8,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        borderLeftWidth: 3,
+                        borderLeftColor: urgency.color === colors.danger || urgency.color === colors.warning ? urgency.color : "transparent"
+                      }}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={[
+                            styles.listTitle,
+                            { color: colors.textPrimary },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {item.title}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.listSub,
+                            { color: colors.textSecondary },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {item.subjectId?.name || "Subject"}
+                        </Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                           <Feather name="clock" size={12} color={urgency.color} />
+                           <Text
+                             style={[styles.listMeta, { color: urgency.color, marginLeft: 4, fontWeight: '600' }]}
+                           >
+                             {urgency.text}
+                           </Text>
+                        </View>
+                        <Text style={[styles.listMeta, { color: colors.textMuted }]}>
+                          {new Date(item.dueDate).toLocaleDateString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </Text>
+                      </View>
+                    </SurfaceCard>
+                  );
+                })}
+              </View>
+            )}
+
+            {/* Latest Updates */}
+            {announcements.length > 0 && (
+              <View style={styles.section}>
+                <View style={styles.sectionHeaderRow}>
+                  <Text style={[styles.sectionHeader, { color: colors.textSecondary, marginBottom: 0 }]}>
+                    Latest Updates
+                  </Text>
+                  <TouchableOpacity onPress={() => nav("announcements")}>
+                    <Text style={[styles.seeAllText, { color: colors.primary }]}>View all</Text>
+                  </TouchableOpacity>
+                </View>
+                {announcements.slice(0, 2).map((item) => (
                   <SurfaceCard
                     key={item._id}
                     style={{
                       padding: 14,
                       marginBottom: 8,
-                      flexDirection: "row",
-                      alignItems: "center",
+                      borderLeftWidth: 3,
+                      borderLeftColor: item.isEmergency ? colors.danger : colors.primary
                     }}
                   >
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={[
-                          styles.listTitle,
-                          { color: colors.textPrimary },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {item.title}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.listSub,
-                          { color: colors.textSecondary },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {item.subjectId?.name || "Subject"}
+                    <Text style={[styles.listTitle, { color: colors.textPrimary, marginBottom: 4 }]} numberOfLines={1}>{item.title}</Text>
+                    <Text style={[styles.listSub, { color: colors.textSecondary }]} numberOfLines={2}>{item.content}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+                      <Feather name="calendar" size={12} color={colors.textMuted} />
+                      <Text style={[styles.listMeta, { color: colors.textMuted, marginLeft: 4 }]}>
+                        {new Date(item.createdAt).toLocaleDateString()}
                       </Text>
                     </View>
-                    <Text
-                      style={[styles.listMeta, { color: colors.textMuted }]}
-                    >
-                      {new Date(item.dueDate).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                      })}
-                    </Text>
                   </SurfaceCard>
                 ))}
               </View>
             )}
+
+            {/* Recent Uploaded Notes */}
+            {recentNotes.length > 0 && (
+              <View style={styles.section}>
+                 <View style={styles.sectionHeaderRow}>
+                    <Text style={[styles.sectionHeader, { color: colors.textSecondary, marginBottom: 0 }]}>
+                      Recent Uploaded Notes
+                    </Text>
+                    <TouchableOpacity onPress={() => nav("notes")}>
+                      <Text style={[styles.seeAllText, { color: colors.primary }]}>View all</Text>
+                    </TouchableOpacity>
+                 </View>
+
+                 {recentNotes.slice(0, 3).map((note) => (
+                   <TouchableOpacity key={note._id} style={[styles.noteRow, { borderColor: colors.border }]} onPress={() => nav("notes")}>
+                     <View style={[styles.iconBox, { backgroundColor: colors.primaryTint || colors.primary + '10' }]}>
+                       <Feather name="file-text" size={20} color={colors.primary} />
+                     </View>
+                     
+                     <View style={styles.noteDetails}>
+                       <Text style={[styles.noteTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                         {note.title}
+                       </Text>
+                       <Text style={[styles.noteSubtitle, { color: colors.textSecondary }]}>
+                         {note.subjectId?.name || "Subject"} • {note.fileType || "PDF"}
+                       </Text>
+                     </View>
+                     
+                     <Feather name="download" size={20} color={colors.textMuted} />
+                   </TouchableOpacity>
+                 ))}
+              </View>
+            )}
           </View>
+          </>
+          )}
         </View>
       </ScrollView>
+
+      {/* FAB for CRs */}
+      {isCRorLR && (
+        <TouchableOpacity
+          style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.primary }]}
+          onPress={() => nav("announcements")} // For now navigate to announcements
+          activeOpacity={0.8}
+        >
+          <Feather name="plus" size={24} color="#FFF" />
+        </TouchableOpacity>
+      )}
     </Screen>
   );
 };
@@ -772,7 +634,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 16,
+    padding: 8,
     paddingBottom: 40,
   },
   heroSection: {
@@ -1003,6 +865,45 @@ const styles = StyleSheet.create({
   listMeta: {
     fontSize: 12,
   },
+  noteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 8,
+    borderWidth: 1,
+  },
+  iconBox: {
+    padding: 10,
+    borderRadius: 8,
+    marginRight: 12,
+  },
+  noteDetails: {
+    flex: 1,
+  },
+  noteTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  noteSubtitle: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  fab: {
+    position: 'absolute',
+    bottom: 24,
+    right: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 5,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+  }
 });
 
 export default DashboardScreen;

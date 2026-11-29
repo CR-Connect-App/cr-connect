@@ -7,7 +7,7 @@ const getDefaultBaseURL = () => {
   if (process.env.EXPO_PUBLIC_API_URL) {
     return process.env.EXPO_PUBLIC_API_URL;
   }
-  return 'https://cr-connect.onrender.com/api';
+  return 'https://cr-connect-api.onrender.com/api';
 };
 
 export const API_BASE_URL = getDefaultBaseURL();

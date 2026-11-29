@@ -21,6 +21,8 @@ import api, { SERVER_URL } from '../../services/api';
 import { typography, spacing } from '../../theme';
 import { triggerHaptic } from '../../services/haptics';
 import Screen from '../../components/Screen';
+import OfflineState from '../../components/OfflineState';
+import { useNetInfo } from '@react-native-community/netinfo';
 import io from 'socket.io-client';
 
 // ─── CHANNEL TABS ──────────────────────────────────────────────────────
@@ -35,6 +37,7 @@ const EMOJI_REACTIONS = ['❤️', '👍', '😂', '😮', '🔥', '👏'];
 const CommunicationScreen = () => {
   const { user, role, isCR, isLR, isCRorLR } = useAuth();
   const { colors, isDarkMode } = useTheme();
+  const netInfo = useNetInfo();
   const [activeChannel, setActiveChannel] = useState('public');
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -545,9 +548,7 @@ const CommunicationScreen = () => {
       <View key={item._id || index}>
         {showDateSep && (
           <View style={styles.dateSeparator}>
-            <View style={[styles.dateLine, { backgroundColor: colors.border }]} />
             <Text style={[styles.dateText, { color: colors.textMuted }]}>{getDateLabel(item.createdAt)}</Text>
-            <View style={[styles.dateLine, { backgroundColor: colors.border }]} />
           </View>
         )}
 
@@ -571,12 +572,12 @@ const CommunicationScreen = () => {
               isOwn
                 ? [styles.msgBubbleOwn, { backgroundColor: colors.primary }]
                 : [
-                    styles.msgBubbleOther,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ],
+                  styles.msgBubbleOther,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ],
             ]}
           >
             {/* Sender name + role badge (not own) */}
@@ -743,403 +744,379 @@ const CommunicationScreen = () => {
   // ─── MAIN RENDER ──────────────────────────────────────────────────
   return (
     <Screen backgroundColor={colors.background}>
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={90}
-    >
-      {/* Channel Tabs */}
-      <View
-        style={[
-          styles.channelTabs,
-          {
-            backgroundColor: colors.backgroundSecondary,
-            borderBottomColor: colors.border,
-          },
-        ]}
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={90}
       >
-        {CHANNELS.map((ch) => {
-          const isActive = activeChannel === ch.id;
-          return (
-            <TouchableOpacity
-              key={ch.id}
-              style={[
-                styles.channelTab,
-                isActive && [
-                  styles.channelTabActive,
-                  {
-                    backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.2)' : 'rgba(90, 75, 218, 0.12)',
-                    borderColor: colors.primary,
-                  },
-                ],
-              ]}
-              onPress={() => {
-                if (activeChannel !== ch.id) {
-                  triggerHaptic('light');
-                }
-                setActiveChannel(ch.id);
-              }}
-            >
-              <Text style={styles.channelEmoji}>{ch.emoji}</Text>
-              <Text
-                style={[
-                  styles.channelLabel,
-                  { color: isActive ? colors.primary : colors.textMuted },
-                  isActive && styles.channelLabelActive,
-                ]}
-              >
-                {ch.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      {/* Toolbar: Search + Pinned */}
-      <View
-        style={[
-          styles.toolbar,
-          {
-            backgroundColor: colors.backgroundSecondary,
-            borderBottomColor: colors.border,
-          },
-        ]}
-      >
-        {showSearch ? (
-          <View style={[styles.searchBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Feather name="search" size={16} color={colors.textMuted} />
-            <TextInput
-              style={[styles.searchInput, { color: colors.textPrimary }]}
-              placeholder="Search messages..."
-              placeholderTextColor={colors.textMuted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              onSubmitEditing={() => fetchMessages(1)}
-              returnKeyType="search"
-            />
-            <TouchableOpacity onPress={() => { setShowSearch(false); setSearchQuery(''); fetchMessages(1); }}>
-              <Feather name="x-circle" size={18} color={colors.textMuted} />
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={styles.toolbarRow}>
-            {selectedThread && (
-              <TouchableOpacity
-                style={styles.backBtn}
-                onPress={() => setSelectedThread(null)}
-              >
-                <Feather name="arrow-left" size={20} color={colors.textPrimary} />
-              </TouchableOpacity>
-            )}
-            <Text style={[styles.toolbarTitle, { color: colors.textPrimary }]}>
-              {showThreadList
-                ? `${activeChannel === 'cr_private' ? 'CR' : 'LR'} Inbox`
-                : selectedThread
-                  ? selectedThread.student?.name || 'Private Chat'
-                  : CHANNELS.find((c) => c.id === activeChannel)?.label || 'Chat'}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <TouchableOpacity onPress={() => setShowSearch(true)}>
-                <Feather name="search" size={20} color={colors.textSecondary} />
-              </TouchableOpacity>
-              {activeChannel === 'public' && (
-                <TouchableOpacity
-                  onPress={() => {
-                    fetchPinnedMessages();
-                    setShowPinned(true);
-                  }}
-                >
-                  <Feather name="paperclip" size={20} color={colors.warning} />
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        )}
-      </View>
-
-      {/* Typing indicator */}
-      {typingUsers.length > 0 && (
-        <View style={[styles.typingBar, { backgroundColor: colors.backgroundSecondary }]}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={[styles.typingText, { color: colors.textMuted }]}>
-            {typingUsers.map((u) => u.userName).join(', ')} typing...
-          </Text>
-        </View>
-      )}
-
-      {/* Content Area */}
-      {loading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
-      ) : showThreadList ? (
-        // Thread List (CR/LR inbox)
-        loadingThreads ? (
-          <View style={styles.centered}>
-            <ActivityIndicator size="large" color={colors.primary} />
-          </View>
-        ) : threads.length === 0 ? (
-          <View style={styles.centered}>
-            <Feather name="message-square" size={48} color={colors.textMuted} />
-            <Text style={[styles.emptyText, { color: colors.textMuted }]}>No conversations yet</Text>
-          </View>
-        ) : (
-          <FlatList
-            data={threads}
-            keyExtractor={(item, index) => item.studentId?.toString() || `thread-${index}`}
-            renderItem={renderThreadItem}
-            contentContainerStyle={{ padding: spacing.md }}
-          />
-        )
-      ) : messages.length === 0 ? (
-        <View style={styles.centered}>
-          <Feather name="message-circle" size={52} color={colors.textMuted} />
-          <Text style={[styles.emptyText, { color: colors.textPrimary }]}>Start the conversation!</Text>
-          <Text style={[styles.emptySubtext, { color: colors.textMuted }]}>
-            {activeChannel === 'public'
-              ? 'Send a message to your division classmates'
-              : `Send a message to your ${activeChannel === 'cr_private' ? 'CR' : 'LR'}`}
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          ref={flatListRef}
-          data={messages}
-          keyExtractor={(item, index) => item?._id || `msg-${index}`}
-          renderItem={renderMessage}
-          contentContainerStyle={{ padding: spacing.sm, paddingBottom: 10 }}
-          onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: false })}
-          onLayout={() => flatListRef.current?.scrollToEnd({ animated: false })}
-          ListHeaderComponent={
-            hasMore ? (
-              <TouchableOpacity
-                style={[styles.loadMoreBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
-                onPress={() => fetchMessages(page + 1, true)}
-              >
-                {loadingMore ? (
-                  <ActivityIndicator size="small" color={colors.primary} />
-                ) : (
-                  <Text style={[styles.loadMoreText, { color: colors.primary }]}>Load older messages</Text>
-                )}
-              </TouchableOpacity>
-            ) : null
-          }
-        />
-      )}
-
-      {/* Message Input Bar */}
-      {!showThreadList && (
+        {/* Channel Tabs */}
         <View
           style={[
-            styles.inputContainer,
+            styles.channelTabs,
             {
               backgroundColor: colors.backgroundSecondary,
-              borderTopColor: colors.border,
+              borderBottomColor: colors.border,
             },
           ]}
         >
-          {/* Reply preview */}
-          {replyTo && (
-            <View style={[styles.replyBar2, { backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.15)' : 'rgba(90, 75, 218, 0.1)' }]}>
-              <Feather name="corner-up-left" size={14} color={colors.primary} />
-              <Text style={[styles.replyBar2Text, { color: colors.primary }]} numberOfLines={1}>
-                Replying to {replyTo.senderId?.name || 'User'}
-              </Text>
-              <TouchableOpacity onPress={() => setReplyTo(null)}>
-                <Feather name="x" size={16} color={colors.textMuted} />
+          {CHANNELS.map((ch) => {
+            const isActive = activeChannel === ch.id;
+            return (
+              <TouchableOpacity
+                key={ch.id}
+                style={[
+                  styles.channelTab,
+                  isActive && [
+                    styles.channelTabActive,
+                    {
+                      backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.2)' : 'rgba(90, 75, 218, 0.12)',
+                      borderColor: colors.primary,
+                    },
+                  ],
+                ]}
+                onPress={() => {
+                  if (activeChannel !== ch.id) {
+                    triggerHaptic('light');
+                  }
+                  setActiveChannel(ch.id);
+                }}
+              >
+                <Text style={styles.channelEmoji}>{ch.emoji}</Text>
+                <Text
+                  style={[
+                    styles.channelLabel,
+                    { color: isActive ? colors.primary : colors.textMuted },
+                    isActive && styles.channelLabelActive,
+                  ]}
+                >
+                  {ch.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* Toolbar: Search + Pinned */}
+        <View
+          style={[
+            styles.toolbar,
+            {
+              backgroundColor: colors.backgroundSecondary,
+              borderBottomColor: colors.border,
+              display: showSearch ? "flex" : "none", // Hide toolbar when not searching
+            },
+          ]}
+        >
+          {showSearch && (
+            <View style={[styles.searchBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Feather name="search" size={16} color={colors.textMuted} />
+              <TextInput
+                style={[styles.searchInput, { color: colors.textPrimary }]}
+                placeholder="Search messages..."
+                placeholderTextColor={colors.textMuted}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                onSubmitEditing={() => fetchMessages(1)}
+                returnKeyType="search"
+              />
+              <TouchableOpacity onPress={() => { setShowSearch(false); setSearchQuery(''); fetchMessages(1); }}>
+                <Feather name="x-circle" size={18} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
           )}
-
-          <View style={styles.inputRow}>
-            <TouchableOpacity
-              style={styles.attachBtn}
-              onPress={() => {
-                fetchNotes();
-                setShowNotePicker(true);
-              }}
-            >
-              <Feather name="paperclip" size={20} color={colors.primary} />
-            </TouchableOpacity>
-
-            <TextInput
-              style={[
-                styles.textInput,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  color: colors.textPrimary,
-                },
-              ]}
-              placeholder="Type a message..."
-              placeholderTextColor={colors.textMuted}
-              value={inputText}
-              onChangeText={handleTyping}
-              multiline
-              maxLength={2000}
-            />
-
-            <TouchableOpacity
-              style={[
-                styles.sendBtn,
-                { backgroundColor: colors.primary },
-                (!inputText.trim() || sending) && styles.sendBtnDisabled,
-              ]}
-              onPress={() => handleSendMessage()}
-              disabled={!inputText.trim() || sending}
-            >
-              {sending ? (
-                <ActivityIndicator size="small" color="#FFF" />
-              ) : (
-                <Feather name="send" size={16} color="#FFF" style={{ marginLeft: -2, marginTop: 2 }} />
-              )}
-            </TouchableOpacity>
-          </View>
         </View>
-      )}
 
-      {/* ─── ACTION MENU MODAL ─────────────────────────────────────── */}
-      <Modal visible={!!actionMessage} transparent animationType="fade" onRequestClose={() => setActionMessage(null)}>
-        <TouchableOpacity
-          style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
-          activeOpacity={1}
-          onPress={() => setActionMessage(null)}
-        >
-          <View style={[styles.actionMenu, { backgroundColor: colors.cardSolid, borderTopColor: colors.border }]}>
-            <Text style={[styles.actionMenuTitle, { color: colors.textPrimary }]}>Message Actions</Text>
-
-            {/* Emoji row */}
-            <View style={[styles.emojiRow, { backgroundColor: colors.cardSecondary }]}>
-              {EMOJI_REACTIONS.map((emoji) => (
-                <TouchableOpacity
-                  key={emoji}
-                  style={styles.emojiBtn}
-                  onPress={() => handleReaction(actionMessage._id, emoji)}
-                >
-                  <Text style={{ fontSize: 22 }}>{emoji}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <TouchableOpacity
-              style={[styles.actionItem, { borderTopColor: colors.border }]}
-              onPress={() => { setReplyTo(actionMessage); setActionMessage(null); }}
-            >
-              <Feather name="corner-up-left" size={20} color={colors.textSecondary} />
-              <Text style={[styles.actionText, { color: colors.textPrimary }]}>Reply</Text>
-            </TouchableOpacity>
-
-            {(actionMessage?.senderId?._id === (user?._id || user?.id) || actionMessage?.senderId === (user?._id || user?.id)) && !actionMessage?.isDeleted && (
-              <TouchableOpacity
-                style={[styles.actionItem, { borderTopColor: colors.border }]}
-                onPress={() => { handleDeleteMessage(actionMessage._id); }}
-              >
-                <Feather name="trash-2" size={20} color={colors.danger} />
-                <Text style={[styles.actionText, { color: colors.danger }]}>Delete</Text>
-              </TouchableOpacity>
-            )}
-
-            {isCRorLR && (
-              <>
-                <TouchableOpacity
-                  style={[styles.actionItem, { borderTopColor: colors.border }]}
-                  onPress={() => handleTogglePin(actionMessage._id)}
-                >
-                  <Feather name="paperclip" size={20} color={colors.warning} />
-                  <Text style={[styles.actionText, { color: colors.textPrimary }]}>
-                    {actionMessage?.isPinned ? 'Unpin' : 'Pin'}
-                  </Text>
-                </TouchableOpacity>
-
-                {actionMessage?.senderId?._id !== (user?._id || user?.id) && actionMessage?.senderId !== (user?._id || user?.id) && !actionMessage?.isDeleted && (
-                  <TouchableOpacity
-                    style={[styles.actionItem, { borderTopColor: colors.border }]}
-                    onPress={() => { handleDeleteMessage(actionMessage._id); }}
-                  >
-                    <Feather name="shield" size={20} color={colors.danger} />
-                    <Text style={[styles.actionText, { color: colors.danger }]}>Moderate (Delete)</Text>
-                  </TouchableOpacity>
-                )}
-              </>
-            )}
+        {/* Typing indicator */}
+        {typingUsers.length > 0 && (
+          <View style={[styles.typingBar, { backgroundColor: colors.backgroundSecondary }]}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={[styles.typingText, { color: colors.textMuted }]}>
+              {typingUsers.map((u) => u.userName).join(', ')} typing...
+            </Text>
           </View>
-        </TouchableOpacity>
-      </Modal>
+        )}
 
-      {/* ─── PINNED MESSAGES MODAL ─────────────────────────────────── */}
-      <Modal visible={showPinned} transparent animationType="slide" onRequestClose={() => setShowPinned(false)}>
-        <View style={[styles.pinnedModal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={[styles.pinnedHeader, { borderBottomColor: colors.border }]}>
-            <Feather name="paperclip" size={20} color={colors.warning} />
-            <Text style={[styles.pinnedTitle, { color: colors.textPrimary }]}>Pinned Messages</Text>
-            <TouchableOpacity onPress={() => setShowPinned(false)}>
-              <Feather name="x" size={24} color={colors.textSecondary} />
-            </TouchableOpacity>
+        {/* Content Area */}
+        {netInfo.isConnected === false ? (
+          <OfflineState message="Please check your network connection to view or send messages." />
+        ) : loading ? (
+          <View style={styles.centered}>
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.md }}>
-            {pinnedMessages.length === 0 ? (
-              <Text style={[styles.emptyText, { color: colors.textMuted }]}>No pinned messages</Text>
-            ) : (
-              pinnedMessages.map((msg) => (
-                <View key={msg._id} style={[styles.pinnedItem, { backgroundColor: colors.cardSecondary }]}>
-                  <Text style={[styles.pinnedSender, { color: colors.primary }]}>{msg.senderId?.name || 'User'}</Text>
-                  <Text style={[styles.pinnedMsg, { color: colors.textPrimary }]}>{msg.message}</Text>
-                  <Text style={[styles.pinnedTime, { color: colors.textMuted }]}>{formatTime(msg.createdAt)}</Text>
-                </View>
-              ))
-            )}
-          </ScrollView>
-        </View>
-      </Modal>
-
-      {/* ─── NOTE PICKER MODAL ─────────────────────────────────────── */}
-      <Modal visible={showNotePicker} transparent animationType="slide" onRequestClose={() => setShowNotePicker(false)}>
-        <View style={[styles.notePickerModal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={[styles.notePickerHeader, { borderBottomColor: colors.border }]}>
-            <Feather name="file-text" size={20} color={colors.primary} />
-            <Text style={[styles.notePickerTitle, { color: colors.textPrimary }]}>Share a Note</Text>
-            <TouchableOpacity onPress={() => setShowNotePicker(false)}>
-              <Feather name="x" size={24} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-          {loadingNotes ? (
+        ) : showThreadList ? (
+          // Thread List (CR/LR inbox)
+          loadingThreads ? (
             <View style={styles.centered}>
               <ActivityIndicator size="large" color={colors.primary} />
             </View>
-          ) : notes.length === 0 ? (
+          ) : threads.length === 0 ? (
             <View style={styles.centered}>
-              <Text style={[styles.emptyText, { color: colors.textMuted }]}>No notes available</Text>
+              <Feather name="message-square" size={48} color={colors.textMuted} />
+              <Text style={[styles.emptyText, { color: colors.textMuted }]}>No conversations yet</Text>
             </View>
           ) : (
             <FlatList
-              data={notes}
-              keyExtractor={(n) => n._id}
+              data={threads}
+              keyExtractor={(item, index) => item.studentId?.toString() || `thread-${index}`}
+              renderItem={renderThreadItem}
               contentContainerStyle={{ padding: spacing.md }}
-              renderItem={({ item: note }) => (
+            />
+          )
+        ) : messages.length === 0 ? (
+          <View style={styles.centered}>
+            <Feather name="message-circle" size={52} color={colors.textMuted} />
+            <Text style={[styles.emptyText, { color: colors.textPrimary }]}>Start the conversation!</Text>
+            <Text style={[styles.emptySubtext, { color: colors.textMuted }]}>
+              {activeChannel === 'public'
+                ? 'Send a message to your division classmates'
+                : `Send a message to your ${activeChannel === 'cr_private' ? 'CR' : 'LR'}`}
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            ref={flatListRef}
+            data={messages}
+            keyExtractor={(item, index) => item?._id || `msg-${index}`}
+            renderItem={renderMessage}
+            contentContainerStyle={{ padding: spacing.sm, paddingBottom: 10 }}
+            onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: false })}
+            onLayout={() => flatListRef.current?.scrollToEnd({ animated: false })}
+            ListHeaderComponent={
+              hasMore ? (
                 <TouchableOpacity
-                  style={[styles.notePickerItem, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                  onPress={() => handleShareNote(note)}
+                  style={[styles.loadMoreBtn, { backgroundColor: colors.cardSecondary, borderColor: colors.border }]}
+                  onPress={() => fetchMessages(page + 1, true)}
                 >
-                  <Feather
-                    name={note.fileType === 'pdf' ? 'file' : 'file-text'}
-                    size={24}
-                    color={colors.primary}
-                  />
-                  <View style={styles.notePickerInfo}>
-                    <Text style={[styles.notePickerName, { color: colors.textPrimary }]} numberOfLines={1}>{note.title}</Text>
-                    <Text style={[styles.notePickerMeta, { color: colors.textSecondary }]}>
-                      {note.subjectId?.name || 'Subject'} • Unit {note.unit}
-                      {note.fileSize ? ` • ${note.fileSize}` : ''}
-                    </Text>
-                  </View>
-                  <Feather name="share" size={20} color={colors.primary} />
+                  {loadingMore ? (
+                    <ActivityIndicator size="small" color={colors.primary} />
+                  ) : (
+                    <Text style={[styles.loadMoreText, { color: colors.primary }]}>Load older messages</Text>
+                  )}
+                </TouchableOpacity>
+              ) : null
+            }
+          />
+        )}
+
+        {/* Message Input Bar */}
+        {!showThreadList && (
+          <View
+            style={[
+              styles.inputContainer,
+              {
+                backgroundColor: colors.backgroundSecondary,
+                borderTopColor: colors.border,
+              },
+            ]}
+          >
+            {/* Reply preview */}
+            {replyTo && (
+              <View style={[styles.replyBar2, { backgroundColor: isDarkMode ? 'rgba(123, 111, 240, 0.15)' : 'rgba(90, 75, 218, 0.1)' }]}>
+                <Feather name="corner-up-left" size={14} color={colors.primary} />
+                <Text style={[styles.replyBar2Text, { color: colors.primary }]} numberOfLines={1}>
+                  Replying to {replyTo.senderId?.name || 'User'}
+                </Text>
+                <TouchableOpacity onPress={() => setReplyTo(null)}>
+                  <Feather name="x" size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+            )}
+
+            <View style={styles.inputRow}>
+              <View
+                style={[
+                  styles.textInputWrapper,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <TouchableOpacity
+                  style={styles.attachBtn}
+                  onPress={() => {
+                    fetchNotes();
+                    setShowNotePicker(true);
+                  }}
+                >
+                  <Feather name="paperclip" size={20} color={colors.primary} />
+                </TouchableOpacity>
+
+                <TextInput
+                  style={[
+                    styles.textInput,
+                    { color: colors.textPrimary },
+                  ]}
+                  placeholder="Type a message..."
+                  placeholderTextColor={colors.textMuted}
+                  value={inputText}
+                  onChangeText={handleTyping}
+                  multiline
+                  maxLength={2000}
+                />
+              </View>
+
+              <TouchableOpacity
+                style={[
+                  styles.sendBtn,
+                  { backgroundColor: colors.primary },
+                  (!inputText.trim() || sending) && styles.sendBtnDisabled,
+                ]}
+                onPress={() => handleSendMessage()}
+                disabled={!inputText.trim() || sending}
+              >
+                {sending ? (
+                  <ActivityIndicator size="small" color="#FFF" />
+                ) : (
+                  <Feather name="send" size={16} color="#FFF" style={{ marginLeft: -2, marginTop: 2 }} />
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {/* ─── ACTION MENU MODAL ─────────────────────────────────────── */}
+        <Modal visible={!!actionMessage} transparent animationType="fade" onRequestClose={() => setActionMessage(null)}>
+          <TouchableOpacity
+            style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
+            activeOpacity={1}
+            onPress={() => setActionMessage(null)}
+          >
+            <View style={[styles.actionMenu, { backgroundColor: colors.cardSolid, borderTopColor: colors.border }]}>
+              <Text style={[styles.actionMenuTitle, { color: colors.textPrimary }]}>Message Actions</Text>
+
+              {/* Emoji row */}
+              <View style={[styles.emojiRow, { backgroundColor: colors.cardSecondary }]}>
+                {EMOJI_REACTIONS.map((emoji) => (
+                  <TouchableOpacity
+                    key={emoji}
+                    style={styles.emojiBtn}
+                    onPress={() => handleReaction(actionMessage._id, emoji)}
+                  >
+                    <Text style={{ fontSize: 22 }}>{emoji}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <TouchableOpacity
+                style={[styles.actionItem, { borderTopColor: colors.border }]}
+                onPress={() => { setReplyTo(actionMessage); setActionMessage(null); }}
+              >
+                <Feather name="corner-up-left" size={20} color={colors.textSecondary} />
+                <Text style={[styles.actionText, { color: colors.textPrimary }]}>Reply</Text>
+              </TouchableOpacity>
+
+              {(actionMessage?.senderId?._id === (user?._id || user?.id) || actionMessage?.senderId === (user?._id || user?.id)) && !actionMessage?.isDeleted && (
+                <TouchableOpacity
+                  style={[styles.actionItem, { borderTopColor: colors.border }]}
+                  onPress={() => { handleDeleteMessage(actionMessage._id); }}
+                >
+                  <Feather name="trash-2" size={20} color={colors.danger} />
+                  <Text style={[styles.actionText, { color: colors.danger }]}>Delete</Text>
                 </TouchableOpacity>
               )}
-            />
-          )}
-        </View>
-      </Modal>
-    </KeyboardAvoidingView>
+
+              {isCRorLR && (
+                <>
+                  <TouchableOpacity
+                    style={[styles.actionItem, { borderTopColor: colors.border }]}
+                    onPress={() => handleTogglePin(actionMessage._id)}
+                  >
+                    <Feather name="paperclip" size={20} color={colors.warning} />
+                    <Text style={[styles.actionText, { color: colors.textPrimary }]}>
+                      {actionMessage?.isPinned ? 'Unpin' : 'Pin'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {actionMessage?.senderId?._id !== (user?._id || user?.id) && actionMessage?.senderId !== (user?._id || user?.id) && !actionMessage?.isDeleted && (
+                    <TouchableOpacity
+                      style={[styles.actionItem, { borderTopColor: colors.border }]}
+                      onPress={() => { handleDeleteMessage(actionMessage._id); }}
+                    >
+                      <Feather name="shield" size={20} color={colors.danger} />
+                      <Text style={[styles.actionText, { color: colors.danger }]}>Moderate (Delete)</Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
+            </View>
+          </TouchableOpacity>
+        </Modal>
+
+        {/* ─── PINNED MESSAGES MODAL ─────────────────────────────────── */}
+        <Modal visible={showPinned} transparent animationType="slide" onRequestClose={() => setShowPinned(false)}>
+          <View style={[styles.pinnedModal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.pinnedHeader, { borderBottomColor: colors.border }]}>
+              <Feather name="paperclip" size={20} color={colors.warning} />
+              <Text style={[styles.pinnedTitle, { color: colors.textPrimary }]}>Pinned Messages</Text>
+              <TouchableOpacity onPress={() => setShowPinned(false)}>
+                <Feather name="x" size={24} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.md }}>
+              {pinnedMessages.length === 0 ? (
+                <Text style={[styles.emptyText, { color: colors.textMuted }]}>No pinned messages</Text>
+              ) : (
+                pinnedMessages.map((msg) => (
+                  <View key={msg._id} style={[styles.pinnedItem, { backgroundColor: colors.cardSecondary }]}>
+                    <Text style={[styles.pinnedSender, { color: colors.primary }]}>{msg.senderId?.name || 'User'}</Text>
+                    <Text style={[styles.pinnedMsg, { color: colors.textPrimary }]}>{msg.message}</Text>
+                    <Text style={[styles.pinnedTime, { color: colors.textMuted }]}>{formatTime(msg.createdAt)}</Text>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+          </View>
+        </Modal>
+
+        {/* ─── NOTE PICKER MODAL ─────────────────────────────────────── */}
+        <Modal visible={showNotePicker} transparent animationType="slide" onRequestClose={() => setShowNotePicker(false)}>
+          <View style={[styles.notePickerModal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.notePickerHeader, { borderBottomColor: colors.border }]}>
+              <Feather name="file-text" size={20} color={colors.primary} />
+              <Text style={[styles.notePickerTitle, { color: colors.textPrimary }]}>Share a Note</Text>
+              <TouchableOpacity onPress={() => setShowNotePicker(false)}>
+                <Feather name="x" size={24} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            {loadingNotes ? (
+              <View style={styles.centered}>
+                <ActivityIndicator size="large" color={colors.primary} />
+              </View>
+            ) : notes.length === 0 ? (
+              <View style={styles.centered}>
+                <Text style={[styles.emptyText, { color: colors.textMuted }]}>No notes available</Text>
+              </View>
+            ) : (
+              <FlatList
+                data={notes}
+                keyExtractor={(n) => n._id}
+                contentContainerStyle={{ padding: spacing.md }}
+                renderItem={({ item: note }) => (
+                  <TouchableOpacity
+                    style={[styles.notePickerItem, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                    onPress={() => handleShareNote(note)}
+                  >
+                    <Feather
+                      name={note.fileType === 'pdf' ? 'file' : 'file-text'}
+                      size={24}
+                      color={colors.primary}
+                    />
+                    <View style={styles.notePickerInfo}>
+                      <Text style={[styles.notePickerName, { color: colors.textPrimary }]} numberOfLines={1}>{note.title}</Text>
+                      <Text style={[styles.notePickerMeta, { color: colors.textSecondary }]}>
+                        {note.subjectId?.name || 'Subject'} • Unit {note.unit}
+                        {note.fileSize ? ` • ${note.fileSize}` : ''}
+                      </Text>
+                    </View>
+                    <Feather name="share" size={20} color={colors.primary} />
+                  </TouchableOpacity>
+                )}
+              />
+            )}
+          </View>
+        </Modal>
+      </KeyboardAvoidingView>
     </Screen>
   );
 };
@@ -1168,7 +1145,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     borderRadius: 10,
     backgroundColor: 'transparent',
     gap: 4,
@@ -1406,18 +1383,15 @@ const styles = StyleSheet.create({
 
   // Date separator
   dateSeparator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    gap: 10,
-  },
-  dateLine: {
-    flex: 1,
-    height: 1,
+    alignSelf: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.05)',
+    marginVertical: 12,
   },
   dateText: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '600',
   },
 
@@ -1477,14 +1451,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  textInputWrapper: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    minHeight: 40,
+  },
   textInput: {
     flex: 1,
-    borderRadius: 20,
-    paddingHorizontal: 16,
     paddingVertical: 10,
     fontSize: 14,
     maxHeight: 100,
-    borderWidth: 1,
   },
   sendBtn: {
     width: 40,

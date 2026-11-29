@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  ActivityIndicator,
   Modal,
   Linking,
   Alert,
@@ -20,6 +19,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme/colors';
 import Screen from '../../components/Screen';
+import SkeletonLoader from '../../components/SkeletonLoader';
+import OfflineState from '../../components/OfflineState';
+import { useNetInfo } from '@react-native-community/netinfo';
 import { useResponsiveLayout } from '../../utils/responsive';
 
 const CATEGORIES = [
@@ -31,8 +33,9 @@ const CATEGORIES = [
 ];
 
 export const NotesListScreen = () => {
-  const { user, isCRorLR } = useAuth();
-  const { colors, isDarkMode } = useTheme();
+  const { user, isCR, isLR, isCRorLR } = useAuth();
+  const { colors } = useTheme();
+  const netInfo = useNetInfo();
   const [notes, setNotes] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -43,8 +46,9 @@ export const NotesListScreen = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Upload Modal & Document Picker State
+  // Upload & Filter Modal State
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showFilterModal, setShowFilterModal] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [newNote, setNewNote] = useState({
@@ -248,13 +252,13 @@ export const NotesListScreen = () => {
   return (
     <Screen backgroundColor={colors.background}>
     <View style={styles.container}>
-      {/* Search & Upload Action Bar */}
+      {/* Search & Action Bar */}
       <View style={styles.searchBarRow}>
-        <View style={[styles.searchBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.searchBox, { backgroundColor: colors.surface, borderColor: colors.border, flex: 1 }]}>
           <Feather name="search" size={18} color={colors.textSecondary} style={{ marginRight: 8 }} />
           <TextInput
             style={[styles.searchInput, { color: colors.textPrimary }]}
-            placeholder="Search notes, PYQs, topics, tags..."
+            placeholder="Search notes, PYQs..."
             placeholderTextColor={colors.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -265,83 +269,44 @@ export const NotesListScreen = () => {
             </TouchableOpacity>
           ) : null}
         </View>
+
+        <TouchableOpacity 
+          style={[styles.filterBtn, { backgroundColor: colors.surface, borderColor: colors.border }]} 
+          onPress={() => setShowFilterModal(true)}
+        >
+          <Feather name="filter" size={18} color={colors.textPrimary} />
+        </TouchableOpacity>
+
         {isCRorLR && (
           <TouchableOpacity style={[styles.uploadBtn, { backgroundColor: colors.primary }]} onPress={() => setShowUploadModal(true)} activeOpacity={0.8}>
-            <Feather name="upload-cloud" size={18} color="#FFF" />
-            <Text style={styles.uploadBtnText}>Upload</Text>
+            <Feather name="plus" size={18} color="#FFF" />
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Subject Filter Pills */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll} contentContainerStyle={styles.filterContainer}>
-        <TouchableOpacity
-          style={[styles.filterPill, selectedSubject === 'all' && styles.filterPillActive]}
-          onPress={() => setSelectedSubject('all')}
-        >
-          <Text style={[styles.filterPillText, selectedSubject === 'all' && styles.filterPillTextActive]}>
-            All Subjects ({notes.length})
-          </Text>
-        </TouchableOpacity>
-        {subjects.map((sub) => {
-          const count = notes.filter((n) => n.subjectId?._id === sub._id).length;
-          return (
-            <TouchableOpacity
-              key={sub._id}
-              style={[styles.filterPill, selectedSubject === sub._id && styles.filterPillActive]}
-              onPress={() => setSelectedSubject(sub._id)}
-            >
-              <Text style={[styles.filterPillText, selectedSubject === sub._id && styles.filterPillTextActive]}>
-                {sub.code} ({count})
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-
-      {/* Unit Selector Bar */}
-      <View style={styles.unitBar}>
-        <Text style={styles.unitBarLabel}>UNIT:</Text>
-        {['all', '1', '2', '3', '4', '5'].map((u) => (
-          <TouchableOpacity
-            key={u}
-            style={[styles.unitBtn, selectedUnit === u && styles.unitBtnActive]}
-            onPress={() => setSelectedUnit(u)}
-          >
-            <Text style={[styles.unitBtnText, selectedUnit === u && styles.unitBtnTextActive]}>
-              {u === 'all' ? 'All' : `Unit ${u}`}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Resource Category Selector */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catScroll} contentContainerStyle={styles.catContainer}>
-        {CATEGORIES.map((cat) => (
-          <TouchableOpacity
-            key={cat.id}
-            style={[styles.catChip, { backgroundColor: colors.surface, borderColor: colors.border }, selectedCategory === cat.id && { backgroundColor: colors.primaryTint, borderColor: 'transparent' }]}
-            onPress={() => setSelectedCategory(cat.id)}
-          >
-            <Feather
-              name={cat.icon.replace('-outline', '').replace('document-text', 'file-text').replace('book', 'book-open').replace('flask', 'box')}
-              size={13}
-              color={selectedCategory === cat.id ? colors.primary : colors.textSecondary}
-              style={{ marginRight: 4 }}
-            />
-            <Text style={[styles.catChipText, { color: selectedCategory === cat.id ? colors.primary : colors.textSecondary }]}>
-              {cat.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
       {/* Notes List */}
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.crSecondary} />
-          <Text style={styles.loadingText}>Loading verified academic resources from CR/LR...</Text>
-        </View>
+      {netInfo.isConnected === false ? (
+        <OfflineState message="Please check your network connection to view or download academic notes." />
+      ) : loading ? (
+        <ScrollView contentContainerStyle={styles.listContent}>
+          {[1, 2, 3, 4].map((i) => (
+            <View key={i} style={[styles.noteCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={styles.cardHeader}>
+                <View style={{ flex: 1, marginRight: 12 }}>
+                  <SkeletonLoader width="80%" height={20} borderRadius={4} style={{ marginBottom: 8 }} />
+                  <SkeletonLoader width="60%" height={14} borderRadius={4} />
+                </View>
+                <SkeletonLoader width={48} height={24} borderRadius={12} />
+              </View>
+              <View style={styles.cardFooter}>
+                <View style={styles.footerLeft}>
+                  <SkeletonLoader width={24} height={24} borderRadius={12} style={{ marginRight: 8 }} />
+                  <SkeletonLoader width="40%" height={12} borderRadius={4} />
+                </View>
+              </View>
+            </View>
+          ))}
+        </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={styles.listContent}>
           {filteredNotes.length === 0 ? (
@@ -371,102 +336,56 @@ export const NotesListScreen = () => {
             {filteredNotes.map((note) => {
               const ext = note.fileType ? note.fileType.toUpperCase() : 'PDF';
               return (
-                <View key={note._id} style={{ width: isTabletOrLarger ? `${100 / numColumns}%` : '100%', paddingHorizontal: isTabletOrLarger ? 8 : 0 }}>
-                <View style={[styles.noteCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  {/* Card Top Header */}
-                  <View style={styles.noteHeader}>
-                    <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                        <View style={[styles.subjectTag, { backgroundColor: colors.background }]}>
-                          <Text style={[styles.subjectTagText, { color: colors.textSecondary }]}>{note.subjectId?.code || 'CS'}</Text>
-                        </View>
-                        <View style={[styles.unitTag, { backgroundColor: colors.background }]}>
-                          <Text style={[styles.unitTagText, { color: colors.textSecondary }]}>Unit {note.unit}</Text>
-                        </View>
-                        {note.status === 'approved' && (
-                          <View style={styles.approvedTag}>
-                            <Feather name="check-circle" size={12} color={colors.success} />
-                            <Text style={[styles.approvedTagText, { color: colors.success }]}>Verified by CR</Text>
-                          </View>
-                        )}
-                        {note.isPinned && (
-                          <View style={styles.pinnedTag}>
-                            <Feather name="paperclip" size={11} color={colors.warning} />
-                            <Text style={[styles.pinnedTagText, { color: colors.warning }]}>Pinned</Text>
-                          </View>
-                        )}
-                      </View>
-                      <Text style={styles.noteTitle}>{note.title}</Text>
-                    </View>
-
-                    {/* File Format Badge & Bookmark */}
-                    <View style={{ alignItems: 'flex-end', gap: 8 }}>
-                      <View style={styles.fileTypeBadge}>
+                <TouchableOpacity 
+                  key={note._id} 
+                  style={{ width: isTabletOrLarger ? `${100 / numColumns}%` : '100%', paddingHorizontal: isTabletOrLarger ? 8 : 0, marginBottom: 12 }}
+                  onPress={() => handleDownload(note)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.noteCard, { backgroundColor: colors.surface }]}>
+                    <View style={styles.noteCardContent}>
+                      {/* Left Format Icon */}
+                      <View style={[styles.formatIconBox, { backgroundColor: colors.background }]}>
                         <Feather
                           name={ext === 'PDF' ? 'file-text' : ext.includes('DOC') ? 'file' : 'folder'}
-                          size={12}
-                          color={colors.danger}
-                          style={{ marginRight: 3 }}
+                          size={22}
+                          color={ext === 'PDF' ? colors.danger : colors.primary}
                         />
-                        <Text style={[styles.fileTypeText, { color: colors.danger }]}>{ext}</Text>
                       </View>
-                      <TouchableOpacity onPress={() => handleToggleBookmark(note._id)}>
-                        <Feather
-                          name="bookmark"
-                          size={18}
-                          color={note.isBookmarked ? colors.primary : colors.textMuted}
-                        />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-
-                  {note.description ? <Text style={styles.noteDesc}>{note.description}</Text> : null}
-
-                  {/* Tags */}
-                  {note.tags?.length > 0 && (
-                    <View style={styles.tagsRow}>
-                      {note.tags.map((t, idx) => (
-                        <View key={idx} style={styles.tagBadge}>
-                          <Text style={styles.tagText}>#{t}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-
-                  {/* Card Footer with Details & Actions */}
-                  <View style={styles.noteFooter}>
-                    <View>
-                      <Text style={styles.metaText}>
-                        Uploaded by <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>{note.uploadedBy?.name || 'CR'}</Text>
-                      </Text>
-                      <Text style={styles.subMetaText}>
-                        {note.fileSize || 'Cloud Storage'} • {new Date(note.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                      </Text>
-                    </View>
-
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      {isCRorLR && (
-                        <TouchableOpacity
-                          style={[styles.actionIconBtn, { borderColor: colors.border }]}
-                          onPress={() => handleDeleteNote(note)}
-                        >
-                          <Feather name="trash-2" size={16} color={colors.danger} />
-                        </TouchableOpacity>
-                      )}
-                      <TouchableOpacity
-                        style={[styles.downloadBtn, { backgroundColor: colors.primary }]}
-                        onPress={() => handleDownload(note)}
-                        activeOpacity={0.8}
-                      >
-                        <Feather name="download-cloud" size={15} color="#FFF" style={{ marginRight: 5 }} />
-                        <Text style={styles.downloadBtnText}>
-                          Download ({note.downloadsCount || 0})
+                      
+                      {/* Main Title & Meta */}
+                      <View style={styles.noteCardTextContainer}>
+                        <Text style={[styles.noteTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+                          {note.title}
                         </Text>
-                      </TouchableOpacity>
+                        <View style={styles.noteMetaRow}>
+                          <Text style={[styles.noteMetaText, { color: colors.textSecondary }]}>
+                            {note.subjectId?.code || 'CS'} • Unit {note.unit} • {new Date(note.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                          </Text>
+                          {note.status === 'approved' && (
+                            <Feather name="check-circle" size={12} color={colors.success} style={{ marginLeft: 6 }} />
+                          )}
+                        </View>
+                      </View>
+                      
+                      {/* Right Actions (Bookmark & Delete) */}
+                      <View style={styles.noteCardActions}>
+                        <TouchableOpacity onPress={() => handleToggleBookmark(note._id)} style={styles.iconBtn}>
+                          <Feather
+                            name="bookmark"
+                            size={18}
+                            color={note.isBookmarked ? colors.primary : colors.textMuted}
+                          />
+                        </TouchableOpacity>
+                        {isCRorLR && (
+                          <TouchableOpacity onPress={() => handleDeleteNote(note)} style={styles.iconBtn}>
+                            <Feather name="trash-2" size={16} color={colors.textMuted} />
+                          </TouchableOpacity>
+                        )}
+                      </View>
                     </View>
                   </View>
-                </View>
-                </View>
+                </TouchableOpacity>
               );
             })}
             </View>
@@ -651,6 +570,84 @@ export const NotesListScreen = () => {
           </View>
         </View>
       </Modal>
+
+      {/* FILTER BOTTOM SHEET MODAL */}
+      <Modal visible={showFilterModal} transparent animationType="slide">
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowFilterModal(false)}>
+          <TouchableOpacity activeOpacity={1} style={[styles.bottomSheet, { backgroundColor: colors.surface, paddingBottom: Platform.OS === 'ios' ? 40 : 20 }]}>
+            
+            <View style={styles.bottomSheetHeader}>
+              <Text style={[styles.bottomSheetTitle, { color: colors.textPrimary }]}>Filter Resources</Text>
+              <TouchableOpacity onPress={() => setShowFilterModal(false)}>
+                <Feather name="x" size={24} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {/* Subject Filter */}
+              <Text style={styles.inputLabel}>SUBJECT</Text>
+              <View style={styles.filterGrid}>
+                <TouchableOpacity
+                  style={[styles.formChip, selectedSubject === 'all' && styles.formChipActive]}
+                  onPress={() => setSelectedSubject('all')}
+                >
+                  <Text style={[styles.formChipText, selectedSubject === 'all' && styles.formChipTextActive]}>
+                    All ({notes.length})
+                  </Text>
+                </TouchableOpacity>
+                {subjects.map((sub) => {
+                  const count = notes.filter((n) => n.subjectId?._id === sub._id).length;
+                  return (
+                    <TouchableOpacity
+                      key={sub._id}
+                      style={[styles.formChip, selectedSubject === sub._id && styles.formChipActive]}
+                      onPress={() => setSelectedSubject(sub._id)}
+                    >
+                      <Text style={[styles.formChipText, selectedSubject === sub._id && styles.formChipTextActive]}>
+                        {sub.code} ({count})
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {/* Unit Filter */}
+              <Text style={[styles.inputLabel, { marginTop: 16 }]}>UNIT</Text>
+              <View style={styles.formUnitRow}>
+                {['all', '1', '2', '3', '4', '5'].map((u) => (
+                  <TouchableOpacity
+                    key={u}
+                    style={[styles.formUnitBtn, selectedUnit === u && styles.formUnitBtnActive]}
+                    onPress={() => setSelectedUnit(u)}
+                  >
+                    <Text style={[styles.formUnitBtnText, selectedUnit === u && styles.formUnitBtnTextActive]}>
+                      {u === 'all' ? 'All' : `Unit ${u}`}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Category Filter */}
+              <Text style={[styles.inputLabel, { marginTop: 16 }]}>RESOURCE TYPE</Text>
+              <View style={styles.filterGrid}>
+                {CATEGORIES.map((cat) => (
+                  <TouchableOpacity
+                    key={cat.id}
+                    style={[styles.formChip, selectedCategory === cat.id && styles.formChipActive]}
+                    onPress={() => setSelectedCategory(cat.id)}
+                  >
+                    <Text style={[styles.formChipText, selectedCategory === cat.id && styles.formChipTextActive]}>
+                      {cat.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
     </View>
     </Screen>
   );
@@ -802,8 +799,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   listContent: {
-    padding: 16,
-    paddingTop: 4,
+    padding: 8,
     paddingBottom: 40,
   },
   noteCard: {
@@ -1240,6 +1236,80 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontWeight: '600',
     fontSize: 13,
+  },
+  filterBtn: {
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginRight: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bottomSheet: {
+    width: '100%',
+    position: 'absolute',
+    bottom: 0,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 20,
+  },
+  bottomSheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0,0,0,0.05)',
+  },
+  bottomSheetTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  filterGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 20,
+  },
+  noteCardContent: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  formatIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noteCardTextContainer: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  noteMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  noteMetaText: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  noteCardActions: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+  },
+  iconBtn: {
+    padding: 6,
   },
 });
 

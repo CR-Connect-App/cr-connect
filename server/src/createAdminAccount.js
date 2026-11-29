@@ -7,7 +7,7 @@ dotenv.config();
 const createAdmins = async () => {
   try {
     console.log('Connecting to MongoDB...');
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.MONGO_URI || process.env.MONGODB_URI);
     console.log('Connected to MongoDB Atlas.');
 
     // 1. Check or update/create admin@gmail.com

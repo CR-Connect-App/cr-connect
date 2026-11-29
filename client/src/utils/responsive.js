@@ -26,7 +26,7 @@ export const getLayout = (width) => {
 
   // Cap padding for standard to wide screens
   return {
-    horizontalPadding: 20,
+    horizontalPadding: 16,
     spacing: 16,
   };
 };

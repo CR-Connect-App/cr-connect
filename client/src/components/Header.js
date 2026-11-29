@@ -6,7 +6,7 @@ import { useTheme } from "../context/ThemeContext";
 import { colors } from "../theme/colors";
 
 export const Header = ({ onNotificationPress, unreadCount = 0 }) => {
-  const { user, role, logout } = useAuth();
+  const { user, role } = useAuth();
   const { colors } = useTheme();
 
   const collegeCode = user?.collegeId?.code || "CR CONNECT";
@@ -72,19 +72,6 @@ export const Header = ({ onNotificationPress, unreadCount = 0 }) => {
             )}
           </TouchableOpacity>
         )}
-
-        <TouchableOpacity
-          style={[
-            styles.logoutButton,
-            {
-              backgroundColor: colors.dangerTint,
-              borderColor: colors.danger + "33",
-            },
-          ]}
-          onPress={logout}
-        >
-          <Ionicons name="log-out-outline" size={20} color={colors.danger} />
-        </TouchableOpacity>
       </View>
     </View>
   );
@@ -96,7 +83,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 8,
     backgroundColor: colors.backgroundSecondary,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,

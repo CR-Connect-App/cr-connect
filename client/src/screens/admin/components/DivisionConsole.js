@@ -234,7 +234,7 @@ export const DivisionConsole = ({
         rightElement={
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <TouchableOpacity
-              style={styles.addSmallBtn}
+              style={[styles.addSmallBtn, { backgroundColor: colors.primaryTint || '#EEF2FF' }]}
               onPress={() => {
                 setBulkStudentsList([]);
                 setRawCSVText('');
@@ -244,15 +244,15 @@ export const DivisionConsole = ({
               activeOpacity={0.8}
             >
               <Feather name="upload-cloud" size={15} color={colors.primary} />
-              <Text style={styles.addSmallBtnText}>Import</Text>
+              <Text style={[styles.addSmallBtnText, { color: colors.primary }]}>Import</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={styles.addSmallBtn}
+              style={[styles.addSmallBtn, { backgroundColor: colors.primaryTint || '#EEF2FF' }]}
               onPress={() => setShowStudentModal(true)}
               activeOpacity={0.8}
             >
               <Feather name="user-plus" size={15} color={colors.primary} />
-              <Text style={styles.addSmallBtnText}>Student</Text>
+              <Text style={[styles.addSmallBtnText, { color: colors.primary }]}>Student</Text>
             </TouchableOpacity>
           </View>
         }
@@ -288,7 +288,10 @@ export const DivisionConsole = ({
             <View style={styles.studentCardHeader}>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={[styles.studentName, { color: colors.textPrimary }]}>
+                  <Text 
+                    style={[styles.studentName, { color: colors.textPrimary, flexShrink: 1 }]}
+                    numberOfLines={1}
+                  >
                     {student.name}
                   </Text>
                   <Text

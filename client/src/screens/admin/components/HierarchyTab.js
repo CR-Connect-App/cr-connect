@@ -62,12 +62,12 @@ export const HierarchyTab = ({
           title={`SELECT COLLEGE (${colleges.length})`}
           rightElement={
             <TouchableOpacity
-              style={styles.addSmallBtn}
+              style={[styles.addSmallBtn, { backgroundColor: colors.primaryTint || '#EEF2FF' }]}
               onPress={() => setShowCollegeModal(true)}
               activeOpacity={0.8}
             >
               <Feather name="plus" size={16} color={colors.primary} />
-              <Text style={styles.addSmallBtnText}>College</Text>
+              <Text style={[styles.addSmallBtnText, { color: colors.primary }]}>College</Text>
             </TouchableOpacity>
           }
         />
@@ -119,7 +119,7 @@ export const HierarchyTab = ({
                   activeOpacity={0.7}
                 >
                   <Feather
-                    name="school"
+                    name="book"
                     size={18}
                     color={isSelected ? colors.primary : colors.textMuted}
                     style={{ marginRight: 6 }}
@@ -168,12 +168,12 @@ export const HierarchyTab = ({
             title={`SELECT BRANCH (${filteredBranches.length})`}
             rightElement={
               <TouchableOpacity
-                style={styles.addSmallBtn}
+                style={[styles.addSmallBtn, { backgroundColor: colors.primaryTint || '#EEF2FF' }]}
                 onPress={() => setShowBranchModal(true)}
                 activeOpacity={0.8}
               >
                 <Feather name="plus" size={16} color={colors.primary} />
-                <Text style={styles.addSmallBtnText}>Branch</Text>
+                <Text style={[styles.addSmallBtnText, { color: colors.primary }]}>Branch</Text>
               </TouchableOpacity>
             }
           />
@@ -216,7 +216,7 @@ export const HierarchyTab = ({
                     activeOpacity={0.7}
                   >
                     <Feather
-                      name="git-network"
+                      name="git-branch"
                       size={18}
                       color={isSelected ? colors.primary : colors.textMuted}
                       style={{ marginRight: 6 }}
@@ -266,12 +266,12 @@ export const HierarchyTab = ({
             title={`SELECT DIVISION (${filteredDivisions.length})`}
             rightElement={
               <TouchableOpacity
-                style={styles.addSmallBtn}
+                style={[styles.addSmallBtn, { backgroundColor: colors.primaryTint || '#EEF2FF' }]}
                 onPress={() => setShowDivisionModal(true)}
                 activeOpacity={0.8}
               >
                 <Feather name="plus" size={16} color={colors.primary} />
-                <Text style={styles.addSmallBtnText}>Division</Text>
+                <Text style={[styles.addSmallBtnText, { color: colors.primary }]}>Division</Text>
               </TouchableOpacity>
             }
           />

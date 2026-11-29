@@ -23,30 +23,11 @@ dotenv.config();
 const seedDatabase = async () => {
   try {
     console.log('🌱 Starting CR Connect Database Seeder...');
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/cr_connect');
+    await mongoose.connect(process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://localhost:27017/cr_connect');
     console.log('Connected to MongoDB.');
 
-    // Clear existing data
-    await Promise.all([
-      Admin.deleteMany(),
-      College.deleteMany(),
-      Branch.deleteMany(),
-      Division.deleteMany(),
-      User.deleteMany(),
-      Subject.deleteMany(),
-      Note.deleteMany(),
-      Announcement.deleteMany(),
-      Assignment.deleteMany(),
-      Query.deleteMany(),
-      Discussion.deleteMany(),
-      Poll.deleteMany(),
-      Event.deleteMany(),
-      LostFound.deleteMany(),
-      Complaint.deleteMany(),
-      Resource.deleteMany(),
-      Notification.deleteMany(),
-    ]);
-    console.log('🧹 Cleaned existing database collections.');
+    // We are no longer clearing existing data to prevent accidental deletion!
+    console.log('⚡ Skipping database wipe (Existing data is preserved).');
 
     // 1. Create Super Admin
     const admin = await Admin.create({
